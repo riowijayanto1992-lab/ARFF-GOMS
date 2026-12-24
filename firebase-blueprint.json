@@ -1,0 +1,448 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Marker dokumen administrator terotorisasi untuk verifikasi RBAC berbasis database.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Profil pengguna ARFF-GOMS CGK yang diidentifikasi dengan UID Firebase Auth.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "position": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": [
+            "system_administrator",
+            "department_head",
+            "arff_supervisor",
+            "operational_officer",
+            "safety_risk_officer",
+            "exercise_controller",
+            "evaluator",
+            "planning_budget_officer",
+            "auditor",
+            "management_viewer"
+          ]
+        },
+        "airportScope": { "type": "array", "description": "Daftar kode bandara aktif (maksimal 10, pilot CGK)." },
+        "accountStatus": { "type": "string", "enum": ["active", "suspended", "pending"] },
+        "emailVerified": { "type": "boolean" },
+        "allowlisted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "department",
+        "position",
+        "role",
+        "airportScope",
+        "accountStatus",
+        "emailVerified",
+        "allowlisted",
+        "createdAt",
+        "updatedAt",
+        "createdBy",
+        "updatedBy"
+      ]
+    },
+    "DocumentRecord": {
+      "title": "DocumentRecord",
+      "description": "Metadata dokumen operasional dan tata kelola ARFF-GOMS CGK.",
+      "type": "object",
+      "properties": {
+        "documentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "documentName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "documentType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "moduleCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "airportCode": { "type": "string", "enum": ["CGK"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "storagePath": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "originalFileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "fileSize": { "type": "number" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "currentVersionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "versionCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "deletion_requested", "archived"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "deletionRequestedAt": { "type": "string", "format": "date-time" },
+        "deletionRequestedBy": { "type": "string", "maxLength": 128 },
+        "deletionReason": { "type": "string", "maxLength": 500 },
+        "deletionDecisionAt": { "type": "string", "format": "date-time" },
+        "deletionDecisionBy": { "type": "string", "maxLength": 128 },
+        "deletionDecisionNote": { "type": "string", "maxLength": 500 },
+        "deletionDecision": { "type": "string", "enum": ["approved", "rejected"] }
+      },
+      "required": [
+        "documentId",
+        "documentName",
+        "documentType",
+        "moduleCode",
+        "airportCode",
+        "ownerUid",
+        "ownerName",
+        "storagePath",
+        "originalFileName",
+        "mimeType",
+        "fileSize",
+        "version",
+        "currentVersionId",
+        "versionCount",
+        "status",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentVersion": {
+      "title": "DocumentVersion",
+      "description": "Entri riwayat versi dokumen yang bersifat immutable.",
+      "type": "object",
+      "properties": {
+        "versionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "documentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "airportCode": { "type": "string", "enum": ["CGK"] },
+        "storagePath": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "originalFileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "mimeType": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "fileSize": { "type": "number" },
+        "changeNote": { "type": "string", "maxLength": 500 },
+        "uploadedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uploadedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "versionId",
+        "documentId",
+        "version",
+        "airportCode",
+        "storagePath",
+        "originalFileName",
+        "mimeType",
+        "fileSize",
+        "changeNote",
+        "uploadedByUid",
+        "uploadedByName",
+        "createdAt"
+      ]
+    },
+    "AuditEvent": {
+      "title": "AuditEvent",
+      "description": "Catatan aktivitas keamanan dan operasional yang bersifat append-only dan immutable.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "actorRole": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "airportCode": { "type": "string", "enum": ["CGK"] },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "resourceType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "resourceId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "result": { "type": "string", "enum": ["SUCCESS", "DENIED", "FAILURE"] },
+        "correlationId": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "metadata": { "type": "object" },
+        "beforeSnapshot": { "type": "object" },
+        "afterSnapshot": { "type": "object" }
+      },
+      "required": [
+        "eventId",
+        "actorUid",
+        "actorEmail",
+        "actorRole",
+        "airportCode",
+        "action",
+        "resourceType",
+        "resourceId",
+        "timestamp",
+        "result",
+        "correlationId",
+        "metadata"
+      ]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Konfigurasi keamanan dan parameter operasional pilot bandara CGK/WIII.",
+      "type": "object",
+      "properties": {
+        "airportCode": { "type": "string", "enum": ["CGK"] },
+        "maxUploadSizeBytes": { "type": "number" },
+        "sessionTtlMinutes": { "type": "number" },
+        "requireEmailVerification": { "type": "boolean" },
+        "requireAllowlist": { "type": "boolean" },
+        "malwareScanningEnabled": { "type": "boolean" },
+        "smtpDeliveryEnabled": { "type": "boolean" },
+        "multiAirportEnabled": { "type": "boolean" },
+        "allowedExtensions": { "type": "array" },
+        "allowedMimeTypes": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "airportCode",
+        "maxUploadSizeBytes",
+        "sessionTtlMinutes",
+        "requireEmailVerification",
+        "requireAllowlist",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AepScenario": {
+      "title": "AepScenario",
+      "description": "Skenario Airport Emergency Plan (AEP) untuk latihan darurat bandara CGK.",
+      "type": "object",
+      "properties": {
+        "scenarioId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "airportCode": { "type": "string", "enum": ["CGK"] },
+        "code": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "kecelakaan_pesawat",
+            "kebakaran_fasilitas",
+            "bahan_berbahaya",
+            "keamanan_penerbangan",
+            "bencana_alam",
+            "medis_massal",
+            "lainnya"
+          ]
+        },
+        "level": {
+          "type": "string",
+          "enum": ["full_scale", "partial", "tabletop", "drill_rutin"]
+        },
+        "location": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "objective": { "type": "string", "minLength": 5, "maxLength": 1200 },
+        "procedures": { "type": "string", "maxLength": 2500 },
+        "requiredUnits": { "type": "array", "description": "Daftar unit/armada yang terlibat (maks. 10)." },
+        "durationMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["aktif", "draf", "diarsipkan"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "scenarioId",
+        "airportCode",
+        "code",
+        "title",
+        "category",
+        "level",
+        "location",
+        "objective",
+        "procedures",
+        "requiredUnits",
+        "durationMinutes",
+        "status",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Exercise": {
+      "title": "Exercise",
+      "description": "Jadwal pelaksanaan latihan darurat PKP-PK yang tertaut ke skenario AEP.",
+      "type": "object",
+      "properties": {
+        "exerciseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "airportCode": { "type": "string", "enum": ["CGK"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "scenarioId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "scenarioCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "scenarioTitle": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "exerciseType": { "type": "string", "enum": ["full_scale", "partial", "tabletop", "drill_rutin"] },
+        "scheduledDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "startTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+        "endTime": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+        "location": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "commanderName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "shiftUnit": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "targetParticipants": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["terjadwal", "berlangsung", "selesai", "dibatalkan"] },
+        "totalPresent": { "type": "number" },
+        "totalExcused": { "type": "number" },
+        "totalAbsent": { "type": "number" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "exerciseId",
+        "airportCode",
+        "title",
+        "scenarioId",
+        "scenarioCode",
+        "scenarioTitle",
+        "exerciseType",
+        "scheduledDate",
+        "startTime",
+        "endTime",
+        "location",
+        "commanderName",
+        "shiftUnit",
+        "targetParticipants",
+        "notes",
+        "status",
+        "totalPresent",
+        "totalExcused",
+        "totalAbsent",
+        "createdByUid",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExerciseAttendance": {
+      "title": "ExerciseAttendance",
+      "description": "Catatan kehadiran personel pada satu jadwal latihan darurat PKP-PK.",
+      "type": "object",
+      "properties": {
+        "attendanceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "exerciseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "airportCode": { "type": "string", "enum": ["CGK"] },
+        "personnelName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "nip": { "type": "string", "maxLength": 40 },
+        "unitPosition": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "shift": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "status": { "type": "string", "enum": ["hadir", "terlambat", "izin", "tidak_hadir"] },
+        "checkInTime": { "type": "string", "maxLength": 10 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "recordedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "attendanceId",
+        "exerciseId",
+        "airportCode",
+        "personnelName",
+        "nip",
+        "unitPosition",
+        "shift",
+        "status",
+        "checkInTime",
+        "notes",
+        "recordedByUid",
+        "recordedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Penanda akun System Administrator terotorisasi."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Direktori pengguna terotorisasi berbasis UID Firebase Auth."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/DocumentRecord" },
+      "description": "Metadata dokumen operasional dan tata kelola pilot CGK."
+    },
+    "/documents/{documentId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/DocumentVersion" },
+      "description": "Riwayat versi file dokumen yang immutable."
+    },
+    "/audit_logs/{eventId}": {
+      "schema": { "$ref": "#/entities/AuditEvent" },
+      "description": "Log audit append-only dan immutable untuk aktivitas ARFF-GOMS CGK."
+    },
+    "/system_config/{airportCode}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "Konfigurasi pilot per bandara (Tahap 1: hanya CGK)."
+    },
+    "/aep_scenarios/{scenarioId}": {
+      "schema": { "$ref": "#/entities/AepScenario" },
+      "description": "Katalog skenario Airport Emergency Plan (AEP) untuk CGK."
+    },
+    "/exercises/{exerciseId}": {
+      "schema": { "$ref": "#/entities/Exercise" },
+      "description": "Jadwal latihan darurat PKP-PK untuk CGK."
+    },
+    "/exercises/{exerciseId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/ExerciseAttendance" },
+      "description": "Daftar hadir personel per jadwal latihan darurat PKP-PK."
+    },
+    "/regulatory_documents/{documentId}": {
+      "description": "Tahap 2 (server-only via Admin SDK; akses klien langsung ditolak)."
+    },
+    "/regulatory_documents/{documentId}/versions/{versionId}": {
+      "description": "Riwayat versi regulasi Tahap 2 (server-only via Admin SDK)."
+    },
+    "/regulatory_relationships/{relationshipId}": {
+      "description": "Relasi antar regulasi Tahap 2 (server-only via Admin SDK)."
+    },
+    "/sop_documents/{sopId}": {
+      "description": "Dokumen SOP Tahap 2 (server-only via Admin SDK)."
+    },
+    "/sop_documents/{sopId}/versions/{versionId}": {
+      "description": "Riwayat versi SOP Tahap 2 (server-only via Admin SDK)."
+    },
+    "/sop_documents/{sopId}/approvals/{approvalId}": {
+      "description": "Persetujuan SOP Tahap 2 (server-only via Admin SDK)."
+    },
+    "/processing_jobs/{jobId}": {
+      "description": "Monitor pemrosesan dokumen Tahap 2 (server-only via Admin SDK)."
+    },
+    "/knowledge_chunks/{chunkId}": {
+      "description": "Indeks chunk pencarian & asisten Tahap 2 (server-only via Admin SDK)."
+    },
+    "/knowledge_publications/{publicationId}": {
+      "description": "Riwayat publikasi Knowledge Base Tahap 2 (server-only via Admin SDK)."
+    },
+    "/ai_conversations/{conversationId}": {
+      "description": "Percakapan asisten pengetahuan Tahap 2 (server-only via Admin SDK)."
+    },
+    "/ai_conversations/{conversationId}/messages/{messageId}": {
+      "description": "Pesan asisten pengetahuan Tahap 2 (server-only via Admin SDK)."
+    },
+    "/ai_citations/{citationId}": {
+      "description": "Sitasi terverifikasi Tahap 2 (server-only via Admin SDK)."
+    },
+    "/regulatory_analyses/{analysisId}": {
+      "description": "Hasil perbandingan regulasi Tahap 2 (server-only via Admin SDK)."
+    },
+    "/regulatory_analyses/{analysisId}/change_items/{changeId}": {
+      "description": "Item perubahan regulasi Tahap 2 (server-only via Admin SDK)."
+    },
+    "/knowledge_feedback/{feedbackId}": {
+      "description": "Umpan balik asisten pengetahuan Tahap 2 (server-only via Admin SDK)."
+    },
+    "/server_sessions/{tokenHash}": {
+      "description": "Sesi backend terpadu HttpOnly (server-only via Admin SDK; akses klien langsung ditolak)."
+    }
+  }
+}

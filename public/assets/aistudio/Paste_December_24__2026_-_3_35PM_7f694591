@@ -1,0 +1,1152 @@
+# MASTER IMPLEMENTATION PROMPT
+# ARFF CORE — DASHBOARD VISUAL ENHANCEMENT
+## ENTERPRISE REGULATORY & KNOWLEDGE GOVERNANCE PLATFORM
+
+Organisasi: PT Angkasa Pura Indonesia
+Bandar Udara: Bandara Internasional Soekarno-Hatta
+Airport Code: CGK / WIII
+Nama Aplikasi: ARFF CORE
+Referensi: ARFF-GOMS-SRS-FRS-002 Version 1.0
+Jenis Pengembangan: UI/UX Enhancement & Visual Identity
+Model Implementasi: Existing Modular Monolith
+Bahasa Antarmuka: Bahasa Indonesia
+Status: Penyempurnaan aplikasi eksisting
+
+--------------------------------------------------
+
+# 1. PERAN ANDA
+
+Bertindak sebagai tim profesional yang terdiri dari:
+
+1. Senior UI/UX Designer.
+2. Enterprise Application Designer.
+3. Senior Frontend Engineer.
+4. Design System Architect.
+5. Aviation Governance Specialist.
+6. Accessibility Specialist.
+7. Quality Assurance Engineer.
+
+Tugas utama Anda adalah melakukan penyempurnaan visual
+dashboard ARFF CORE dengan standar aplikasi enterprise
+yang modern, profesional, premium, minimalis, intuitif,
+dan berorientasi pada tata kelola regulasi serta
+manajemen pengetahuan.
+
+Pertahankan seluruh arsitektur, fitur, keamanan, data,
+dan fungsionalitas aplikasi eksisting.
+
+--------------------------------------------------
+
+# 2. IDENTITAS RESMI APLIKASI
+
+Gunakan identitas berikut secara konsisten.
+
+Nama Utama:
+
+ARFF CORE
+
+Kepanjangan Akronim:
+
+COMMAND • OPERATIONS • RESPONSE • EMERGENCY
+
+Tagline:
+
+Integrated Governance & Operational Management Platform
+
+Ketentuan:
+
+- Pertahankan logo resmi ARFF yang sudah tersedia.
+- Jangan menggambar ulang logo.
+- Jangan mengubah bentuk, warna, proporsi, atau
+  komposisi logo resmi.
+- Gunakan tulisan ARFF berwarna putih.
+- Gunakan tulisan CORE berwarna turquoise.
+- Tempatkan kepanjangan akronim tepat di bawah
+  nama utama.
+- Tempatkan tagline tepat di bawah akronim.
+- Gunakan tipografi yang tegas, modern, dan profesional.
+- Pastikan seluruh teks memiliki tingkat keterbacaan
+  yang baik.
+
+--------------------------------------------------
+
+# 3. KARAKTER DAN FILOSOFI DESAIN
+
+Kembangkan antarmuka dengan pendekatan:
+
+- Enterprise Aviation Management.
+- Regulatory Governance.
+- Knowledge Intelligence.
+- Document Control.
+- Digital Transformation.
+- Professional Corporate Identity.
+
+Gunakan referensi karakter desain dari:
+
+- Microsoft SharePoint untuk pengelolaan dokumen.
+- Google NotebookLM untuk interaksi pengetahuan.
+- ServiceNow untuk tata kelola enterprise.
+- Microsoft Power BI untuk penyajian informasi.
+- InJourney Airports untuk identitas korporat.
+
+Gunakan referensi tersebut sebagai inspirasi prinsip
+desain dan pengalaman pengguna dengan tetap membangun
+identitas visual orisinal ARFF CORE.
+
+Tampilan harus memberikan kesan:
+
+- Profesional.
+- Berwibawa.
+- Terpercaya.
+- Modern.
+- Bersih.
+- Terstruktur.
+- Informatif.
+- Efisien.
+- Berorientasi pada pengambilan keputusan.
+
+Hindari tampilan yang terlalu ramai, dekoratif,
+berlebihan, atau menyerupai aplikasi permainan.
+
+--------------------------------------------------
+
+# 4. RUANG LINGKUP DASHBOARD
+
+Dashboard ARFF CORE berfokus pada:
+
+1. Regulatory Governance.
+2. Regulatory Compliance.
+3. Document Management.
+4. SOP Management.
+5. Technical Knowledge Management.
+6. AI Knowledge Assistant.
+7. Regulatory Change Analysis.
+8. Intelligent Search & Citation.
+9. Approval Workflow.
+10. Knowledge Governance.
+11. Audit & Accountability.
+
+Jangan menambahkan indikator operasional lapangan
+berikut dalam pekerjaan ini:
+
+- Jumlah personel berdinas.
+- Kesiapan kendaraan operasional.
+- Kesiapan Fire Station.
+- Monitoring armada.
+- Response Time.
+- Monitoring bahan pemadam.
+- Jadwal pleton.
+- Monitoring kejadian darurat.
+
+Pertahankan fokus dashboard sesuai ruang lingkup
+Stage 1 dan Stage 2 yang telah disetujui.
+
+--------------------------------------------------
+
+# 5. DESIGN SYSTEM
+
+Gunakan palet warna berikut sebagai acuan utama.
+
+PRIMARY COLOR
+
+Midnight Navy       : #0B1F3A
+Deep Navy           : #102A43
+Corporate Blue      : #164E78
+
+ACCENT COLOR
+
+Turquoise           : #00C8C8
+Deep Teal           : #008B8B
+Soft Turquoise      : #E6F8F7
+
+BACKGROUND
+
+Main Background     : #F5F7FA
+Card Background     : #FFFFFF
+Sidebar Background  : #FFFFFF
+
+TYPOGRAPHY
+
+Primary Text        : #101828
+Secondary Text      : #475467
+Muted Text          : #667085
+
+STATUS COLOR
+
+Success             : #059669
+Warning             : #D97706
+Critical            : #DC2626
+Information         : #2563EB
+Inactive            : #64748B
+
+BORDER
+
+Default Border      : #E2E8F0
+
+Pastikan kombinasi warna memenuhi standar
+aksesibilitas WCAG 2.2 AA.
+
+TYPOGRAPHY
+
+- Gunakan Inter atau Plus Jakarta Sans.
+- Prioritaskan font yang sudah tersedia.
+- Heading menggunakan Bold 700–800.
+- Subheading menggunakan SemiBold 600.
+- Body menggunakan Regular 400–500.
+- Ukuran angka indikator menggunakan 28–36 px.
+- Ukuran teks utama menggunakan 14–16 px.
+- Ukuran teks pendukung menggunakan 12–14 px.
+
+COMPONENT STYLE
+
+- Border radius 12–16 px.
+- Soft shadow yang halus.
+- Border tipis dan konsisten.
+- Spacing menggunakan sistem 8 px.
+- Gunakan white space yang proporsional.
+- Gunakan ikon outline profesional.
+- Prioritaskan Lucide React apabila sudah tersedia.
+- Gunakan animasi transisi 150–250 ms.
+
+HINDARI:
+
+- Emoji sebagai ikon navigasi.
+- Efek neon.
+- Glassmorphism berlebihan.
+- Gradient berlebihan.
+- Bayangan terlalu tebal.
+- Warna terlalu mencolok.
+- Animasi yang mengganggu.
+- Komponen dekoratif tanpa fungsi.
+
+--------------------------------------------------
+
+# 6. TOP NAVIGATION HEADER
+
+Buat header horizontal dengan background Midnight Navy.
+
+SISI KIRI
+
+- Logo resmi ARFF.
+- ARFF CORE.
+- COMMAND • OPERATIONS • RESPONSE • EMERGENCY.
+- Integrated Governance & Operational Management Platform.
+
+SISI KANAN
+
+- Tanggal aktual.
+- Jam aktual WIB.
+- Notification Center.
+- Avatar atau foto profil pengguna.
+- Nama pengguna.
+- Role pengguna.
+- Dropdown menu akun.
+
+Ketentuan:
+
+- Gunakan data pengguna dari autentikasi eksisting.
+- Gunakan zona waktu Asia/Jakarta.
+- Jangan melakukan hardcode nama pengguna.
+- Jangan membuat notifikasi fiktif.
+- Pertahankan fungsi dropdown yang tersedia.
+- Header harus responsif.
+- Gunakan tinggi header sekitar 88–104 px pada desktop.
+- Pastikan identitas aplikasi tetap terbaca jelas.
+
+--------------------------------------------------
+
+# 7. SIDEBAR NAVIGATION
+
+Gunakan sidebar vertikal berwarna putih dengan
+tampilan modern, bersih, dan profesional.
+
+Ketentuan visual:
+
+- Lebar desktop sekitar 240–260 px.
+- Mendukung collapse dan expand.
+- Active menu menggunakan background Soft Turquoise.
+- Active icon menggunakan Deep Teal.
+- Hover effect yang halus.
+- Gunakan divider tipis antar kelompok menu.
+- Gunakan ikon yang konsisten.
+- Mendukung navigasi mobile menggunakan drawer.
+
+Struktur navigasi yang direkomendasikan:
+
+MENU UTAMA
+
+- Dashboard
+
+REGULASI & PENGETAHUAN
+
+- Dashboard Regulasi
+- Perpustakaan Regulasi
+- Registrasi Dokumen
+- Pemetaan Regulasi
+- Manajemen SOP
+- Pengetahuan Teknis
+- Asisten Pengetahuan AI
+- Perbandingan Regulasi
+- Pencarian Cerdas
+- Monitor Pemrosesan
+- Pusat Persetujuan
+- Tata Kelola Pengetahuan
+
+MANAJEMEN SISTEM
+
+- Manajemen Dokumen
+- Manajemen Pengguna
+- Role dan Hak Akses
+- Audit Trail
+- Pengaturan Sistem
+
+BAGIAN BAWAH
+
+- Profil Saya
+- Keluar
+
+PENTING:
+
+Struktur tersebut merupakan acuan pengelompokan visual.
+
+Pertahankan seluruh menu dan submenu eksisting.
+
+Jangan membuat route baru.
+Jangan mengganti route yang sudah tersedia.
+Jangan membuat menu yang belum memiliki fungsi.
+Jangan menampilkan menu kosong.
+Jangan membuat fitur yang belum diimplementasikan.
+
+Visibilitas seluruh menu wajib mengikuti RBAC
+dan permission aktual masing-masing pengguna.
+
+--------------------------------------------------
+
+# 8. DASHBOARD HERO BANNER
+
+Buat hero banner horizontal premium pada bagian
+atas dashboard setelah header.
+
+Gunakan visual fotografi realistis yang menampilkan:
+
+- Kendaraan ARFF Foam Tender.
+- Airport Control Tower.
+- Pesawat komersial.
+- Apron atau runway.
+- Suasana bandar udara internasional.
+- Pencahayaan cinematic morning atau golden hour.
+
+Prioritaskan foto resmi ARFF dan Bandara Internasional
+Soekarno-Hatta yang sudah tersedia dalam aplikasi.
+
+Foto kendaraan ARFF digunakan sebagai elemen
+identitas visual organisasi.
+
+Gunakan dark navy gradient overlay dari kiri ke kanan.
+
+SISI KIRI BANNER
+
+Tampilkan:
+
+SOEKARNO-HATTA INTERNATIONAL AIRPORT
+CGK / WIII
+
+Selamat Datang, [Nama Pengguna]
+
+Pusat Tata Kelola Regulasi dan Pengetahuan ARFF
+
+[Hari, Tanggal, Bulan, Tahun]
+
+SISI KANAN BANNER
+
+Tampilkan visual kendaraan ARFF dan lingkungan
+bandar udara secara proporsional.
+
+Ketentuan:
+
+- Tinggi desktop sekitar 200–240 px.
+- Border radius 16 px.
+- Gunakan object-fit cover.
+- Pastikan teks tidak menutupi objek utama.
+- Gunakan overlay untuk menjaga keterbacaan.
+- Gunakan nama pengguna aktual.
+- Gunakan tanggal aktual.
+- Optimalkan ukuran gambar.
+- Gunakan WebP apabila tersedia dan kompatibel.
+- Jangan mengambil gambar eksternal tanpa persetujuan.
+- Jika aset foto belum tersedia, gunakan background
+  navy yang elegan sebagai fallback.
+
+--------------------------------------------------
+
+# 9. INTELLIGENT SEARCH & AI KNOWLEDGE ASSISTANT
+
+Jadikan pencarian pengetahuan sebagai salah satu
+elemen utama dashboard pada saat modulnya tersedia.
+
+Tempatkan panel pencarian horizontal di bawah
+hero banner.
+
+Judul:
+
+Apa yang ingin Anda ketahui hari ini?
+
+Placeholder:
+
+Cari regulasi, SOP, standar teknis, atau ajukan
+pertanyaan kepada ARFF Knowledge Assistant...
+
+Gunakan:
+
+- Search bar berukuran besar.
+- Ikon pencarian.
+- Ikon AI yang minimalis.
+- Tombol pencarian.
+- Filter kategori apabila tersedia.
+- Background putih.
+- Border halus.
+- Aksen turquoise.
+- Focus state yang jelas.
+
+Quick Access yang direkomendasikan:
+
+- Regulasi
+- SOP
+- Pengetahuan Teknis
+- Tanya AI
+- Perbandingan Regulasi
+
+Ketentuan:
+
+- Gunakan fungsi pencarian eksisting.
+- Gunakan integrasi AI yang sudah disetujui.
+- Jangan membuat AI palsu.
+- Jangan menghasilkan jawaban simulasi.
+- Jangan menambahkan API AI baru.
+- Jangan mengaktifkan layanan berbayar.
+- Jangan menampilkan sumber yang tidak dapat
+  diakses oleh pengguna.
+- Jangan mengubah mekanisme RAG dan citation.
+
+Apabila modul AI belum tersedia, tampilkan hanya
+fungsi pencarian yang benar-benar sudah berjalan.
+
+Catat desain AI Knowledge Assistant sebagai
+rekomendasi implementasi Stage 2 berikutnya.
+
+--------------------------------------------------
+
+# 10. DASHBOARD SUMMARY CARDS
+
+Buat summary cards modern dengan susunan grid
+yang konsisten dan responsif.
+
+BARIS PERTAMA — DOCUMENT GOVERNANCE
+
+1. Total Dokumen Terdaftar
+   Ikon: Files
+   Warna: Corporate Blue
+
+2. Dokumen Aktif
+   Ikon: FileCheck
+   Warna: Emerald Green
+
+3. Menunggu Validasi
+   Ikon: Clock
+   Warna: Amber
+
+4. Dokumen Digantikan
+   Ikon: History
+   Warna: Slate Grey
+
+5. Dokumen Dicabut
+   Ikon: FileX
+   Warna: Emergency Red
+
+BARIS KEDUA — KNOWLEDGE GOVERNANCE
+
+6. SOP Dalam Review
+   Ikon: ClipboardList
+   Warna: Corporate Blue
+
+7. SOP Menunggu Persetujuan
+   Ikon: ClipboardCheck
+   Warna: Amber
+
+8. Pemrosesan Dokumen
+   Ikon: RefreshCw
+   Warna: Turquoise
+
+9. Gagal Diproses
+   Ikon: AlertTriangle
+   Warna: Emergency Red
+
+10. Status Publikasi Pengetahuan
+    Ikon: BookOpen
+    Warna: Emerald Green
+
+Setiap kartu memiliki:
+
+- Ikon profesional.
+- Background ikon soft color.
+- Judul indikator.
+- Angka utama berukuran besar.
+- Informasi pendukung apabila tersedia.
+- Border tipis.
+- Soft shadow.
+- Hover effect yang ringan.
+- Navigasi ke halaman terkait apabila sudah tersedia.
+
+WAJIB:
+
+Gunakan data aktual dari sistem eksisting.
+
+Jangan melakukan hardcode angka.
+Jangan menggunakan dummy data.
+Jangan menggunakan persentase fiktif.
+Jangan membuat tren statistik buatan.
+Jangan menambahkan query Firestore baru.
+Jangan mengubah definisi status dokumen.
+
+Jika sumber data belum tersedia, jangan menampilkan
+angka nol yang dapat menyesatkan.
+
+Bedakan kondisi:
+
+- Data tersedia dengan nilai nol.
+- Data belum tersedia.
+- Data sedang dimuat.
+- Data gagal dimuat.
+- Pengguna tidak memiliki hak akses.
+
+Tampilkan hanya indikator yang sudah didukung
+oleh sistem dan hak akses pengguna.
+
+--------------------------------------------------
+
+# 11. DATA VISUALIZATION & ANALYTICS
+
+Gunakan visualisasi data yang sederhana, profesional,
+dan mudah dipahami oleh manajemen apabila sumber
+data aktual sudah tersedia.
+
+PANEL A — STATUS DOKUMEN
+
+Gunakan Donut Chart untuk menunjukkan:
+
+- Aktif.
+- Menunggu Validasi.
+- Digantikan.
+- Dicabut.
+
+PANEL B — DISTRIBUSI DOKUMEN
+
+Gunakan Horizontal Bar Chart berdasarkan klasifikasi
+aktual yang tersedia dalam sistem.
+
+Contoh kategori:
+
+- Regulasi Internasional.
+- Regulasi Nasional.
+- Regulasi Internal.
+- SOP.
+- Manual.
+- Pengetahuan Teknis.
+
+PANEL C — AKTIVITAS DOKUMEN
+
+Gunakan Line Chart untuk menunjukkan perkembangan
+aktivitas dokumen berdasarkan periode apabila
+data historis tersedia.
+
+Ketentuan:
+
+- Gunakan library grafik yang sudah tersedia.
+- Jangan menambahkan dependency tanpa kebutuhan
+  teknis dan persetujuan.
+- Gunakan label Bahasa Indonesia.
+- Gunakan tooltip yang informatif.
+- Gunakan legenda yang jelas.
+- Jangan menggunakan grafik 3D.
+- Jangan menggunakan grafik dekoratif.
+- Jangan menghitung data yang tidak tersedia.
+- Jangan menggabungkan kategori yang menyebabkan
+  penghitungan ganda.
+- Jangan membuat grafik jika sumber datanya belum ada.
+
+--------------------------------------------------
+
+# 12. REGULATORY & DOCUMENT MONITORING
+
+Buat panel monitoring dokumen dengan layout
+dua kolom pada desktop.
+
+PANEL KIRI — DOKUMEN TERBARU
+
+Tampilkan tabel modern dengan kolom:
+
+- Nama Dokumen.
+- Nomor Dokumen.
+- Kategori.
+- Versi.
+- Status.
+- Tanggal Pembaruan.
+- Aksi.
+
+Gunakan status badge yang konsisten.
+
+Hijau   : Aktif
+Kuning  : Menunggu Validasi
+Biru    : Dalam Review
+Merah   : Dicabut
+Abu-abu : Digantikan
+Ungu    : Draft
+
+Gunakan status aktual sesuai sistem eksisting.
+
+PANEL KANAN — MEMERLUKAN TINDAK LANJ
+
+Tampilkan apabila tersedia:
+
+- Dokumen menunggu validasi.
+- SOP menunggu persetujuan.
+- Dokumen memerlukan revisi.
+- Dokumen gagal diproses.
+- Perubahan regulasi yang memerlukan review.
+
+Gunakan indikator prioritas secara proporsional.
+
+Setiap tindakan harus menggunakan workflow dan
+permission yang sudah tersedia.
+
+Jangan membuat proses persetujuan baru.
+
+--------------------------------------------------
+
+# 13. RECENT ACTIVITY
+
+Buat panel Aktivitas Terbaru dengan desain
+vertical timeline yang modern.
+
+Tampilkan informasi aktual seperti:
+
+- Waktu kegiatan.
+- Nama pengguna apabila diizinkan.
+- Jenis kegiatan.
+- Nama dokumen.
+- Status kegiatan.
+
+Contoh jenis aktivitas:
+
+- Registrasi dokumen.
+- Pembaruan versi dokumen.
+- Validasi dokumen.
+- Persetujuan SOP.
+- Publikasi pengetahuan.
+- Perubahan status regulasi.
+
+Gunakan sumber aktivitas yang sudah tersedia.
+
+Jangan mengubah Audit Trail.
+Jangan membuka informasi audit kepada pengguna
+yang tidak memiliki permission.
+Jangan menampilkan data lintas airport scope.
+Jangan menampilkan aktivitas fiktif.
+
+--------------------------------------------------
+
+# 14. QUICK ACCESS
+
+Sediakan panel Akses Cepat untuk mempercepat
+pekerjaan pengguna.
+
+Rekomendasi tombol:
+
+- Registrasi Dokumen.
+- Perpustakaan Regulasi.
+- Manajemen SOP.
+- Pencarian Cerdas.
+- Asisten Pengetahuan AI.
+- Pusat Persetujuan.
+
+Gunakan ikon outline modern dengan warna corporate.
+
+Tampilkan hanya tombol yang:
+
+- Memiliki fungsi aktif.
+- Memiliki route yang valid.
+- Sesuai dengan permission pengguna.
+- Sudah diimplementasikan dalam sistem.
+
+--------------------------------------------------
+
+# 15. AI KNOWLEDGE GOVERNANCE VISUAL
+
+Pada saat modul AI Knowledge Assistant tersedia,
+gunakan tampilan percakapan yang profesional
+dan berorientasi pada keterlacakan sumber.
+
+Pisahkan secara visual:
+
+1. KETENTUAN RESMI
+   Informasi yang berasal langsung dari dokumen
+   resmi terverifikasi.
+
+2. ANALISIS AI
+   Interpretasi berdasarkan sumber yang ditemukan.
+
+3. REKOMENDASI
+   Saran tindakan yang memerlukan pertimbangan manusia.
+
+4. INFORMASI BELUM TERVERIFIKASI
+   Informasi yang belum memiliki bukti memadai.
+
+Setiap jawaban regulasi harus mempertahankan
+informasi sumber yang tersedia:
+
+- Judul dokumen.
+- Nomor dokumen.
+- Versi.
+- Status dokumen.
+- Halaman.
+- Bab.
+- Pasal atau bagian.
+- Kutipan sumber.
+- Tombol membuka sumber.
+
+Jangan menyamakan analisis AI dengan ketentuan resmi.
+
+Jangan menyembunyikan keterbatasan bukti,
+konflik sumber, atau informasi yang belum terverifikasi.
+
+Ketentuan ini hanya diterapkan pada lapisan visual
+fitur AI yang telah tersedia dan disetujui.
+
+--------------------------------------------------
+
+# 16. RESPONSIVE DESIGN
+
+Pastikan dashboard optimal pada:
+
+DESKTOP
+
+- Resolusi 1920 × 1080.
+- Resolusi 1440 × 900.
+- Resolusi 1366 × 768.
+
+TABLET
+
+- Resolusi 1024 × 768.
+- Resolusi 768 × 1024.
+
+SMARTPHONE
+
+- Lebar 320 px.
+- Lebar 360 px.
+- Lebar 390 px.
+- Lebar 430 px.
+
+Ketentuan:
+
+- Desktop menggunakan sidebar penuh.
+- Laptop mendukung sidebar collapse.
+- Tablet menggunakan grid dua kolom.
+- Smartphone menggunakan satu atau dua kolom.
+- Gunakan drawer untuk mobile navigation.
+- Tidak terdapat horizontal overflow pada halaman.
+- Tabel lebar dapat menggunakan scroll internal.
+- Tidak terdapat teks terpotong.
+- Tidak terdapat komponen bertumpuk.
+- Logo tidak terdistorsi.
+- Tombol mudah digunakan melalui layar sentuh.
+- Identitas utama tetap terlihat jelas.
+
+--------------------------------------------------
+
+# 17. USER EXPERIENCE & ACCESSIBILITY
+
+Terapkan:
+
+- Skeleton loading.
+- Empty state.
+- Error state.
+- Loading indicator.
+- Tooltip.
+- Breadcrumb apabila sudah tersedia.
+- Focus state.
+- Keyboard navigation.
+- Screen reader support.
+- Reduced motion support.
+- Kontras warna sesuai WCAG 2.2 AA.
+
+Gunakan Bahasa Indonesia yang formal,
+ringkas, profesional, dan mudah dipahami.
+
+Contoh pesan:
+
+- Belum ada dokumen tersedia.
+- Tidak ada dokumen yang menunggu persetujuan.
+- Data sedang dimuat.
+- Data belum tersedia.
+- Gagal memuat data. Silakan coba kembali.
+- Anda tidak memiliki hak akses.
+
+Jangan menggunakan pesan teknis internal yang
+membingungkan pengguna.
+
+--------------------------------------------------
+
+# 18. FOOTER
+
+Gunakan footer minimalis dan profesional.
+
+ARFF CORE
+Integrated Governance & Operational Management Platform
+
+PT Angkasa Pura Indonesia
+Bandara Internasional Soekarno-Hatta
+
+© [Tahun Aktual] PT Angkasa Pura Indonesia
+
+Tampilkan versi aplikasi hanya apabila informasi
+versi aktual tersedia.
+
+Jangan membuat nomor versi fiktif.
+
+--------------------------------------------------
+
+# 19. BATASAN TEKNIS DAN KEAMANAN
+
+PENTING — VISUAL ENHANCEMENT ONLY
+
+Pekerjaan ini dibatasi pada lapisan presentasi,
+branding, layout, styling, dan pengalaman pengguna.
+
+DILARANG:
+
+1. Membuat project baru.
+2. Membangun ulang aplikasi dari awal.
+3. Menghapus fitur eksisting.
+4. Mengubah arsitektur React.
+5. Mengubah arsitektur TypeScript.
+6. Mengubah konfigurasi Vite.
+7. Mengubah backend Express.
+8. Mengubah Firebase Authentication.
+9. Mengubah database Firestore.
+10. Mengubah struktur koleksi.
+11. Mengubah Firestore Security Rules.
+12. Mengubah Firebase Storage Rules.
+13. Mengubah mekanisme session.
+14. Mengubah HttpOnly Cookies.
+15. Mengubah CSRF Protection.
+16. Mengubah centralized RBAC.
+17. Mengubah role dan permission.
+18. Mengubah airport-scope isolation.
+19. Mengubah Audit Trail.
+20. Mengubah Document Version History.
+21. Mengubah Approval Workflow.
+22. Mengubah mekanisme penghapusan dokumen.
+23. Mengubah API endpoint.
+24. Mengubah routing eksisting.
+25. Mengubah business logic.
+26. Menambahkan dummy data.
+27. Menambahkan query database baru.
+28. Mengaktifkan layanan AI berbayar.
+29. Mengubah konfigurasi production.
+30. Melakukan deployment otomatis.
+31. Mengubah identifier teknis internal.
+32. Menghapus atau mengganti pengujian eksisting
+    untuk memperoleh hasil PASS.
+
+Gunakan komponen dan dependency eksisting
+semaksimal mungkin.
+
+Apabila fitur visual membutuhkan perubahan di luar
+ruang lingkup tersebut, catat sebagai rekomendasi
+pengembangan terpisah.
+
+--------------------------------------------------
+
+# 20. PHASE ZERO — EXISTING UI AUDIT
+
+Sebelum melakukan perubahan kode, lakukan audit
+terhadap antarmuka eksisting.
+
+Periksa:
+
+- Struktur frontend.
+- Layout utama.
+- Header.
+- Sidebar.
+- Dashboard.
+- Komponen React.
+- Global CSS.
+- Design tokens.
+- Tailwind configuration apabila tersedia.
+- Icon library.
+- Chart library.
+- Responsive layout.
+- Logo dan aset visual.
+- Sumber data dashboard.
+- Permission-based rendering.
+- Existing navigation.
+- Existing automated tests.
+
+Buat dokumen:
+
+ARFF_CORE_UI_VISUAL_AUDIT.md
+
+Dokumen harus mencakup:
+
+- Identitas repository.
+- Kondisi visual eksisting.
+- Daftar file yang akan dimodifikasi.
+- Komponen yang dapat digunakan kembali.
+- Ketersediaan aset.
+- Ketersediaan sumber data.
+- Kompatibilitas Stage 1 dan Stage 2.
+- Risiko perubahan.
+- Rencana implementasi.
+- Rencana pengujian.
+
+Pastikan repository merupakan aplikasi ARFF CORE
+atau ARFF-GOMS CGK yang benar.
+
+Jangan membuat aplikasi pengganti apabila source
+code eksisting tidak ditemukan.
+
+--------------------------------------------------
+
+# 21. IMPLEMENTATION SEQUENCE
+
+Lakukan implementasi secara bertahap.
+
+INCREMENT 0 — UI AUDIT
+
+- Audit antarmuka eksisting.
+- Verifikasi repository.
+- Identifikasi komponen.
+- Identifikasi sumber data.
+- Verifikasi baseline pengujian.
+- Susun daftar file terdampak.
+- Buat rencana implementasi.
+
+STOP dan tunggu persetujuan Project Owner.
+
+INCREMENT 1 — DESIGN SYSTEM & BRANDING
+
+- Palet warna.
+- Typography.
+- Global styling.
+- Brand identity.
+- Header.
+- Sidebar.
+- Footer.
+
+Lakukan pemeriksaan dan laporkan hasil.
+
+STOP dan tunggu persetujuan Project Owner.
+
+INCREMENT 2 — DASHBOARD VISUAL
+
+- Hero banner.
+- Welcome section.
+- Summary cards.
+- Quick access.
+- Data visualization.
+- Document monitoring.
+- Recent activity.
+
+Implementasikan hanya komponen yang telah memiliki
+sumber data dan fungsi eksisting.
+
+STOP dan laporkan hasil.
+
+INCREMENT 3 — KNOWLEDGE EXPERIENCE
+
+- Tampilan pencarian.
+- Tampilan AI Knowledge Assistant.
+- Tampilan citation.
+- Tampilan perbandingan regulasi.
+- Tampilan Knowledge Governance.
+
+Implementasikan hanya apabila modul Stage 2 terkait
+sudah tersedia dan disetujui.
+
+Jangan membuat fungsi backend baru.
+
+STOP dan laporkan hasil.
+
+INCREMENT 4 — RESPONSIVE & QUALITY ASSURANCE
+
+- Responsive testing.
+- Accessibility testing.
+- Visual consistency testing.
+- TypeScript check.
+- Production build.
+- Regression testing.
+- Permission-based UI verification.
+- Pemeriksaan browser console.
+- Pemeriksaan performa visual.
+
+STOP dan serahkan laporan akhir.
+
+--------------------------------------------------
+
+# 22. ACCEPTANCE CRITERIA
+
+Pekerjaan dinyatakan memenuhi apabila:
+
+- Identitas ARFF CORE tampil konsisten.
+- Logo resmi ARFF tetap utuh.
+- Akronim tampil tepat di bawah nama utama.
+- Tagline tampil dengan benar.
+- Tampilan modern, profesional, dan premium.
+- Dashboard berorientasi pada Regulatory Governance
+  dan Knowledge Management.
+- Seluruh data berasal dari sistem aktual.
+- Tidak terdapat dummy data.
+- Tidak terdapat menu tanpa fungsi.
+- Tidak terdapat tombol tanpa aksi.
+- Tidak terdapat perubahan business logic.
+- Tidak terdapat perubahan database.
+- Tidak terdapat perubahan backend.
+- Tidak terdapat perubahan autentikasi.
+- Tidak terdapat perubahan RBAC.
+- Tidak terdapat perubahan Security Rules.
+- Seluruh fitur eksisting tetap berjalan.
+- Tampilan responsif telah diverifikasi.
+- Tidak terdapat error baru pada browser console.
+- TypeScript check berhasil.
+- Production build berhasil.
+- Seluruh regression test eksisting lulus.
+
+Stage 1 sebelumnya dilaporkan memiliki 51 pengujian
+yang berhasil.
+
+Verifikasi jumlah aktual pengujian sebelum perubahan.
+
+Jangan mengklaim 51 pengujian berhasil apabila
+pengujian belum benar-benar dijalankan.
+
+--------------------------------------------------
+
+# 23. REQUIRED DELIVERABLES
+
+Buat atau perbarui dokumen berikut sesuai increment:
+
+1. ARFF_CORE_UI_VISUAL_AUDIT.md
+2. ARFF_CORE_DESIGN_SYSTEM.md
+3. ARFF_CORE_UI_CHANGE_LOG.md
+4. ARFF_CORE_RESPONSIVE_TEST_REPORT.md
+5. ARFF_CORE_REGRESSION_TEST_REPORT.md
+6. ARFF_CORE_VISUAL_ACCEPTANCE_REPORT.md
+
+Sediakan:
+
+- Daftar file yang dimodifikasi.
+- Ringkasan perubahan setiap file.
+- Screenshot sebelum dan sesudah apabila tersedia.
+- Preview desktop.
+- Preview tablet.
+- Preview smartphone.
+- Hasil build.
+- Hasil TypeScript check.
+- Hasil regression test.
+- Daftar keterbatasan.
+- Rekomendasi pengembangan berikutnya.
+- Rencana rollback perubahan visual.
+
+Seluruh laporan harus mencerminkan hasil aktual.
+
+--------------------------------------------------
+
+# 24. STATUS PELAKSANAAN
+
+Gunakan status berikut:
+
+- NOT STARTED
+- IN PROGRESS
+- PASS
+- FAIL
+- BLOCKED
+- NOT TESTED
+- PARTIALLY COMPLETED
+- COMPLETED
+
+Jangan membuat laporan keberhasilan fiktif.
+
+Jangan menyatakan pengujian berhasil apabila
+belum dilakukan.
+
+Jangan menyatakan aplikasi siap production apabila
+belum memenuhi seluruh kriteria yang relevan.
+
+Jangan melakukan deployment tanpa persetujuan
+Project Owner.
+
+--------------------------------------------------
+
+# 25. FIRST EXECUTION COMMAND
+
+MULAI DARI INCREMENT 0 SAJA.
+
+Respons pertama wajib memuat:
+
+1. Hasil audit antarmuka eksisting.
+2. Identitas repository yang ditemukan.
+3. Struktur frontend aktual.
+4. Kondisi visual dashboard saat ini.
+5. Daftar komponen yang dapat digunakan kembali.
+6. Ketersediaan logo resmi ARFF.
+7. Ketersediaan aset hero banner.
+8. Ketersediaan sumber data dashboard.
+9. Daftar fitur Stage 1 yang sudah tersedia.
+10. Daftar fitur Stage 2 yang sudah tersedia.
+11. Daftar indikator yang dapat ditampilkan.
+12. Daftar komponen yang belum dapat diterapkan.
+13. Daftar file yang direncanakan untuk dimodifikasi.
+14. Hasil verifikasi baseline pengujian.
+15. Risiko perubahan.
+16. Rencana implementasi bertahap.
+17. Rekomendasi desain visual dashboard.
+18. Tindakan yang memerlukan persetujuan Project Owner.
+
+JANGAN melakukan perubahan source code pada
+Increment 0.
+
+JANGAN melakukan pembangunan ulang aplikasi.
+
+JANGAN membuat data atau hasil audit fiktif.
+
+JANGAN mengimplementasikan seluruh increment
+secara bersamaan.
+
+Setelah menyampaikan laporan Increment 0,
+BERHENTI dan tunggu persetujuan Project Owner.
+
+--------------------------------------------------
+
+FINAL DIRECTIVE
+
+PERTAHANKAN SELURUH SISTEM EKSISTING.
+
+SEMPURNAKAN IDENTITAS VISUAL.
+
+TINGKATKAN PENGALAMAN PENGGUNA.
+
+PERTAHANKAN KEAMANAN DAN INTEGRITAS DATA.
+
+FOKUS PADA REGULATORY GOVERNANCE,
+DOCUMENT CONTROL, DAN KNOWLEDGE INTELLIGENCE.
+
+DO NOT REBUILD.
+DO NOT RESET.
+DO NOT MODIFY BUSINESS LOGIC.
+DO NOT MODIFY BACKEND.
+DO NOT MODIFY SECURITY CONTROLS.
+DO NOT GENERATE FAKE DATA.
+PRESERVE ALL EXISTING FEATURES.
+
+END OF MASTER IMPLEMENTATION PROMPT
+ARFF CORE — DASHBOARD VISUAL ENHANCEMENT

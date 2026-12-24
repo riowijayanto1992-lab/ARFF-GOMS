@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// DRAFT — NOT FOR DIRECT PRODUCTION DEPLOYMENT WITHOUT REVIEW & EMULATOR TESTING.
+// ARFF-GOMS CGK (ARFF-GOMS-SRS-FRS-001 — Stage 1)
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // All files are private by default and stored under confined airport-scoped paths:
+    // airports/{airportCode}/documents/{moduleCode}/{documentId}.{ext}
+    match /airports/{airportCode}/documents/{moduleCode}/{fileName} {
+      // Direct client downloads/uploads are disabled in Stage 1 so the backend API enforces
+      // allowlist, accountStatus, RBAC permission, airport scope, magic-byte validation,
+      // and mandatory audit logging on every upload and download.
+      allow read, write: if false;
+    }
+
+    // Default deny all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

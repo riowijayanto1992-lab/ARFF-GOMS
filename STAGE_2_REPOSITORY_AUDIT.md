@@ -1,0 +1,48 @@
+# STAGE 2 REPOSITORY AUDIT — ARFF-GOMS CGK
+
+**Dokumen Acuan:** `ARFF-GOMS-SRS-FRS-002 Version 1.0`  
+**Organisasi:** PT Angkasa Pura Indonesia — Divisi ARFF / PKP-PK  
+**Bandara Percontohan:** Soekarno-Hatta International Airport (`CGK / WIII`)  
+**Status Audit:** Verified against live workspace repository (no assumptions, no fabricated results)
+
+---
+
+## Ringkasan Eksekutif
+
+Repository yang terbuka **terkonfirmasi sebagai aplikasi ARFF-GOMS CGK** berbasis modular monolith (`React 19 + TypeScript + Vite 8 + Express 4 + Firebase Auth/Firestore/Storage`). Seluruh **51/51** tes regresi Stage 1 (`tests/stage1.acceptance.test.ts`) telah dijalankan ulang dan lulus (`duration_ms: 7140`).
+
+### Catatan Kritis Deviasi Baseline Sebelum Stage 2
+- Laporan Stage 1 menyebut **10 peran × 15 izin**. Hasil inspeksi aktual `shared/rbac.ts` menunjukkan **10 peran × 18 izin** karena penambahan modul *Manajemen Latihan Darurat* (`exercises.read`, `exercises.manage`, `exercises.attendance`) pada iterasi sebelum Stage 2.
+- Untuk mematuhi aturan preservasi Stage 2, **implementasi Stage 2 tidak mengubah matriks peran/izin yang ada** dan memetakan seluruh operasi Stage 2 ke izin eksisting (`documents.read`, `documents.upload`, `documents.update`, `documents.delete`, `audit.read`, `settings.read`, `settings.update`). Usulan perubahan RBAC Stage 2 terdokumentasi di `STAGE_2_REQUIREMENT_TRACEABILITY_MATRIX.md`.
+- Penyimpanan **Firebase Storage Rules (`storage.rules`)** sudah ditulis dan diperkeras (`allow update, delete: if false`), namun belum dapat diverifikasi aktif di production melalui `DeployRules` RPC (hanya `firestore.rules` yang terdeploy lewat RPC). Aktivasi penuh `storage.rules` wajib dilakukan manual di Firebase Console → Storage → Rules.
+- **Pemindaian malware**, **OCR PDF hasil pindai**, dan **penyedia AI produksi** belum terintegrasi/disetujui sehingga seluruh alur terkait wajib memiliki status `BLOCKED` / `QUARANTINED` / `UNCONFIGURED_PROVIDER` sampai disetujui Project Owner.
+
+---
+
+## Hasil Audit Terperinci (`AUD2-001` – `AUD2-014`)
+
+| Audit ID | Inspeksi | Temuan Aktual | File / Jalur | Risiko | Usulan Perubahan | Metode Uji |
+|---|---|---|---|---|---|---|
+| **AUD2-001** | Identitas repository | Terkonfirmasi `ARFF-GOMS CGK` — *ARFF Governance & Operational Management System*, CGK/WIII | `metadata.json`, `server/config.ts`, `src/App.tsx` | Rendah | Pertahankan identitas & konfigurasi `metadata.json` | Inspeksi manual |
+| **AUD2-002** | Arsitektur eksisting | Modular monolith: SPA React + Vite di-serve oleh Express (`server.ts`, port 3000) + dual adapter (`MemoryStore` lokal & Firebase client SDK) | `server.ts`, `server/app.ts`, `src/firebase/dataService.ts` | Rendah | Pertahankan modular monolith; tambahkan layanan Stage 2 (`RegulatoryService`, `SopService`, `KnowledgeService`, `ComparisonService`) | `npm run build` + `npm test` |
+| **AUD2-003** | Autentikasi & sesi | Dual mode: (a) Server local scrypt + token + cookie `HttpOnly; Secure; SameSite=None; Partitioned` (`arff_session`) + proteksi CSRF (`X-Requested-With` / `Origin`); (b) Firebase Google Auth dengan wajib `email_verified == true` | `server/services/authService.ts`, `server/middleware/authenticate.ts`, `server/security/cookies.ts`, `src/firebase/dataService.ts` | Sedang (cookie lokal tidak terbagi antar node produksi tanpa session store persisten) | Pertahankan alur autentikasi & CSRF pada seluruh route `/api/regulatory`, `/api/sop`, `/api/knowledge` | `AUTH-T01..T10`, `SEC-201` |
+| **AUD2-004** | RBAC | **10 peran × 18 izin** (15 izin Stage 1 + 3 izin `exercises.*` yang ditambahkan sebelum Stage 2). Validasi terpusat di backend `requirePermission()` dan `firestore.rules` | `shared/rbac.ts`, `server/middleware/authorize.ts`, `firestore.rules` | Sedang (perbedaan dengan angka 15 pada SRS Stage 1 perlu persetujuan formal) | Jangan tambah izin baru Stage 2 ke `shared/rbac.ts`; petakan ke izin eksisting & ajukan *RBAC Change Request* terpisah | `RBAC-T01..T08`, `SEC-202` |
+| **AUD2-005** | Cloud Firestore | Koleksi aktif di `firebase-blueprint.json`: `/admins`, `/users`, `/documents` (+ `/versions`), `/audit_logs`, `/system_config`, `/aep_scenarios`, `/exercises` (+ `/attendance`). DB ID: `ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3` | `firebase-applet-config.json`, `firebase-blueprint.json`, `firestore.rules` | Sedang (belum ada koleksi regulasi, SOP, chunk, analisis, percakapan AI) | Rancang skema Stage 2 tanpa menduplikasi koleksi Stage 1; gunakan `MemoryStore` adapter + blueprint Firestore yang terdokumentasi | Validasi skema + `eslint firestore.rules` |
+| **AUD2-006** | Firebase Storage | Bucket `gen-lang-client-0975147263.firebasestorage.app`. `storage.rules` mengizinkan `read` & `create` untuk user terverifikasi email, menolak `update` & `delete`. **Keterbatasan**: belum memeriksa allowlist/peran di `storage.rules` dan belum terverifikasi deploy aktif di Console | `storage.rules`, `src/firebase/dataService.ts` | **Tinggi** (status deploy Storage Rules tidak dapat diverifikasi otomatis) | Tandai integrasi produksi unggah/unduh Storage sebagai **BLOCKED sampai `storage.rules` diterbitkan & diuji di Firebase Console** | Uji manual auth/unauth/overwrite/delete pada Storage Console |
+| **AUD2-007** | Manajemen Dokumen | Siklus Stage 1: `active`, `deletion_requested`, `archived` (keputusan hapus admin tidak menghapus file fisik). Validasi magic bytes (`.pdf`, `.png`, `.jpg`, `.txt`, `.csv`, `.docx`, `.xlsx`) dan batas ukuran | `server/services/documentService.ts`, `server/security/fileValidation.ts` | Sedang (belum ada SHA-256 checksum & pemindaian malware) | Tambahkan SHA-256 checksum, deteksi duplikat, siklus regulasi 9-status, dan gerbang `QUARANTINED` untuk file belum dipindai malware | `DOC-T01..T11`, `REG-001..009` |
+| **AUD2-008** | Versioning | Multi-version aktif: `documents/{id}/versions/{versionId}` bersifat append-only di server dan `firestore.rules` (`allow update, delete: if false`) | `server/services/documentService.ts`, `firestore.rules` | Rendah | Terapkan pola immutable version yang sama pada `regulatory_versions` dan `sop_versions` | `DOC-T09`, `REG-004`, `REG-005`, `SOP-006`, `SOP-007` |
+| **AUD2-009** | Audit Trail | Append-only di `MemoryStore` dan Firestore (`allow update, delete: if false`), redaksi field sensitif (`password`, `token`, `apiKey`), rollback transaksi jika audit wajib gagal, ekspor CSV bebas formula injection | `server/services/auditService.ts`, `server/security/sanitize.ts`, `firestore.rules` | Rendah (append-only di level aplikasi bukan jaminan kriptografis WORM terhadap admin DB) | Integrasikan seluruh event Stage 2 (`regulatory.*`, `sop.*`, `knowledge.*`, `comparison.*`) ke `AuditService` eksisting | `AUD-T01..T09` |
+| **AUD2-010** | Regresi 51 tes Stage 1 | **`npm test` dijalankan ulang: 51/51 lulus** (`pass 51, fail 0`, 7.14 detik) | `tests/stage1.acceptance.test.ts` | Rendah | Pertahankan `tests/stage1.acceptance.test.ts` tidak berubah dan tambahkan suite terpisah `tests/stage2.acceptance.test.ts` | `npm test` |
+| **AUD2-011** | Dependensi AI, Search, OCR, File | Terinstal: `@google/genai` (`^2.4.0`), `multer` (`^2.5.0`), `zod` (`^4.6.7`), `firebase` (`^13.5.1`). **Belum terinstal**: library OCR (`tesseract`), parser PDF/DOCX (`pdf-parse`/`mammoth`), vector DB eksternal, antivirus (`ClamAV`/cloud scan) | `package.json` | **Tinggi** (live AI/OCR/malware/vector belum siap produksi) | Sediakan abstraksi `AiProvider`, ekstraksi teks UTF-8 nyata (`.txt`/`.csv`), penandaan `OCR_REQUIRED` untuk biner/PDF scan, dan status `SCAN_PENDING`/`QUARANTINED` untuk malware | Inspeksi `package.json` & tes adapter |
+| **AUD2-012** | Keamanan | Proteksi kuat di Express: CSRF, scrypt timing-safe, cookie HttpOnly, anti-enumerasi, redaksi audit, scope `CGK`. **Gap**: (1) `storage.rules` belum memverifikasi `allowlisted`/`role`; (2) belum ada antivirus; (3) belum ada rate limiting khusus AI/search; (4) `MemoryStore` belum persisten lintas restart pada mode server lokal | `server/middleware/*`, `server/security/*`, `storage.rules` | **Tinggi** | Terapkan sanitasi prompt-injection, otorisasi pra-retrieval, verifikasi sitasi ketat, dan pembatasan akses sumber di Stage 2 | `SEC-201..204`, `AI-007`, `AI-008` |
+| **AUD2-013** | Performa & skala | Mode lokal menggunakan `MemoryStore` (RAM tunggal) dan pencarian teks di memori. Query Firestore dibatasi `limit(200)`/`limit(250)`/`limit(500)`. Firestore native tidak memiliki full-text search multibahasa atau vector ranking kompleks tanpa ekstensi/index khusus | `server/store/memoryStore.ts`, `src/firebase/dataService.ts` | Sedang | Gunakan arsitektur retrieval modular (keyword/metadata/hybrid abstraction) yang siap dihubungkan ke layanan search/vector yang disetujui | `SRC-001..007` |
+| **AUD2-014** | Deployment | Dev server berjalan via `tsx server.ts` di port 3000; build produksi via `vite build`; `start` via `node server.ts`. `metadata.json` memuat capability `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API` namun belum ada konfigurasi AI provider yang disetujui | `package.json`, `vite.config.ts`, `server.ts`, `metadata.json` | Sedang | Jangan aktifkan SDK AI berbayar tanpa persetujuan Project Owner; jangan ubah konfigurasi deployment | `compile_applet` + health check `/api/system/health` |
+
+---
+
+## Status Kondisi Henti (Stop Condition)
+
+- Repository benar? **YA** (`ARFF-GOMS CGK`).
+- File inti autentikasi, RBAC, dokumen, audit, dan konfigurasi dapat diinspeksi? **YA**.
+- 51 tes Stage 1 dapat dijalankan dan lulus? **YA (51/51)**.
+- Keterbatasan infrastruktur eksternal didokumentasikan secara jujur? **YA** (live AI provider, OCR binary, malware scanning, dan deploy manual `storage.rules` ditandai **BLOCKED**).

@@ -1,0 +1,6 @@
+{
+  "name": "ARFF-GOMS CGK",
+  "description": "ARFF Governance & Operational Management System — PT Angkasa Pura Indonesia, Soekarno-Hatta International Airport (CGK/WIII). Stage 1: System Foundation & Security.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// DRAFT — NOT FOR DIRECT PRODUCTION DEPLOYMENT WITHOUT REVIEW & EMULATOR TESTING.
+// ARFF-GOMS CGK (ARFF-GOMS-SRS-FRS-001 — Stage 1)
+// PT Angkasa Pura Indonesia — Soekarno-Hatta International Airport (CGK / WIII)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isActiveAuthorizedUser() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && userDoc().data.accountStatus == 'active'
+        && userDoc().data.allowlisted == true
+        && 'CGK' in userDoc().data.airportScope;
+    }
+
+    function hasRole(role) {
+      return isActiveAuthorizedUser() && userDoc().data.role == role;
+    }
+
+    function hasAnyRole(roles) {
+      return isActiveAuthorizedUser() && userDoc().data.role in roles;
+    }
+
+    function isWithinPilotScope(airportCode) {
+      return airportCode == 'CGK' && airportCode in userDoc().data.airportScope;
+    }
+
+    // Users collection (keyed strictly by Firebase Auth UID)
+    match /users/{uid} {
+      allow read: if isActiveAuthorizedUser()
+        && (request.auth.uid == uid
+          || (hasAnyRole(['system_administrator', 'department_head', 'arff_supervisor', 'auditor'])
+              && 'CGK' in resource.data.airportScope));
+
+      // All user mutations should execute via trusted backend Admin SDK.
+      // Direct client writes are denied to enforce mandatory audit logging and prevent role escalation.
+      allow create, update, delete: if false;
+    }
+
+    // Documents metadata collection
+    match /documents/{documentId} {
+      allow read: if isActiveAuthorizedUser()
+        && isWithinPilotScope(resource.data.airportCode);
+
+      // Mutations must go through backend API to validate MIME/magic bytes, atomic rollback, and audit trail.
+      allow create, update, delete: if false;
+    }
+
+    // Immutable Audit Logs collection
+    match /audit_logs/{eventId} {
+      allow read: if isActiveAuthorizedUser()
+        && hasAnyRole(['system_administrator', 'department_head', 'safety_risk_officer', 'auditor'])
+        && isWithinPilotScope(resource.data.airportCode);
+
+      // Append-only via trusted backend Admin SDK. Client create/update/delete strictly denied.
+      allow create, update, delete: if false;
+    }
+
+    // System Configuration (per airport pilot)
+    match /system_config/{airportCode} {
+      allow read: if isActiveAuthorizedUser()
+        && isWithinPilotScope(airportCode)
+        && hasAnyRole(['system_administrator', 'department_head', 'arff_supervisor', 'auditor']);
+
+      allow write: if false;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,698 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Primitive & Identity Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'riowijayanto1992@gmail.com';
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(userDocPath(request.auth.uid));
+    }
+
+    function currentUser() {
+      return get(userDocPath(request.auth.uid)).data;
+    }
+
+    function isActiveAuthorizedUser() {
+      return hasUserProfile()
+        && currentUser().accountStatus == 'active'
+        && currentUser().allowlisted == true
+        && 'CGK' in currentUser().airportScope;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
+        || (isActiveAuthorizedUser() && currentUser().role == 'system_administrator');
+    }
+
+    function hasAnyRole(roles) {
+      return isActiveAuthorizedUser() && currentUser().role in roles;
+    }
+
+    function canReadUsers() {
+      return isAdmin() || hasAnyRole(['department_head', 'arff_supervisor', 'auditor']);
+    }
+
+    function canReadAudit() {
+      return isAdmin() || hasAnyRole(['department_head', 'safety_risk_officer', 'auditor']);
+    }
+
+    function canUploadDocs() {
+      return isAdmin() || hasAnyRole([
+        'department_head',
+        'arff_supervisor',
+        'operational_officer',
+        'safety_risk_officer',
+        'exercise_controller',
+        'evaluator',
+        'planning_budget_officer'
+      ]);
+    }
+
+    function canUpdateDocs() {
+      return isAdmin() || hasAnyRole([
+        'department_head',
+        'arff_supervisor',
+        'safety_risk_officer',
+        'exercise_controller',
+        'planning_budget_officer'
+      ]);
+    }
+
+    function canRequestDeletion() {
+      return isAdmin() || hasAnyRole(['department_head']);
+    }
+
+    function canReadSettings() {
+      return isAdmin() || hasAnyRole(['department_head', 'arff_supervisor', 'auditor']);
+    }
+
+    function canManageExercises() {
+      return isAdmin() || hasAnyRole([
+        'department_head',
+        'arff_supervisor',
+        'exercise_controller',
+        'safety_risk_officer'
+      ]);
+    }
+
+    function canRecordAttendance() {
+      return isAdmin() || hasAnyRole([
+        'department_head',
+        'arff_supervisor',
+        'exercise_controller',
+        'evaluator',
+        'operational_officer'
+      ]);
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidRole(role) {
+      return role in [
+        'system_administrator',
+        'department_head',
+        'arff_supervisor',
+        'operational_officer',
+        'safety_risk_officer',
+        'exercise_controller',
+        'evaluator',
+        'planning_budget_officer',
+        'auditor',
+        'management_viewer'
+      ];
+    }
+
+    function isValidAdminMarker(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUser(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'department', 'position',
+          'role', 'airportScope', 'accountStatus', 'emailVerified',
+          'allowlisted', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'department', 'position',
+          'role', 'airportScope', 'accountStatus', 'emailVerified',
+          'allowlisted', 'createdAt', 'updatedAt', 'createdBy', 'updatedBy',
+          'lastLoginAt'
+        ])
+        && data.uid == uid
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.department is string && data.department.size() >= 2 && data.department.size() <= 120
+        && data.position is string && data.position.size() >= 2 && data.position.size() <= 120
+        && isValidRole(data.role)
+        && data.airportScope is list && data.airportScope.size() >= 1 && data.airportScope.size() <= 10
+        && data.airportScope[0] is string && data.airportScope.hasOnly(['CGK'])
+        && data.accountStatus in ['active', 'suspended', 'pending']
+        && data.emailVerified is bool
+        && data.allowlisted is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && (!('lastLoginAt' in data) || data.lastLoginAt == null || data.lastLoginAt is timestamp);
+    }
+
+    function isValidDocument(data, documentId) {
+      return data.keys().hasAll([
+          'documentId', 'documentName', 'documentType', 'moduleCode',
+          'airportCode', 'ownerUid', 'ownerName', 'storagePath',
+          'originalFileName', 'mimeType', 'fileSize', 'version',
+          'currentVersionId', 'versionCount', 'status', 'description',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'documentId', 'documentName', 'documentType', 'moduleCode',
+          'airportCode', 'ownerUid', 'ownerName', 'storagePath',
+          'originalFileName', 'mimeType', 'fileSize', 'version',
+          'currentVersionId', 'versionCount', 'status', 'description',
+          'createdAt', 'updatedAt',
+          'deletionRequestedAt', 'deletionRequestedBy', 'deletionReason',
+          'deletionDecisionAt', 'deletionDecisionBy', 'deletionDecisionNote', 'deletionDecision'
+        ])
+        && data.documentId == documentId
+        && isValidId(data.documentId)
+        && data.documentName is string && data.documentName.size() >= 2 && data.documentName.size() <= 160
+        && data.documentType is string && data.documentType.size() >= 2 && data.documentType.size() <= 80
+        && data.moduleCode is string && data.moduleCode.size() >= 2 && data.moduleCode.size() <= 40
+        && data.airportCode == 'CGK'
+        && isValidId(data.ownerUid)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && data.storagePath is string && data.storagePath.size() >= 5 && data.storagePath.size() <= 400
+        && data.originalFileName is string && data.originalFileName.size() >= 1 && data.originalFileName.size() <= 180
+        && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 140
+        && data.fileSize is number && data.fileSize > 0 && data.fileSize <= 52428800
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 30
+        && data.currentVersionId is string && isValidId(data.currentVersionId)
+        && data.versionCount is number && data.versionCount >= 1 && data.versionCount <= 1000
+        && data.status in ['active', 'deletion_requested', 'archived']
+        && data.description is string && data.description.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('deletionRequestedAt' in data) || data.deletionRequestedAt == null || data.deletionRequestedAt is timestamp)
+        && (!('deletionRequestedBy' in data) || data.deletionRequestedBy == null || (data.deletionRequestedBy is string && data.deletionRequestedBy.size() <= 128))
+        && (!('deletionReason' in data) || data.deletionReason == null || (data.deletionReason is string && data.deletionReason.size() <= 500))
+        && (!('deletionDecisionAt' in data) || data.deletionDecisionAt == null || data.deletionDecisionAt is timestamp)
+        && (!('deletionDecisionBy' in data) || data.deletionDecisionBy == null || (data.deletionDecisionBy is string && data.deletionDecisionBy.size() <= 128))
+        && (!('deletionDecisionNote' in data) || data.deletionDecisionNote == null || (data.deletionDecisionNote is string && data.deletionDecisionNote.size() <= 500))
+        && (!('deletionDecision' in data) || data.deletionDecision == null || data.deletionDecision in ['approved', 'rejected']);
+    }
+
+    function isValidDocumentVersion(data, documentId, versionId) {
+      return data.keys().hasAll([
+          'versionId', 'documentId', 'version', 'airportCode',
+          'storagePath', 'originalFileName', 'mimeType', 'fileSize',
+          'changeNote', 'uploadedByUid', 'uploadedByName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'versionId', 'documentId', 'version', 'airportCode',
+          'storagePath', 'originalFileName', 'mimeType', 'fileSize',
+          'changeNote', 'uploadedByUid', 'uploadedByName', 'createdAt'
+        ])
+        && data.versionId == versionId && isValidId(versionId)
+        && data.documentId == documentId && isValidId(documentId)
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 30
+        && data.airportCode == 'CGK'
+        && data.storagePath is string && data.storagePath.size() >= 5 && data.storagePath.size() <= 400
+        && data.originalFileName is string && data.originalFileName.size() >= 1 && data.originalFileName.size() <= 180
+        && data.mimeType is string && data.mimeType.size() >= 3 && data.mimeType.size() <= 140
+        && data.fileSize is number && data.fileSize > 0 && data.fileSize <= 52428800
+        && data.changeNote is string && data.changeNote.size() <= 500
+        && isValidId(data.uploadedByUid)
+        && data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditEvent(data, eventId) {
+      return data.keys().hasAll([
+          'eventId', 'actorUid', 'actorEmail', 'actorRole',
+          'airportCode', 'action', 'resourceType', 'resourceId',
+          'timestamp', 'result', 'correlationId', 'metadata'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'actorUid', 'actorEmail', 'actorRole',
+          'airportCode', 'action', 'resourceType', 'resourceId',
+          'timestamp', 'result', 'correlationId', 'metadata',
+          'beforeSnapshot', 'afterSnapshot'
+        ])
+        && data.eventId == eventId && isValidId(eventId)
+        && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128
+        && data.actorEmail is string && data.actorEmail.size() >= 1 && data.actorEmail.size() <= 200
+        && data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 64
+        && data.airportCode == 'CGK'
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 80
+        && data.resourceType is string && data.resourceType.size() >= 2 && data.resourceType.size() <= 60
+        && data.resourceId is string && data.resourceId.size() >= 1 && data.resourceId.size() <= 200
+        && data.timestamp is timestamp
+        && data.result in ['SUCCESS', 'DENIED', 'FAILURE']
+        && data.correlationId is string && data.correlationId.size() >= 4 && data.correlationId.size() <= 128
+        && data.metadata is map
+        && (!('beforeSnapshot' in data) || data.beforeSnapshot == null || data.beforeSnapshot is map)
+        && (!('afterSnapshot' in data) || data.afterSnapshot == null || data.afterSnapshot is map);
+    }
+
+    function isValidSystemConfig(data, airportCode) {
+      return data.keys().hasAll([
+          'airportCode', 'maxUploadSizeBytes', 'sessionTtlMinutes',
+          'requireEmailVerification', 'requireAllowlist', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'airportCode', 'maxUploadSizeBytes', 'sessionTtlMinutes',
+          'requireEmailVerification', 'requireAllowlist',
+          'malwareScanningEnabled', 'smtpDeliveryEnabled', 'multiAirportEnabled',
+          'allowedExtensions', 'allowedMimeTypes', 'updatedAt', 'updatedBy'
+        ])
+        && data.airportCode == airportCode && airportCode == 'CGK'
+        && data.maxUploadSizeBytes is number && data.maxUploadSizeBytes >= 1048576 && data.maxUploadSizeBytes <= 52428800
+        && data.sessionTtlMinutes is number && data.sessionTtlMinutes >= 15 && data.sessionTtlMinutes <= 1440
+        && data.requireEmailVerification is bool
+        && data.requireAllowlist is bool
+        && (!('malwareScanningEnabled' in data) || data.malwareScanningEnabled is bool)
+        && (!('smtpDeliveryEnabled' in data) || data.smtpDeliveryEnabled is bool)
+        && (!('multiAirportEnabled' in data) || data.multiAirportEnabled is bool)
+        && (!('allowedExtensions' in data) || (data.allowedExtensions is list && data.allowedExtensions.size() <= 20))
+        && (!('allowedMimeTypes' in data) || (data.allowedMimeTypes is list && data.allowedMimeTypes.size() <= 20))
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    function isValidAepScenario(data, scenarioId) {
+      return data.keys().hasAll([
+          'scenarioId', 'airportCode', 'code', 'title', 'category', 'level',
+          'location', 'objective', 'procedures', 'requiredUnits',
+          'durationMinutes', 'status', 'createdByUid', 'createdByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'scenarioId', 'airportCode', 'code', 'title', 'category', 'level',
+          'location', 'objective', 'procedures', 'requiredUnits',
+          'durationMinutes', 'status', 'createdByUid', 'createdByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.scenarioId == scenarioId && isValidId(scenarioId)
+        && data.airportCode == 'CGK'
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.category in [
+          'kecelakaan_pesawat', 'kebakaran_fasilitas', 'bahan_berbahaya',
+          'keamanan_penerbangan', 'bencana_alam', 'medis_massal', 'lainnya'
+        ]
+        && data.level in ['full_scale', 'partial', 'tabletop', 'drill_rutin']
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 140
+        && data.objective is string && data.objective.size() >= 5 && data.objective.size() <= 1200
+        && data.procedures is string && data.procedures.size() <= 2500
+        && data.requiredUnits is list && data.requiredUnits.size() <= 10
+        && (data.requiredUnits.size() == 0 || data.requiredUnits[0] is string)
+        && data.durationMinutes is number && data.durationMinutes >= 15 && data.durationMinutes <= 1440
+        && data.status in ['aktif', 'draf', 'diarsipkan']
+        && isValidId(data.createdByUid)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExercise(data, exerciseId) {
+      return data.keys().hasAll([
+          'exerciseId', 'airportCode', 'title', 'scenarioId', 'scenarioCode',
+          'scenarioTitle', 'exerciseType', 'scheduledDate', 'startTime', 'endTime',
+          'location', 'commanderName', 'shiftUnit', 'targetParticipants', 'notes',
+          'status', 'totalPresent', 'totalExcused', 'totalAbsent',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'exerciseId', 'airportCode', 'title', 'scenarioId', 'scenarioCode',
+          'scenarioTitle', 'exerciseType', 'scheduledDate', 'startTime', 'endTime',
+          'location', 'commanderName', 'shiftUnit', 'targetParticipants', 'notes',
+          'status', 'totalPresent', 'totalExcused', 'totalAbsent',
+          'createdByUid', 'createdByName', 'createdAt', 'updatedAt'
+        ])
+        && data.exerciseId == exerciseId && isValidId(exerciseId)
+        && data.airportCode == 'CGK'
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.scenarioId is string && isValidId(data.scenarioId)
+        && data.scenarioCode is string && data.scenarioCode.size() >= 2 && data.scenarioCode.size() <= 32
+        && data.scenarioTitle is string && data.scenarioTitle.size() >= 3 && data.scenarioTitle.size() <= 160
+        && data.exerciseType in ['full_scale', 'partial', 'tabletop', 'drill_rutin']
+        && data.scheduledDate is string && data.scheduledDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.startTime is string && data.startTime.matches('^\\d{2}:\\d{2}$')
+        && data.endTime is string && data.endTime.matches('^\\d{2}:\\d{2}$')
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 140
+        && data.commanderName is string && data.commanderName.size() >= 2 && data.commanderName.size() <= 120
+        && data.shiftUnit is string && data.shiftUnit.size() >= 1 && data.shiftUnit.size() <= 80
+        && data.targetParticipants is number && data.targetParticipants >= 1 && data.targetParticipants <= 2000
+        && data.notes is string && data.notes.size() <= 1000
+        && data.status in ['terjadwal', 'berlangsung', 'selesai', 'dibatalkan']
+        && data.totalPresent is number && data.totalPresent >= 0 && data.totalPresent <= 2000
+        && data.totalExcused is number && data.totalExcused >= 0 && data.totalExcused <= 2000
+        && data.totalAbsent is number && data.totalAbsent >= 0 && data.totalAbsent <= 2000
+        && isValidId(data.createdByUid)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data, exerciseId, attendanceId) {
+      return data.keys().hasAll([
+          'attendanceId', 'exerciseId', 'airportCode', 'personnelName', 'nip',
+          'unitPosition', 'shift', 'status', 'checkInTime', 'notes',
+          'recordedByUid', 'recordedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'attendanceId', 'exerciseId', 'airportCode', 'personnelName', 'nip',
+          'unitPosition', 'shift', 'status', 'checkInTime', 'notes',
+          'recordedByUid', 'recordedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.attendanceId == attendanceId && isValidId(attendanceId)
+        && data.exerciseId == exerciseId && isValidId(exerciseId)
+        && data.airportCode == 'CGK'
+        && data.personnelName is string && data.personnelName.size() >= 2 && data.personnelName.size() <= 120
+        && data.nip is string && data.nip.size() <= 40
+        && data.unitPosition is string && data.unitPosition.size() >= 2 && data.unitPosition.size() <= 120
+        && data.shift is string && data.shift.size() >= 1 && data.shift.size() <= 40
+        && data.status in ['hadir', 'terlambat', 'izin', 'tidak_hadir']
+        && data.checkInTime is string && data.checkInTime.size() <= 10
+        && data.notes is string && data.notes.size() <= 400
+        && isValidId(data.recordedByUid)
+        && data.recordedByName is string && data.recordedByName.size() >= 1 && data.recordedByName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- /admins/{uid} ----
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(uid)
+        && isValidAdminMarker(incoming(), uid)
+        && incoming().createdAt == request.time
+        && (isBootstrappedAdmin() || isAdmin());
+      allow update, delete: if false;
+    }
+
+    // ---- /users/{uid} ----
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid)
+        && (request.auth.uid == uid || (canReadUsers() && 'CGK' in existing().airportScope));
+      allow list: if canReadUsers() && 'CGK' in existing().airportScope;
+
+      allow create: if isSignedIn() && isValidId(uid)
+        && isValidUser(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedAdmin() && incoming().uid == request.auth.uid && incoming().role == 'system_administrator')
+          || (isAdmin() && incoming().createdBy == request.auth.uid)
+        );
+
+      allow update: if isSignedIn() && isValidId(uid)
+        && isValidUser(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().updatedAt == request.time
+        && (
+          (request.auth.uid == uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['lastLoginAt', 'updatedAt', 'updatedBy'])
+            && incoming().updatedBy == request.auth.uid)
+          || (isAdmin()
+            && incoming().updatedBy == request.auth.uid
+            && (request.auth.uid != uid || incoming().role == existing().role)
+            && (request.auth.uid != uid || incoming().accountStatus == existing().accountStatus)
+            && (request.auth.uid != uid || incoming().allowlisted == existing().allowlisted)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'department', 'position', 'role',
+              'accountStatus', 'emailVerified', 'allowlisted',
+              'updatedAt', 'updatedBy', 'lastLoginAt'
+            ]))
+        );
+
+      allow delete: if false;
+    }
+
+    // ---- /documents/{documentId} ----
+    match /documents/{documentId} {
+      allow get: if isValidId(documentId)
+        && (isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK'));
+      allow list: if isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK');
+
+      allow create: if canUploadDocs() && isValidId(documentId)
+        && isValidDocument(incoming(), documentId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().versionCount == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() && isValidId(documentId)
+        && isValidDocument(incoming(), documentId)
+        && incoming().documentId == existing().documentId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().airportCode == existing().airportCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (canUpdateDocs()
+            && existing().status != 'archived'
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'documentName', 'documentType', 'moduleCode', 'version',
+              'description', 'updatedAt'
+            ]))
+          || (canUploadDocs()
+            && existing().status == 'active'
+            && incoming().status == 'active'
+            && incoming().versionCount == existing().versionCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'version', 'currentVersionId', 'versionCount', 'storagePath',
+              'originalFileName', 'mimeType', 'fileSize', 'updatedAt'
+            ]))
+          || (canRequestDeletion()
+            && existing().status == 'active'
+            && incoming().status == 'deletion_requested'
+            && incoming().deletionRequestedBy == request.auth.uid
+            && incoming().deletionRequestedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'deletionRequestedAt', 'deletionRequestedBy',
+              'deletionReason', 'updatedAt'
+            ]))
+          || (canRequestDeletion()
+            && existing().status == 'deletion_requested'
+            && (
+              (incoming().status == 'archived' && incoming().deletionDecision == 'approved')
+              || (incoming().status == 'active' && incoming().deletionDecision == 'rejected')
+            )
+            && incoming().deletionDecisionBy == request.auth.uid
+            && incoming().deletionDecisionAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'deletionDecision', 'deletionDecisionAt',
+              'deletionDecisionBy', 'deletionDecisionNote', 'updatedAt'
+            ]))
+          || (isAdmin()
+            && existing().status == 'deletion_requested'
+            && (
+              (incoming().status == 'archived' && incoming().deletionDecision == 'approved')
+              || (incoming().status == 'active' && incoming().deletionDecision == 'rejected')
+            )
+            && incoming().deletionDecisionBy == request.auth.uid
+            && incoming().deletionDecisionAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'deletionDecision', 'deletionDecisionAt',
+              'deletionDecisionBy', 'deletionDecisionNote', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if false;
+
+      match /versions/{versionId} {
+        allow get: if isValidId(documentId) && isValidId(versionId)
+          && (isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK'));
+        allow list: if isValidId(documentId)
+          && (isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK'));
+
+        allow create: if canUploadDocs()
+          && isValidId(documentId) && isValidId(versionId)
+          && isValidDocumentVersion(incoming(), documentId, versionId)
+          && existsAfter(/databases/$(database)/documents/documents/$(documentId))
+          && getAfter(/databases/$(database)/documents/documents/$(documentId)).data.airportCode == 'CGK'
+          && incoming().uploadedByUid == request.auth.uid
+          && incoming().createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ---- /aep_scenarios/{scenarioId} ----
+    match /aep_scenarios/{scenarioId} {
+      allow get: if isValidId(scenarioId)
+        && (isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK'));
+      allow list: if isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK');
+
+      allow create: if canManageExercises() && isValidId(scenarioId)
+        && isValidAepScenario(incoming(), scenarioId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if canManageExercises() && isValidId(scenarioId)
+        && isValidAepScenario(incoming(), scenarioId)
+        && incoming().scenarioId == existing().scenarioId
+        && incoming().airportCode == existing().airportCode
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdByName == existing().createdByName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'title', 'category', 'level', 'location',
+          'objective', 'procedures', 'requiredUnits',
+          'durationMinutes', 'status', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ---- /exercises/{exerciseId} ----
+    match /exercises/{exerciseId} {
+      allow get: if isValidId(exerciseId)
+        && (isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK'));
+      allow list: if isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK');
+
+      allow create: if canManageExercises() && isValidId(exerciseId)
+        && isValidExercise(incoming(), exerciseId)
+        && exists(/databases/$(database)/documents/aep_scenarios/$(incoming().scenarioId))
+        && get(/databases/$(database)/documents/aep_scenarios/$(incoming().scenarioId)).data.airportCode == 'CGK'
+        && incoming().totalPresent == 0
+        && incoming().totalExcused == 0
+        && incoming().totalAbsent == 0
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() && isValidId(exerciseId)
+        && isValidExercise(incoming(), exerciseId)
+        && incoming().exerciseId == existing().exerciseId
+        && incoming().airportCode == existing().airportCode
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdByName == existing().createdByName
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Exercise managers edit schedule details or follow valid lifecycle transitions
+          (canManageExercises()
+            && (
+              incoming().status == existing().status
+              || (existing().status == 'terjadwal' && incoming().status in ['berlangsung', 'dibatalkan'])
+              || (existing().status == 'berlangsung' && incoming().status in ['selesai', 'dibatalkan'])
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'scenarioId', 'scenarioCode', 'scenarioTitle',
+              'exerciseType', 'scheduledDate', 'startTime', 'endTime',
+              'location', 'commanderName', 'shiftUnit', 'targetParticipants',
+              'notes', 'status', 'updatedAt'
+            ]))
+          // Tier 2: Attendance recorders atomically sync attendance summary counts (bounded ±1 delta)
+          || (canRecordAttendance()
+            && existing().status != 'dibatalkan'
+            && incoming().totalPresent >= existing().totalPresent - 1
+            && incoming().totalPresent <= existing().totalPresent + 1
+            && incoming().totalExcused >= existing().totalExcused - 1
+            && incoming().totalExcused <= existing().totalExcused + 1
+            && incoming().totalAbsent >= existing().totalAbsent - 1
+            && incoming().totalAbsent <= existing().totalAbsent + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalPresent', 'totalExcused', 'totalAbsent', 'updatedAt'
+            ]))
+        );
+
+      allow delete: if false;
+
+      // ---- /exercises/{exerciseId}/attendance/{attendanceId} ----
+      match /attendance/{attendanceId} {
+        allow get: if isValidId(exerciseId) && isValidId(attendanceId)
+          && (isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK'));
+        allow list: if isValidId(exerciseId)
+          && (isAdmin() || (isActiveAuthorizedUser() && existing().airportCode == 'CGK'));
+
+        allow create: if canRecordAttendance()
+          && isValidId(exerciseId) && isValidId(attendanceId)
+          && isValidAttendance(incoming(), exerciseId, attendanceId)
+          && exists(/databases/$(database)/documents/exercises/$(exerciseId))
+          && get(/databases/$(database)/documents/exercises/$(exerciseId)).data.airportCode == 'CGK'
+          && get(/databases/$(database)/documents/exercises/$(exerciseId)).data.status != 'dibatalkan'
+          && existsAfter(/databases/$(database)/documents/exercises/$(exerciseId))
+          && getAfter(/databases/$(database)/documents/exercises/$(exerciseId)).data.updatedAt == request.time
+          && incoming().recordedByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if canRecordAttendance()
+          && isValidId(exerciseId) && isValidId(attendanceId)
+          && isValidAttendance(incoming(), exerciseId, attendanceId)
+          && exists(/databases/$(database)/documents/exercises/$(exerciseId))
+          && get(/databases/$(database)/documents/exercises/$(exerciseId)).data.airportCode == 'CGK'
+          && get(/databases/$(database)/documents/exercises/$(exerciseId)).data.status != 'dibatalkan'
+          && incoming().attendanceId == existing().attendanceId
+          && incoming().exerciseId == existing().exerciseId
+          && incoming().airportCode == existing().airportCode
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'personnelName', 'nip', 'unitPosition', 'shift',
+            'status', 'checkInTime', 'notes', 'updatedAt'
+          ]);
+
+        allow delete: if false;
+      }
+    }
+
+    // ---- /audit_logs/{eventId} ----
+    match /audit_logs/{eventId} {
+      allow get: if isValidId(eventId)
+        && canReadAudit() && existing().airportCode == 'CGK';
+      allow list: if canReadAudit() && existing().airportCode == 'CGK';
+
+      allow create: if isSignedIn() && isValidId(eventId)
+        && isValidAuditEvent(incoming(), eventId)
+        && incoming().actorUid == request.auth.uid
+        && incoming().timestamp == request.time
+        && (isBootstrappedAdmin() || isActiveAuthorizedUser());
+
+      allow update, delete: if false;
+    }
+
+    // ---- /system_config/{airportCode} ----
+    match /system_config/{airportCode} {
+      allow get: if isValidId(airportCode) && airportCode == 'CGK' && canReadSettings();
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(airportCode) && airportCode == 'CGK'
+        && isValidSystemConfig(incoming(), airportCode)
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // ---- Connectivity probe (read-only) ----
+    match /test/connection {
+      allow get: if isSignedIn();
+      allow list, write: if false;
+    }
+  }
+}
