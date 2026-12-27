@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { getRoleName, getRolePermissions } from '../../shared/rbac.ts';
+import { getRoleName, getRolePermissions, isValidRole } from '../../shared/rbac.ts';
 import { ACTIVE_AIRPORT_CODES, PILOT_AIRPORT } from '../config.ts';
 import type { MemoryStore } from '../store/memoryStore.ts';
 import { verifySessionToken, revokeAllUserSessions } from '../security/tokens.ts';
@@ -146,6 +146,24 @@ export function createAuthenticateMiddleware(store: MemoryStore, audit: AuditSer
           'Ruang lingkup bandara yang diminta tidak diaktifkan atau tidak diizinkan.'
         )
       );
+      return;
+    }
+
+    if (!isValidRole(user.role)) {
+      revokeAllUserSessions(store, user.uid);
+      audit.recordSafe({
+        actorUid: user.uid,
+        actorEmail: user.email,
+        actorRole: String(user.role),
+        airportCode: PILOT_AIRPORT.airportCode,
+        action: 'auth.access_denied',
+        resourceType: 'api',
+        resourceId: `${req.method} ${req.path}`,
+        result: 'DENIED',
+        correlationId: req.correlationId,
+        metadata: { reason: 'invalid_role' },
+      });
+      next(new AppError(403, 'INVALID_ROLE', 'Akun Anda belum memiliki akses ke ARFF CORE. Silakan hubungi administrator.'));
       return;
     }
 

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
 import { ALL_PERMISSIONS, ROLE_LIST } from '../../shared/rbac.ts';
 import type { SystemConfig } from '../../shared/types.ts';
 import { api, ApiClientError } from '../api/client.ts';
@@ -7,9 +6,10 @@ import { firebaseData } from '../firebase/dataService.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { formatDateTime } from '../utils/format.ts';
-import { BrandMark } from '../components/BrandMark.tsx';
+import { ARFFLogo } from '../components/ARFFLogo.tsx';
 import { ErrorBanner } from '../components/ErrorBanner.tsx';
 import { TableSkeleton } from '../components/LoadingSkeleton.tsx';
+import { RbacMatrixSection } from '../components/RbacMatrixSection.tsx';
 
 function getErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof ApiClientError) return err.message;
@@ -27,7 +27,7 @@ export function SystemSettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [maxMb, setMaxMb] = useState(10);
+  const [maxMb, setMaxMb] = useState(50);
   const [sessionTtl, setSessionTtl] = useState(480);
   const [requireVerified, setRequireVerified] = useState(true);
   const [requireAllowlist, setRequireAllowlist] = useState(true);
@@ -111,8 +111,8 @@ export function SystemSettingsPage() {
           <h3 className="font-display text-base font-semibold text-slate-900">
             Profil Sistem &amp; Bandara Percontohan
           </h3>
-          <div className="mt-4 flex items-center gap-3.5 rounded-md border border-slate-200 bg-slate-50 p-3.5">
-            <BrandMark className="h-10 w-10 shrink-0" />
+          <div className="mt-4 flex items-center gap-4 rounded-md border border-slate-200 bg-slate-50 p-3.5">
+            <ARFFLogo className="h-[64px]" />
             <div className="min-w-0">
               <p className="font-display text-base font-bold leading-none tracking-[0.06em] text-slate-900">
                 {config.pilotAirport.systemName}
@@ -255,61 +255,7 @@ export function SystemSettingsPage() {
       </div>
 
       {/* Matriks RBAC */}
-      <section>
-        <div className="mb-3">
-          <h3 className="font-display text-base font-semibold text-slate-900">
-            Matriks RBAC Terpusat ({ROLE_LIST.length} Peran × {ALL_PERMISSIONS.length} Izin)
-          </h3>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Rancangan awal matriks peran dan izin akses ARFF CORE. Penetapan kewenangan resmi
-            menunggu persetujuan organisasi.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 font-medium text-slate-700">
-              <tr>
-                <th className="sticky left-0 z-10 bg-slate-50 px-3 py-2.5 min-w-[190px]">
-                  Izin Akses
-                </th>
-                {ROLE_LIST.map((role) => (
-                  <th key={role.code} className="px-2.5 py-2.5 text-center whitespace-nowrap">
-                    {role.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {ALL_PERMISSIONS.map((perm) => (
-                <tr key={perm.code} className="hover:bg-slate-50/70">
-                  <td className="sticky left-0 bg-white px-3 py-2">
-                    <p className="font-mono text-[11px] font-medium text-slate-900">{perm.code}</p>
-                    <p className="text-[11px] text-slate-500">{perm.label}</p>
-                  </td>
-                  {ROLE_LIST.map((role) => {
-                    const granted = role.permissions.includes(perm.code);
-                    return (
-                      <td key={role.code} className="px-2.5 py-2 text-center">
-                        {granted ? (
-                          <Check
-                            className="mx-auto h-4 w-4 text-emerald-700"
-                            aria-label={`${role.name} memiliki ${perm.code}`}
-                          />
-                        ) : (
-                          <span className="text-slate-300" aria-hidden="true">
-                            —
-                          </span>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <RbacMatrixSection />
 
       {/* Catatan status & kesiapan */}
       <section className="rounded-lg border border-slate-200 bg-white p-6">

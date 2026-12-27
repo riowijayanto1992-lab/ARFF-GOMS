@@ -1,10 +1,12 @@
 rules_version = '2';
 
-// ARFF-GOMS CGK — Firebase Storage Security Rules (Hardened Draft)
-// STATUS: BLOCKED — Deploy & activate manually in Firebase Console -> Storage -> Rules.
+// ARFF CORE — Firebase Storage Security Rules (CR-002C Hardened Draft)
+// STATUS: BLOCKED — MANUAL CONSOLE ACTIVATION REQUIRED (NOT PUBLISHED).
 // Note: DeployRules RPC deploys Firestore rules only; Storage rules require Console activation.
-// Before activating in production, verify cross-service firestore.get() support for the named
-// Firestore database ID (ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3) in Rules Playground.
+// .pptx intentionally excluded until malware scanning (CR-002D) and parser protection (CR-002E) are ready.
+// IMPORTANT: Before activating in staging/production, verify cross-service firestore.get() support
+// for the named Firestore database ID (ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3)
+// inside Firebase Rules Playground.
 
 service firebase.storage {
   match /b/{bucket}/o {
@@ -34,6 +36,16 @@ service firebase.storage {
         && 'CGK' in userDoc.airportScope;
     }
 
+    function isCleanVerifiedDocument(documentId) {
+      let docData = firestore.get(
+        /databases/ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3/documents/documents/$(documentId)
+      ).data;
+      return docData != null
+        && docData.airportCode == 'CGK'
+        && docData.fileSecurityStatus == 'CLEAN'
+        && docData.status != 'quarantined';
+    }
+
     function canUploadCgkDocuments() {
       let userDoc = firestore.get(
         /databases/ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3/documents/users/$(request.auth.uid)
@@ -51,22 +63,35 @@ service firebase.storage {
         ];
     }
 
+    // Standard CGK document path (and CR-002C quarantine-gated read)
     match /airports/CGK/documents/{moduleCode}/{documentId}/{fileName} {
+      // Fail-closed: direct download/preview blocked unless Firestore metadata confirms CLEAN
       allow read: if isAuthorizedCgkUser()
         && hasValidModuleCode(moduleCode)
-        && hasValidFileName(fileName);
+        && hasValidFileName(fileName)
+        && isCleanVerifiedDocument(documentId);
 
+      // Direct client creation requires verified role, size limit, and allowed MIME type.
+      // Uploaded files remain quarantined in metadata until CR-002D scanner verifies CLEAN.
       allow create: if canUploadCgkDocuments()
         && hasValidModuleCode(moduleCode)
         && hasValidFileName(fileName)
         && request.resource.size > 0
-        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.size <= 50 * 1024 * 1024
         && request.resource.contentType.matches(
           'application/pdf|image/png|image/jpeg|text/plain|text/csv|application/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet)'
         );
 
       // Historical uploaded files are immutable
       allow update, delete: if false;
+    }
+
+    // Explicit quarantine staging prefix — never directly readable by clients
+    match /airports/CGK/quarantine/{allQuarantinePaths=**} {
+      allow read, update, delete: if false;
+      allow create: if canUploadCgkDocuments()
+        && request.resource.size > 0
+        && request.resource.size <= 50 * 1024 * 1024;
     }
 
     match /{allPaths=**} {

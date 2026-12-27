@@ -2,16 +2,18 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import type { AuthenticatedPrincipal, Permission } from '../../shared/types.ts';
 import { hasPermission } from '../../shared/rbac.ts';
+import { AUTH_ERROR_MESSAGES, mapAuthErrorToUserMessage } from '../../shared/authErrors.ts';
 import {
   api,
+  ApiClientError,
   setAuthToken,
   setUnauthorizedHandler,
   type AuthStatusResponse,
 } from '../api/client.ts';
-import { auth, googleProvider, testConnection } from '../firebase/config.ts';
-import { recordAuditLog, syncFirebasePrincipal } from '../firebase/dataService.ts';
+import { auth, googleProvider } from '../firebase/config.ts';
 import { useToast } from './ToastContext.tsx';
 
+export { mapAuthErrorToUserMessage };
 export type SessionMode = 'firebase' | 'server-cookie';
 
 interface AuthContextValue {
@@ -22,12 +24,10 @@ interface AuthContextValue {
   status: AuthStatusResponse | null;
   initializing: boolean;
   loginWithGoogle: () => Promise<void>;
-  login: (email: string, password: string) => Promise<void>;
   bootstrap: (input: {
     idToken?: string;
     displayName?: string;
     position?: string;
-    password?: string;
   }) => Promise<void>;
   syncBackendSession: () => Promise<boolean>;
   logout: () => Promise<void>;
@@ -38,6 +38,9 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const MSG_NO_ACCESS = AUTH_ERROR_MESSAGES.NO_ACCESS;
+const MSG_SESSION_EXPIRED = AUTH_ERROR_MESSAGES.SESSION_EXPIRED;
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { notify } = useToast();
   const [user, setUser] = useState<AuthenticatedPrincipal | null>(null);
@@ -46,39 +49,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [backendSessionError, setBackendSessionError] = useState<string | null>(null);
   const [status, setStatus] = useState<AuthStatusResponse | null>(null);
   const [initializing, setInitializing] = useState(true);
-  const sessionModeRef = useRef<SessionMode | null>(null);
   const currentUidRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    sessionModeRef.current = sessionMode;
-  }, [sessionMode]);
+  const loginInProgressRef = useRef(false);
 
   useEffect(() => {
     currentUidRef.current = user?.uid ?? null;
   }, [user]);
+
+  const clearAuthState = useCallback(() => {
+    setAuthToken(null);
+    setUser(null);
+    setSessionMode(null);
+    setBackendSessionReady(false);
+    setBackendSessionError(null);
+  }, []);
 
   const refreshStatus = useCallback(async () => {
     const res = await api.auth.status();
     setStatus(res);
   }, []);
 
-  const exchangeFirebaseTokenForBackendSession = useCallback(
-    async (idToken: string): Promise<boolean> => {
-      try {
-        await api.auth.firebaseSession(idToken);
-        setAuthToken(null);
-        setBackendSessionReady(true);
-        setBackendSessionError(null);
-        return true;
-      } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : 'Gagal membuat sesi backend terpadu (cookie HttpOnly).';
-        setBackendSessionReady(false);
-        setBackendSessionError(message);
-        return false;
-      }
+  /**
+   * Fail-closed backend session exchange.
+   * Never opens dashboard or keeps local Firebase auth active when backend rejects the session.
+   */
+  const establishBackendSession = useCallback(
+    async (idToken: string): Promise<AuthenticatedPrincipal> => {
+      const sessionRes = await api.auth.firebaseSession(idToken);
+      setAuthToken(null);
+      setUser(sessionRes.user);
+      setSessionMode(sessionRes.persistenceMode === 'firebase' ? 'firebase' : 'server-cookie');
+      setBackendSessionReady(true);
+      setBackendSessionError(null);
+      return sessionRes.user;
     },
     []
   );
@@ -86,8 +89,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const syncBackendSession = useCallback(async (): Promise<boolean> => {
     const fbUser = auth.currentUser;
     if (fbUser) {
-      const idToken = await fbUser.getIdToken(true);
-      return exchangeFirebaseTokenForBackendSession(idToken);
+      try {
+        const idToken = await fbUser.getIdToken(true);
+        await establishBackendSession(idToken);
+        return true;
+      } catch (err) {
+        await signOut(auth).catch(() => undefined);
+        clearAuthState();
+        setBackendSessionError(mapAuthErrorToUserMessage(err));
+        return false;
+      }
     }
     try {
       const me = await api.auth.me();
@@ -96,30 +107,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setBackendSessionReady(true);
       setBackendSessionError(null);
       return true;
-    } catch (err) {
-      setBackendSessionReady(false);
-      setBackendSessionError(
-        err instanceof Error ? err.message : 'Sesi backend tidak aktif. Silakan masuk kembali.'
-      );
+    } catch {
+      clearAuthState();
       return false;
     }
-  }, [exchangeFirebaseTokenForBackendSession]);
+  }, [clearAuthState, establishBackendSession]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
-      // Pertahankan sesi Firestore jika hanya cookie backend yang berakhir, namun tampilkan status tidak siap secara eksplisit
-      if (sessionModeRef.current === 'firebase') {
-        setBackendSessionReady(false);
-        setBackendSessionError(
-          'Sesi backend terpadu telah berakhir. Klik "Sambungkan Ulang" untuk memperbarui sesi.'
-        );
-        return;
-      }
-      setUser(null);
-      setSessionMode(null);
-      setBackendSessionReady(false);
-      setBackendSessionError(null);
-      notify('warning', 'Sesi berakhir', 'Silakan masuk kembali untuk melanjutkan.');
+      void signOut(auth).catch(() => undefined);
+      clearAuthState();
+      notify('warning', 'Sesi berakhir', MSG_SESSION_EXPIRED);
     });
 
     let settled = false;
@@ -133,35 +131,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       await refreshStatus().catch(() => undefined);
 
+      // Avoid double exchange while interactive loginWithGoogle() is actively running
+      if (loginInProgressRef.current) {
+        finishInit();
+        return;
+      }
+
       if (fbUser) {
         try {
+          if (!fbUser.email || !fbUser.emailVerified) {
+            throw new ApiClientError(403, 'EMAIL_NOT_VERIFIED', MSG_NO_ACCESS, '');
+          }
           if (currentUidRef.current && currentUidRef.current !== fbUser.uid) {
             await api.auth.logout().catch(() => undefined);
           }
-          await testConnection();
-          const principal = await syncFirebasePrincipal(fbUser);
           const idToken = await fbUser.getIdToken();
-          setUser(principal);
-          setSessionMode('firebase');
-          await exchangeFirebaseTokenForBackendSession(idToken);
+          await establishBackendSession(idToken);
         } catch (err) {
-          setUser(null);
-          setSessionMode(null);
-          setBackendSessionReady(false);
-          setBackendSessionError(null);
-          notify(
-            'error',
-            'Akses Firebase ditolak',
-            err instanceof Error ? err.message : 'Akun tidak memiliki izin.'
-          );
+          // Fail-closed: clear local Firebase session immediately if backend session fails
           await signOut(auth).catch(() => undefined);
+          await api.auth.logout().catch(() => undefined);
+          clearAuthState();
+          setBackendSessionError(mapAuthErrorToUserMessage(err));
         } finally {
           finishInit();
         }
         return;
       }
 
-      // Coba pulihkan sesi server menggunakan cookie HttpOnly agar bertahan saat refresh halaman
       try {
         const me = await api.auth.me();
         setUser(me.user);
@@ -169,10 +166,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setBackendSessionReady(true);
         setBackendSessionError(null);
       } catch {
-        setUser(null);
-        setSessionMode(null);
-        setBackendSessionReady(false);
-        setBackendSessionError(null);
+        clearAuthState();
       } finally {
         finishInit();
       }
@@ -182,58 +176,83 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       unsubscribe();
       setUnauthorizedHandler(null);
     };
-  }, [exchangeFirebaseTokenForBackendSession, notify, refreshStatus]);
+  }, [clearAuthState, establishBackendSession, notify, refreshStatus]);
 
   const loginWithGoogle = useCallback(async () => {
+    if (loginInProgressRef.current) return;
+    loginInProgressRef.current = true;
     const priorUid = currentUidRef.current;
-    const cred = await signInWithPopup(auth, googleProvider);
-    if (priorUid && priorUid !== cred.user.uid) {
-      await api.auth.logout().catch(() => undefined);
-    }
-    const principal = await syncFirebasePrincipal(cred.user);
-    const idToken = await cred.user.getIdToken();
-    setAuthToken(null);
-    setUser(principal);
-    setSessionMode('firebase');
-    const synced = await exchangeFirebaseTokenForBackendSession(idToken);
-    if (!synced) {
-      notify(
-        'warning',
-        'Sesi backend belum tersambung',
-        'Anda sudah masuk ke Firebase, namun cookie sesi backend belum terbentuk. Modul Tahap 2 akan menawarkan tombol sambungkan ulang.'
-      );
-    }
-  }, [exchangeFirebaseTokenForBackendSession, notify]);
-
-  const login = useCallback(async (email: string, password: string) => {
-    if (auth.currentUser) {
-      await signOut(auth).catch(() => undefined);
-    }
-    const res = await api.auth.login({ email, password });
-    // Sesi peramban dikelola murni melalui cookie HttpOnly dari server
-    setAuthToken(null);
-    setUser(res.user);
-    setSessionMode('server-cookie');
-    setBackendSessionReady(true);
     setBackendSessionError(null);
-  }, []);
+
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (!cred.user.email || !cred.user.emailVerified) {
+        await signOut(auth).catch(() => undefined);
+        clearAuthState();
+        throw new Error(MSG_NO_ACCESS);
+      }
+
+      if (priorUid && priorUid !== cred.user.uid) {
+        await api.auth.logout().catch(() => undefined);
+      }
+
+      const idToken = await cred.user.getIdToken();
+      try {
+        await establishBackendSession(idToken);
+      } catch (sessionErr) {
+        // Controlled one-time initial administrator provisioning:
+        // Only attempted when server explicitly reports bootstrapRequired AND INITIAL_ADMIN_UID configured.
+        // Server still strictly enforces decoded.uid === INITIAL_ADMIN_UID and atomic system_bootstrap/CGK lock.
+        if (sessionErr instanceof ApiClientError && sessionErr.code === 'NOT_ALLOWLISTED') {
+          const latestStatus = await api.auth.status().catch(() => null);
+          if (latestStatus) {
+            setStatus(latestStatus);
+          }
+          if (latestStatus?.bootstrapRequired && latestStatus.initialAdminProvisioningConfigured) {
+            const safeDisplayName = cred.user.displayName?.trim();
+            const bootRes = await api.auth.bootstrap({
+              idToken,
+              displayName:
+                safeDisplayName && safeDisplayName.length >= 2
+                  ? safeDisplayName.slice(0, 100)
+                  : undefined,
+            });
+            setAuthToken(null);
+            setUser(bootRes.user);
+            setSessionMode(
+              latestStatus.persistenceMode === 'firebase' ? 'firebase' : 'server-cookie'
+            );
+            setBackendSessionReady(true);
+            setBackendSessionError(null);
+            await refreshStatus().catch(() => undefined);
+            return;
+          }
+        }
+        throw sessionErr;
+      }
+    } catch (err) {
+      // Fail-closed: cancel login and clear local auth state if any step fails
+      await signOut(auth).catch(() => undefined);
+      await api.auth.logout().catch(() => undefined);
+      clearAuthState();
+      if (err instanceof Error && err.message === MSG_NO_ACCESS) {
+        throw err;
+      }
+      throw new Error(mapAuthErrorToUserMessage(err));
+    } finally {
+      loginInProgressRef.current = false;
+    }
+  }, [clearAuthState, establishBackendSession, refreshStatus]);
 
   const bootstrap = useCallback(
-    async (input: {
-      idToken?: string;
-      displayName?: string;
-      position?: string;
-      password?: string;
-    }) => {
+    async (input: { idToken?: string; displayName?: string; position?: string }) => {
       const idToken =
         input.idToken ?? (auth.currentUser ? await auth.currentUser.getIdToken(true) : undefined);
       const res = await api.auth.bootstrap({
         idToken,
         displayName: input.displayName,
         position: input.position,
-        password: input.password,
       });
-      // Sesi peramban dikelola murni melalui cookie HttpOnly dari server
       setAuthToken(null);
       setUser(res.user);
       setSessionMode(auth.currentUser ? 'firebase' : 'server-cookie');
@@ -246,42 +265,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      if (sessionMode === 'firebase' && user) {
-        await recordAuditLog({
-          actor: user,
-          action: 'auth.logout',
-          resourceType: 'session',
-          resourceId: user.uid,
-          result: 'SUCCESS',
-        }).catch(() => undefined);
+      await api.auth.logout().catch(() => undefined);
+      if (auth.currentUser) {
         await signOut(auth).catch(() => undefined);
-        await api.auth.logout().catch(() => undefined);
-      } else {
-        await api.auth.logout().catch(() => undefined);
-        if (auth.currentUser) {
-          await signOut(auth).catch(() => undefined);
-        }
       }
     } catch {
-      // Abaikan kesalahan jaringan saat keluar
+      // Ignore network errors during logout cleanup
     } finally {
-      setAuthToken(null);
-      setUser(null);
-      setSessionMode(null);
-      setBackendSessionReady(false);
-      setBackendSessionError(null);
+      clearAuthState();
     }
-  }, [sessionMode, user]);
+  }, [clearAuthState]);
 
   const refreshUser = useCallback(async () => {
-    if (sessionMode === 'firebase' && auth.currentUser) {
-      const principal = await syncFirebasePrincipal(auth.currentUser, { recordLoginEvent: false });
-      setUser(principal);
-      return;
-    }
     const res = await api.auth.me();
     setUser(res.user);
-  }, [sessionMode]);
+  }, []);
 
   const can = useCallback(
     (permission: Permission) => (user ? hasPermission(user.permissions, permission) : false),
@@ -298,7 +296,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         status,
         initializing,
         loginWithGoogle,
-        login,
         bootstrap,
         syncBackendSession,
         logout,

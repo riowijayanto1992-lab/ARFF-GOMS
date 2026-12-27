@@ -1,0 +1,98 @@
+{
+  "manifestVersion": "1.0.0",
+  "baselineName": "ARFF CORE — CR-002E Document Extraction Baseline V1.0",
+  "organization": "PT Angkasa Pura Indonesia",
+  "airport": "Soekarno-Hatta International Airport (CGK / WIII)",
+  "stage": "Stage 2",
+  "freezeDate": "2026-12-27",
+  "determination": "CR-002E — COMPLETED WITH CONDITIONS",
+  "baselineStatus": "DOCUMENT EXTRACTION BASELINE V1.0 — FROZEN, NON-PRODUCTION SYNTHETIC ONLY",
+  "productionReadiness": "BLOCKED",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAuthorized": false,
+  "environment": {
+    "platform": "linux 4.19.0-gvisor x64",
+    "node": "v22.24.0",
+    "vcpu": 2,
+    "memoryMb": 4096
+  },
+  "schemas": {
+    "extractionSchemaVersion": "cr-002e-v1.0",
+    "persistenceSchemaVersion": "cr-002e-inc6-persist-v1",
+    "factualQualitySchemaVersion": "cr-002e-inc6-quality-v1"
+  },
+  "dependenciesPinned": {
+    "pdfjs-dist": "6.5.438",
+    "yauzl": "3.4.0",
+    "fast-xml-parser": "5.12.2",
+    "bunAudit": "{}"
+  },
+  "verification": {
+    "testFilesCount": 20,
+    "uniqueTestsTotal": 462,
+    "uniqueCr002eTests": 256,
+    "finalSequentialRun": {
+      "pass": 462,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 89401.066263
+    },
+    "typescriptCheck": "PASS (tsc --noEmit)",
+    "productionBuild": "PASS (vite build)",
+    "cr002eDocsCountBeforeInc7": 105
+  },
+  "policyLocks": {
+    "pptxUploadEnabled": false,
+    "pptxProcessingSupported": false,
+    "actualDocumentProcessing": "BLOCKED",
+    "realMalwareScanner": "DEFERRED (Option A UNVERIFIED, C/D DEFERRED)",
+    "productionOsSandbox": "DEFERRED",
+    "ocrExecution": "DEFERRED",
+    "knowledgeIndexingActive": "DEFERRED",
+    "aiProviderActivation": "NOT AUTHORIZED",
+    "storageRulesPublication": "NOT AUTHORIZED",
+    "retentionPolicy": "PROVISIONAL_NO_AUTO_DELETE",
+    "crAep001": "PROPOSED ONLY",
+    "productionDeployment": "NOT AUTHORIZED"
+  },
+  "openIssues": [
+    { "id": "ISS-EXT-001", "status": "OPEN", "summary": "PERSIST-019 intermittent timing flake in frozen tests/crAuth002b.persistence.test.ts:862" },
+    { "id": "ISS-EXT-002", "status": "OPEN", "summary": "Hardcoded extractionQualityScore: 0.92 in server/services/knowledgeService.ts:559 (isolated evaluator ready, not wired)" },
+    { "id": "ISS-EXT-003", "status": "OPEN", "summary": "Ongoing supply-chain monitoring for parser dependencies (bun audit currently {})" }
+  ],
+  "rollbackSnapshotPath": "docs/archive/cr-002e-baseline-freeze-v1-snapshot/",
+  "sha256": {
+    "package.json": "a5b075d1cbf47bd0a6bfad455dcebb76663e6303c9e52f09cdcf32e4bb8c4f2a",
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "shared/storagePolicy.ts": "93f1875036bd210777777f79b8d54426c3047467edaf52ecbdebb5343d5572a6",
+    "shared/extractionContract.ts": "6fbfc384087ea4516d0982f9c7bfe6e518df4c30bc3bd8965d2756d5b12f220f",
+    "shared/scannerContract.ts": "8d5356687f4aa1ef308f462cc468a2fc210810ce54d4db5e32e8f418c9244e4b",
+    "shared/documentLifecycle.ts": "1e05fb54d69f40d3c5c0736bf0a120ad339e3fa7232760fbd55388f6d4c532e9",
+    "shared/documentTaxonomy.ts": "24bedeb458244e4b73d5927647a28a869a1f34b429ed33273256e2fff2adebcb",
+    "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+    "server/services/knowledgeService.ts": "2899e3f7f44f5527b301e43ae43b3895b62cfbc2eec9b5f84a6638105fec8a75",
+    "server/services/pdfExtractionAdapter.ts": "027f1103e896ef2b434b7f85bcad9eaf60d80a2b04b5fc846fe188734f2f88be",
+    "server/services/docxExtractionAdapter.ts": "71c9b7c5192d2e1c17fcb98775d1e3a6267c8d17a87e88a1c5226e93ddd17de6",
+    "server/services/pptxExtractionAdapter.ts": "cbe3f3dcde1380351c74a0cbf8ba274844fd2ea212164e78785aa933b98aa5dc",
+    "server/services/parserIsolationContracts.ts": "bc3020c0e664425553f0823bedd938f172336ba41a8e8035ee5a4cd1c310167c",
+    "server/services/parserIsolationService.ts": "cf419b5e03b6191f26f9ede4e070bfaa646ff65b8922b02c300e28546a1585cf",
+    "server/services/parserIsolationWorker.ts": "35f9ebd41e135952715cef2f67f87e8d2a598ee0e226aa8e7280040403143f81",
+    "server/services/unifiedSecurityGate.ts": "013620404ad274ea6542b1d1a5d1b844f596a1377219ef2a2d2579e50b3ac8c4",
+    "server/services/sourceCitationEngine.ts": "060452cbb4f2a19dad11bda137394ce7308be5518f153611486c9554a8aeab24",
+    "server/services/extractionLifecycleAdapter.ts": "4111dce39da59ddc29410cd10ee180aacf7a06c438af784eb127ea380daeb4ca",
+    "server/services/factualQualityEvaluator.ts": "b9f718d6d60d7182c2efa73258d720b3d9da8b558f38d1fb9ab0e7f9f64f72b9",
+    "server/services/extractionPersistenceContracts.ts": "d935b9d35006bcb0b0593e1b2126ad84122a90ff5e74f1a33f2b25f80e7c71db",
+    "server/services/extractionPersistenceRepositories.ts": "2f69e36170cbaf45a36b00f9a132879f56d33d3dc5d1414dfdf6a903d79ca2b2",
+    "server/services/extractionPersistenceOrchestrator.ts": "2177c9ef7aec027846328166dd812e6cfa51c342f1f85be0b4f94bec99e2e58e",
+    "server/services/ocrAndIndexingHandover.ts": "9219a60ee593cba1fe8c4592c41330f2b982c9d51c30d668268ab48b9653bffb",
+    "tests/cr002e.extractionContract.test.ts": "f173b0ea5a17df8e49655ed74c8a486bad2034a592e105b0045e28741a7e8a15",
+    "tests/cr002e.pdfAdapter.test.ts": "d2ab3cc8f5aeb298092912153d542ce41c2ac8e1f8c993f40ae1c4f6481c974e",
+    "tests/cr002e.docxAdapter.test.ts": "1f2816686f19b6ac209a4eb3eb1be1831ba6dac2c3e596736057eaaeccdf7fd3",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3",
+    "tests/cr002e.pptxAdapter.test.ts": "af5af5053900d66d70bdfb3783419d178d0b6c778f0b388e2c66459fa4ae85c0",
+    "tests/cr002e.securityCitation.test.ts": "f758994d3e8ca57ad03903e07a48910e1fa023895be08fc3dee94b72115c725c",
+    "tests/cr002e.persistenceOcr.test.ts": "8cd17e9254c2fbd41e7f040d2c7e7bc2feb70454b6f38c71e9b217f7336c3db2"
+  }
+}

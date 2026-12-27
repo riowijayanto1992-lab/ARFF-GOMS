@@ -1,0 +1,35 @@
+{
+  "changeRequest": "AUTH-FREEZE-V1.0",
+  "createdAt": "2026-12-26T11:11:40.348Z",
+  "excludesSecrets": true,
+  "excludesActualData": true,
+  "filesBackedUp": [
+    {
+      "path": "server/store/stage2FirestoreSync.ts",
+      "backupFile": "server__store__stage2FirestoreSync.ts.bak",
+      "bytes": 84581,
+      "sha256": "a023a72a5b691a978906c4527878e4da6f800d269da91be1dec1ce8d61a33af1"
+    },
+    {
+      "path": "package.json",
+      "backupFile": "package.json.bak",
+      "bytes": 1468,
+      "sha256": "531176536d4f38636e1e38ab86a812000650867556ccc91431675f1ea02bb490"
+    },
+    {
+      "path": "ARFF_CORE_AUTHENTICATION_BASELINE_FREEZE.md",
+      "backupFile": "ARFF_CORE_AUTHENTICATION_BASELINE_FREEZE.md.bak",
+      "bytes": 2674,
+      "sha256": "56fe321fafeecdaafbb3b55ac97703ca8f487a4bba4ea4cdf6d0ec19220a6aae"
+    },
+    {
+      "path": "ARFF_CORE_KNOWN_ISSUES_REGISTER.md",
+      "backupFile": "ARFF_CORE_KNOWN_ISSUES_REGISTER.md.bak",
+      "bytes": 11560,
+      "sha256": "3c1742e9a153f173cd9d6fa08cef3cdc208d192459d34c2e73fcd2c3c5e8a96e"
+    }
+  ],
+  "newFilesToRemoveOnRollback": [
+    "tests/authFreezeV1.acceptance.test.ts"
+  ]
+}

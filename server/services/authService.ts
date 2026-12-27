@@ -1,9 +1,7 @@
-import crypto from 'node:crypto';
 import type { AuthenticatedPrincipal, UserRecord } from '../../shared/types.ts';
-import { getRoleName, getRolePermissions } from '../../shared/rbac.ts';
+import { getRoleName, getRolePermissions, isValidRole } from '../../shared/rbac.ts';
 import { ACTIVE_AIRPORT_CODES, PILOT_AIRPORT } from '../config.ts';
 import type { MemoryStore } from '../store/memoryStore.ts';
-import { hashPassword, verifyPassword } from '../security/password.ts';
 import {
   hashToken,
   issueSessionToken,
@@ -12,7 +10,7 @@ import {
 } from '../security/tokens.ts';
 import { AppError } from '../security/sanitize.ts';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  getConfiguredInitialAdminUid,
   verifyFirebaseIdToken,
 } from '../firebase/admin.ts';
 import {
@@ -31,15 +29,18 @@ export type IdTokenClaims = {
 
 export type IdTokenVerifier = (idToken: string) => Promise<IdTokenClaims>;
 
+const MSG_NO_ACCESS =
+  'Akun Anda belum memiliki akses ke ARFF CORE. Silakan hubungi administrator.';
+const MSG_ACCOUNT_DISABLED =
+  'Akses akun Anda sedang dinonaktifkan. Silakan hubungi administrator.';
+const MSG_SESSION_EXPIRED =
+  'Sesi Anda telah berakhir. Silakan masuk kembali.';
+
 export class AuthService {
   private readonly store: MemoryStore;
   private readonly audit: AuditService;
   private readonly verifyIdToken: IdTokenVerifier;
-  private readonly failedLogins = new Map<string, { count: number; lockedUntil: number }>();
-  private dummyHashPromise: Promise<string> | null = null;
   private bootstrapMutex: Promise<void> = Promise.resolve();
-  private static readonly MAX_FAILED_LOGINS = 5;
-  private static readonly LOCKOUT_MS = 15 * 60 * 1000;
 
   constructor(
     store: MemoryStore,
@@ -51,51 +52,18 @@ export class AuthService {
     this.verifyIdToken = options.verifyIdToken ?? verifyFirebaseIdToken;
   }
 
-  private getDummyHash(): Promise<string> {
-    if (!this.dummyHashPromise) {
-      this.dummyHashPromise = hashPassword(crypto.randomBytes(24).toString('hex'));
-    }
-    return this.dummyHashPromise;
-  }
-
-  private assertNotLocked(email: string): void {
-    const entry = this.failedLogins.get(email);
-    if (!entry) return;
-    if (entry.lockedUntil > Date.now()) {
-      const retrySec = Math.max(1, Math.ceil((entry.lockedUntil - Date.now()) / 1000));
-      throw new AppError(
-        429,
-        'ACCOUNT_TEMPORARILY_LOCKED',
-        `Terlalu banyak percobaan login gagal. Coba kembali dalam ${retrySec} detik.`
-      );
-    }
-    if (entry.lockedUntil > 0 && entry.lockedUntil <= Date.now()) {
-      this.failedLogins.delete(email);
-    }
-  }
-
-  private recordFailedAttempt(email: string): void {
-    const entry = this.failedLogins.get(email) ?? { count: 0, lockedUntil: 0 };
-    entry.count += 1;
-    if (entry.count >= AuthService.MAX_FAILED_LOGINS) {
-      entry.lockedUntil = Date.now() + AuthService.LOCKOUT_MS;
-    }
-    this.failedLogins.set(email, entry);
-  }
-
-  public isEnvAdminConfigured(): boolean {
-    return Boolean(process.env.ARFF_ADMIN_PASSWORD && process.env.ARFF_ADMIN_PASSWORD.trim().length > 0);
-  }
-
-  public isBreakGlassEnabled(): boolean {
-    return process.env.NODE_ENV !== 'production' || process.env.BREAK_GLASS_ENABLED === 'true';
+  public isInitialAdminProvisioningConfigured(): boolean {
+    return Boolean(getConfiguredInitialAdminUid());
   }
 
   public isBootstrapRequired(): boolean {
+    if (this.store.persistenceHydrationFailed) {
+      return false;
+    }
     if (this.store.bootstrapLock?.locked) {
       return false;
     }
-    return !this.isEnvAdminConfigured() && !this.store.hasAnyAdmin();
+    return !this.store.hasAnyAdmin();
   }
 
   private async withBootstrapLock<T>(fn: () => Promise<T>): Promise<T> {
@@ -112,50 +80,6 @@ export class AuthService {
     }
   }
 
-  public async ensureEnvAdmin(): Promise<void> {
-    const envPassword = process.env.ARFF_ADMIN_PASSWORD?.trim();
-    if (!envPassword) return;
-    const envEmail = (process.env.ARFF_ADMIN_EMAIL?.trim() || 'admin@cgk.arff.id').toLowerCase();
-    const existing = this.store.findUserByEmail(envEmail);
-    const passwordHash = await hashPassword(envPassword);
-    const now = new Date().toISOString();
-
-    if (existing) {
-      existing.passwordHash = passwordHash;
-      existing.role = 'system_administrator';
-      existing.accountStatus = 'active';
-      existing.emailVerified = true;
-      existing.allowlisted = true;
-      if (!existing.airportScope.includes(PILOT_AIRPORT.airportCode)) {
-        existing.airportScope = [PILOT_AIRPORT.airportCode];
-      }
-      existing.updatedAt = now;
-      existing.updatedBy = 'env-config';
-      return;
-    }
-
-    const uid = `usr_${crypto.randomUUID()}`;
-    this.store.users.set(uid, {
-      uid,
-      displayName: 'System Administrator CGK',
-      email: envEmail,
-      department: 'ARFF Division',
-      position: 'System Administrator',
-      role: 'system_administrator',
-      airportScope: [PILOT_AIRPORT.airportCode],
-      accountStatus: 'active',
-      emailVerified: true,
-      allowlisted: true,
-      passwordHash,
-      createdAt: now,
-      updatedAt: now,
-      createdBy: 'env-config',
-      updatedBy: 'env-config',
-      lastLoginAt: null,
-    });
-    this.store.emailIndex.set(envEmail, uid);
-  }
-
   public toPrincipal(user: UserRecord): AuthenticatedPrincipal {
     return {
       ...user,
@@ -166,81 +90,17 @@ export class AuthService {
     };
   }
 
-  public async bootstrapAdmin(
-    input: { email: string; displayName: string; password: string; position?: string },
-    correlationId: string
-  ): Promise<{ token: string; expiresAt: number; user: AuthenticatedPrincipal }> {
-    if (!this.isBootstrapRequired()) {
-      throw new AppError(
-        409,
-        'BOOTSTRAP_LOCKED',
-        'Inisialisasi System Administrator awal sudah dikunci atau dikonfigurasi melalui server.'
-      );
-    }
-
-    const normalizedEmail = input.email.trim().toLowerCase();
-    if (!input.password || input.password.length < 8) {
-      throw new AppError(400, 'WEAK_PASSWORD', 'Kata sandi minimal 8 karakter.');
-    }
-
-    const passwordHash = await hashPassword(input.password);
-    const now = new Date().toISOString();
-    const uid = `usr_${crypto.randomUUID()}`;
-
-    const stored = {
-      uid,
-      displayName: input.displayName.trim(),
-      email: normalizedEmail,
-      department: 'ARFF Division',
-      position: input.position?.trim() || 'System Administrator',
-      role: 'system_administrator' as const,
-      airportScope: [PILOT_AIRPORT.airportCode],
-      accountStatus: 'active' as const,
-      emailVerified: true,
-      allowlisted: true,
-      passwordHash,
-      createdAt: now,
-      updatedAt: now,
-      createdBy: 'bootstrap',
-      updatedBy: 'bootstrap',
-      lastLoginAt: now,
-    };
-
-    this.store.users.set(uid, stored);
-    this.store.emailIndex.set(normalizedEmail, uid);
-
-    try {
-      this.audit.record({
-        actorUid: uid,
-        actorEmail: normalizedEmail,
-        actorRole: 'system_administrator',
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.bootstrap',
-        resourceType: 'user',
-        resourceId: uid,
-        result: 'SUCCESS',
-        correlationId,
-        metadata: { note: 'One-time initial System Administrator claim for CGK pilot.' },
-        afterSnapshot: this.store.toPublicUser(stored) as unknown as Record<string, unknown>,
-        mandatory: true,
-      });
-    } catch (err) {
-      this.store.users.delete(uid);
-      this.store.emailIndex.delete(normalizedEmail);
-      throw err;
-    }
-
-    const { token, expiresAt } = issueSessionToken(this.store, uid);
-    return { token, expiresAt, user: this.toPrincipal(this.store.toPublicUser(stored)) };
-  }
-
   /**
-   * Hardened bootstrap requiring a cryptographically verified Firebase ID token.
-   * Never trusts uid, email, role, airportScope, or admin status from client body.
+   * Controlled one-time initial administrator bootstrap requiring:
+   * 1. Verified Firebase Google ID token (email_verified === true)
+   * 2. Explicit server-side INITIAL_ADMIN_UID matching decoded.uid (never hardcoded, never email)
+   * 3. Unlocked atomic bootstrap sentinel (system_bootstrap/CGK) and no existing admin
+   *
+   * Never automatically grants administrator privileges to the first registered user.
    */
   public async bootstrapWithFirebaseToken(
     idToken: string,
-    input: { displayName?: string; position?: string; password?: string },
+    input: { displayName?: string; position?: string },
     correlationId: string,
     firestoreSync?: Stage2FirestoreSync
   ): Promise<{ token: string; expiresAt: number; user: AuthenticatedPrincipal }> {
@@ -248,7 +108,7 @@ export class AuthService {
       throw new AppError(
         409,
         'BOOTSTRAP_LOCKED',
-        'Inisialisasi System Administrator awal sudah dikunci atau dikonfigurasi melalui server.'
+        'Inisialisasi Administrator Sistem awal sudah dikunci.'
       );
     }
 
@@ -268,11 +128,7 @@ export class AuthService {
         correlationId,
         metadata: { reason: 'invalid_or_expired_firebase_token' },
       });
-      throw new AppError(
-        401,
-        'INVALID_FIREBASE_TOKEN',
-        'Token Google Firebase tidak valid atau telah kedaluwarsa.'
-      );
+      throw new AppError(401, 'INVALID_FIREBASE_TOKEN', MSG_SESSION_EXPIRED);
     }
 
     const normalizedEmail = (decoded.email ?? '').trim().toLowerCase();
@@ -289,14 +145,11 @@ export class AuthService {
         correlationId,
         metadata: { reason: 'bootstrap_email_not_verified' },
       });
-      throw new AppError(
-        403,
-        'EMAIL_NOT_VERIFIED',
-        'Email akun Google harus terverifikasi untuk inisialisasi awal.'
-      );
+      throw new AppError(403, 'EMAIL_NOT_VERIFIED', MSG_NO_ACCESS);
     }
 
-    if (normalizedEmail !== BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
+    const configuredAdminUid = getConfiguredInitialAdminUid();
+    if (!configuredAdminUid || decoded.uid !== configuredAdminUid) {
       this.audit.recordSafe({
         actorUid: decoded.uid,
         actorEmail: normalizedEmail,
@@ -307,24 +160,21 @@ export class AuthService {
         resourceId: decoded.uid,
         result: 'DENIED',
         correlationId,
-        metadata: { reason: 'bootstrap_unauthorized_account' },
+        metadata: {
+          reason: configuredAdminUid
+            ? 'bootstrap_uid_mismatch'
+            : 'bootstrap_initial_admin_uid_not_configured',
+        },
       });
-      throw new AppError(
-        403,
-        'BOOTSTRAP_FORBIDDEN',
-        'Akun Google ini tidak memiliki otorisasi untuk inisialisasi Administrator Sistem.'
-      );
+      throw new AppError(403, 'BOOTSTRAP_FORBIDDEN', MSG_NO_ACCESS);
     }
 
-    const passwordHash = input.password ? await hashPassword(input.password) : '';
-
     return this.withBootstrapLock(async () => {
-      // Re-check lock sentinel inside the critical section to eliminate intra-instance races
       if (!this.isBootstrapRequired()) {
         throw new AppError(
           409,
           'BOOTSTRAP_LOCKED',
-          'Inisialisasi System Administrator awal sudah dikunci atau dikonfigurasi melalui server.'
+          'Inisialisasi Administrator Sistem awal sudah dikunci.'
         );
       }
 
@@ -350,11 +200,11 @@ export class AuthService {
         accountStatus: 'active' as const,
         emailVerified: true,
         allowlisted: true,
-        passwordHash,
+        passwordHash: '',
         createdAt: now,
         updatedAt: now,
-        createdBy: 'firebase-bootstrap',
-        updatedBy: 'firebase-bootstrap',
+        createdBy: 'controlled-uid-bootstrap',
+        updatedBy: 'controlled-uid-bootstrap',
         lastLoginAt: now,
       };
       const lockRecord: BootstrapLockRecord = {
@@ -362,7 +212,7 @@ export class AuthService {
         airportCode: PILOT_AIRPORT.airportCode,
         bootstrappedUid: decoded.uid,
         bootstrappedAt: now,
-        lockReason: 'firebase_verified_bootstrap',
+        lockReason: 'controlled_uid_bootstrap',
       };
       const publicUser = this.store.toPublicUser(stored);
 
@@ -374,7 +224,6 @@ export class AuthService {
       const savedPersistence = this.store.persistence;
       let auditEvent;
       try {
-        // When Firestore transaction is active, suppress per-write hook so lock+user+audit commit atomically
         if (useAtomicFirestore) {
           this.store.persistence = undefined;
         }
@@ -388,7 +237,7 @@ export class AuthService {
           resourceId: decoded.uid,
           result: 'SUCCESS',
           correlationId,
-          metadata: { provider: 'firebase-verified-bootstrap' },
+          metadata: { provider: 'firebase-controlled-uid-bootstrap' },
           afterSnapshot: publicUser as unknown as Record<string, unknown>,
           mandatory: true,
         });
@@ -434,7 +283,7 @@ export class AuthService {
             throw new AppError(
               409,
               'BOOTSTRAP_LOCKED',
-              'Inisialisasi System Administrator awal sudah dikunci oleh instance lain.'
+              'Inisialisasi Administrator Sistem awal sudah dikunci.'
             );
           }
         } catch (err) {
@@ -476,247 +325,9 @@ export class AuthService {
   }
 
   /**
-   * 10-step login processing sesuai SRS 4.2:
-   * 1. Email & password input
-   * 2. Credential validation (scrypt timing-safe)
-   * 3. Token issuance (setelah verifikasi gate)
-   * 4. Backend verification
-   * 5. Email verification check
-   * 6. User allowlist check
-   * 7. Account status check
-   * 8. Role & permission retrieval
-   * 9. Airport scope validation (CGK pilot)
-   * 10. Grant or deny access + audit trail
-   */
-  public async login(
-    input: { email: string; password: string; requestedAirportCode?: string },
-    correlationId: string
-  ): Promise<{ token: string; expiresAt: number; user: AuthenticatedPrincipal }> {
-    if (!this.isBreakGlassEnabled()) {
-      this.audit.recordSafe({
-        actorUid: 'anonymous',
-        actorEmail: input.email.trim().toLowerCase() || 'unknown',
-        actorRole: 'unauthenticated',
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.login_failed',
-        resourceType: 'session',
-        resourceId: 'break-glass',
-        result: 'DENIED',
-        correlationId,
-        metadata: { reason: 'break_glass_disabled' },
-      });
-      throw new AppError(
-        403,
-        'BREAK_GLASS_DISABLED',
-        'Login kata sandi darurat (break-glass) dinonaktifkan secara default pada mode produksi. Gunakan Google SSO.'
-      );
-    }
-
-    const normalizedEmail = input.email.trim().toLowerCase();
-    this.assertNotLocked(normalizedEmail);
-    const user = this.store.findUserByEmail(normalizedEmail);
-
-    // Step 2: Generic invalid credential check with dummy scrypt (prevents email enumeration & timing leak)
-    if (!user) {
-      await verifyPassword(input.password, await this.getDummyHash());
-      this.recordFailedAttempt(normalizedEmail);
-      this.audit.recordSafe({
-        actorUid: 'anonymous',
-        actorEmail: normalizedEmail || 'unknown',
-        actorRole: 'unauthenticated',
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.login_failed',
-        resourceType: 'session',
-        resourceId: 'login',
-        result: 'DENIED',
-        correlationId,
-        metadata: { reason: 'invalid_credentials' },
-      });
-      throw new AppError(401, 'INVALID_CREDENTIALS', 'Email atau kata sandi tidak valid.');
-    }
-
-    const passwordValid = await verifyPassword(input.password, user.passwordHash);
-    if (!passwordValid) {
-      this.recordFailedAttempt(normalizedEmail);
-      this.audit.recordSafe({
-        actorUid: user.uid,
-        actorEmail: user.email,
-        actorRole: user.role,
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.login_failed',
-        resourceType: 'session',
-        resourceId: user.uid,
-        result: 'DENIED',
-        correlationId,
-        metadata: { reason: 'invalid_credentials' },
-      });
-      throw new AppError(401, 'INVALID_CREDENTIALS', 'Email atau kata sandi tidak valid.');
-    }
-
-    this.failedLogins.delete(normalizedEmail);
-
-    // Step 5: Email verification
-    if (this.store.config.requireEmailVerification && !user.emailVerified) {
-      this.audit.recordSafe({
-        actorUid: user.uid,
-        actorEmail: user.email,
-        actorRole: user.role,
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.login_failed',
-        resourceType: 'session',
-        resourceId: user.uid,
-        result: 'DENIED',
-        correlationId,
-        metadata: { reason: 'email_not_verified' },
-      });
-      throw new AppError(
-        403,
-        'EMAIL_NOT_VERIFIED',
-        'Email akun Anda belum diverifikasi. Hubungi System Administrator CGK.'
-      );
-    }
-
-    // Step 6: Allowlist check
-    if (this.store.config.requireAllowlist && !user.allowlisted) {
-      revokeAllUserSessions(this.store, user.uid);
-      this.audit.recordSafe({
-        actorUid: user.uid,
-        actorEmail: user.email,
-        actorRole: user.role,
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.login_failed',
-        resourceType: 'session',
-        resourceId: user.uid,
-        result: 'DENIED',
-        correlationId,
-        metadata: { reason: 'not_allowlisted' },
-      });
-      throw new AppError(
-        403,
-        'NOT_ALLOWLISTED',
-        'Akun Anda tidak berada dalam daftar otorisasi (allowlist) ARFF-GOMS CGK.'
-      );
-    }
-
-    // Step 7: Account status check
-    if (user.accountStatus === 'suspended') {
-      revokeAllUserSessions(this.store, user.uid);
-      this.audit.recordSafe({
-        actorUid: user.uid,
-        actorEmail: user.email,
-        actorRole: user.role,
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.login_failed',
-        resourceType: 'session',
-        resourceId: user.uid,
-        result: 'DENIED',
-        correlationId,
-        metadata: { reason: 'account_suspended' },
-      });
-      throw new AppError(
-        403,
-        'ACCOUNT_SUSPENDED',
-        'Akun Anda sedang ditangguhkan (suspended). Hubungi System Administrator.'
-      );
-    }
-
-    if (user.accountStatus !== 'active') {
-      this.audit.recordSafe({
-        actorUid: user.uid,
-        actorEmail: user.email,
-        actorRole: user.role,
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.login_failed',
-        resourceType: 'session',
-        resourceId: user.uid,
-        result: 'DENIED',
-        correlationId,
-        metadata: { reason: `account_${user.accountStatus}` },
-      });
-      throw new AppError(
-        403,
-        'ACCOUNT_INACTIVE',
-        'Akun Anda belum aktif. Menunggu persetujuan System Administrator.'
-      );
-    }
-
-    // Step 9: Airport scope check (CGK pilot only)
-    const hasActivePilotScope = user.airportScope.some((code) => ACTIVE_AIRPORT_CODES.includes(code));
-    if (!hasActivePilotScope) {
-      this.audit.recordSafe({
-        actorUid: user.uid,
-        actorEmail: user.email,
-        actorRole: user.role,
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.login_failed',
-        resourceType: 'session',
-        resourceId: user.uid,
-        result: 'DENIED',
-        correlationId,
-        metadata: { reason: 'airport_scope_denied' },
-      });
-      throw new AppError(
-        403,
-        'AIRPORT_SCOPE_DENIED',
-        'Akun Anda tidak memiliki ruang lingkup bandara aktif untuk pilot CGK (WIII).'
-      );
-    }
-
-    if (
-      input.requestedAirportCode &&
-      input.requestedAirportCode.toUpperCase() !== PILOT_AIRPORT.airportCode
-    ) {
-      this.audit.recordSafe({
-        actorUid: user.uid,
-        actorEmail: user.email,
-        actorRole: user.role,
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.access_denied',
-        resourceType: 'airport_scope',
-        resourceId: input.requestedAirportCode.toUpperCase(),
-        result: 'DENIED',
-        correlationId,
-        metadata: { reason: 'requested_scope_not_allowed' },
-      });
-      throw new AppError(
-        403,
-        'AIRPORT_SCOPE_DENIED',
-        'Bandara yang diminta tidak diaktifkan pada proyek percontohan Tahap 1.'
-      );
-    }
-
-    // Step 3 & 10: Issue session token & record audit
-    const prevLastLogin = user.lastLoginAt;
-    const now = new Date().toISOString();
-    user.lastLoginAt = now;
-
-    try {
-      this.audit.record({
-        actorUid: user.uid,
-        actorEmail: user.email,
-        actorRole: user.role,
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'auth.login',
-        resourceType: 'session',
-        resourceId: user.uid,
-        result: 'SUCCESS',
-        correlationId,
-        metadata: { airportCode: PILOT_AIRPORT.airportCode },
-        mandatory: true,
-      });
-    } catch (err) {
-      user.lastLoginAt = prevLastLogin;
-      throw err;
-    }
-
-    const { token, expiresAt } = issueSessionToken(this.store, user.uid);
-    return { token, expiresAt, user: this.toPrincipal(this.store.toPublicUser(user)) };
-  }
-
-  /**
-   * Unified Google Firebase Auth SSO -> Express HttpOnly cookie session bridge.
-   * Cryptographically verifies the Firebase ID token (zero IAM required) and resolves
-   * the authoritative user profile exclusively from the server/Firestore (never trusting client roles).
+   * Primary Google Firebase Auth SSO -> Express HttpOnly cookie session bridge.
+   * Enforces deny-by-default and fail-closed validation across all 9 access gates.
+   * Never auto-provisions administrators or trusts client-supplied role/status/scope.
    */
   public async loginWithFirebaseIdToken(
     idToken: string,
@@ -744,225 +355,60 @@ export class AuthService {
         correlationId,
         metadata: { reason: 'invalid_firebase_id_token' },
       });
-      throw new AppError(
-        401,
-        'INVALID_FIREBASE_TOKEN',
-        'Token Google Firebase tidak valid atau telah kedaluwarsa.'
-      );
+      throw new AppError(401, 'INVALID_FIREBASE_TOKEN', MSG_SESSION_EXPIRED);
     }
 
     const normalizedEmail = (decoded.email ?? '').trim().toLowerCase();
     if (!normalizedEmail || !decoded.email_verified) {
       this.audit.recordSafe({
-        actorUid: decoded.uid,
+        actorUid: decoded.uid || 'unknown',
         actorEmail: normalizedEmail || 'unknown',
         actorRole: 'unauthenticated',
         airportCode: PILOT_AIRPORT.airportCode,
         action: 'auth.login_failed',
         resourceType: 'session',
-        resourceId: decoded.uid,
+        resourceId: decoded.uid || 'firebase-sso',
         result: 'DENIED',
         correlationId,
         metadata: { reason: 'firebase_email_not_verified' },
       });
-      throw new AppError(
-        403,
-        'EMAIL_NOT_VERIFIED',
-        'Email akun Google belum terverifikasi. Gunakan akun Google terverifikasi.'
-      );
+      throw new AppError(403, 'EMAIL_NOT_VERIFIED', MSG_NO_ACCESS);
     }
 
     // 1. Prefer authoritative Firestore profile when server IAM is active
     let user = this.store.users.get(decoded.uid);
     const firestoreProfile = await firestoreSync?.fetchUserProfile(decoded.uid);
     if (firestoreProfile) {
-      const existingByUid = this.store.users.get(decoded.uid);
       const synced = {
         ...firestoreProfile,
-        passwordHash: existingByUid?.passwordHash ?? '',
+        passwordHash: '',
       };
       this.store.users.set(decoded.uid, synced);
       this.store.emailIndex.set(normalizedEmail, decoded.uid);
       user = synced;
     }
 
-    // 2. Fallback: look up existing server record by normalized email
+    // 2. Fallback: bind ONLY pre-registered placeholder records (`usr_*`) by verified Google email.
+    // Never re-bind or fall through to an account already bound to a different Firebase UID.
     if (!user) {
       const byEmail = this.store.findUserByEmail(normalizedEmail);
-      if (byEmail) {
-        // Bind verified Firebase UID only if previously created locally without colliding UIDs
-        if (byEmail.uid !== decoded.uid && !this.store.users.has(decoded.uid)) {
-          const bound = {
-            ...byEmail,
-            uid: decoded.uid,
-            emailVerified: true,
-            updatedAt: new Date().toISOString(),
-            updatedBy: 'firebase-sso-bind',
-          };
-          this.store.users.delete(byEmail.uid);
-          this.store.users.set(decoded.uid, bound);
-          this.store.emailIndex.set(normalizedEmail, decoded.uid);
-          user = bound;
-        } else {
-          user = byEmail;
-        }
-      }
-    }
-
-    // 3. First-time bootstrapped owner email ONLY while bootstrap lock is unset (IND-02 Path 2)
-    if (!user && normalizedEmail === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
-      if (this.store.bootstrapLock?.locked || this.store.hasAnyAdmin()) {
-        this.audit.recordSafe({
-          actorUid: decoded.uid,
-          actorEmail: normalizedEmail,
-          actorRole: 'unauthenticated',
-          airportCode: PILOT_AIRPORT.airportCode,
-          action: 'auth.access_denied',
-          resourceType: 'session',
-          resourceId: decoded.uid,
-          result: 'DENIED',
-          correlationId,
-          metadata: { reason: 'account_not_provisioned_bootstrap_locked' },
-        });
-        throw new AppError(
-          403,
-          'ACCOUNT_NOT_PROVISIONED',
-          'Akun tidak ditemukan atau telah dihapus. Bootstrap otomatis sudah dikunci secara permanen.'
-        );
-      }
-
-      const provisioned = await this.withBootstrapLock(async () => {
-        if (this.store.bootstrapLock?.locked || this.store.hasAnyAdmin()) {
-          throw new AppError(
-            403,
-            'ACCOUNT_NOT_PROVISIONED',
-            'Akun tidak ditemukan atau telah dihapus. Bootstrap otomatis sudah dikunci secara permanen.'
-          );
-        }
-        const hadUserBefore = this.store.users.has(decoded.uid);
-        const hadEmailBefore = this.store.emailIndex.has(normalizedEmail);
-        const hadLockBefore = this.store.bootstrapLock !== null;
-        const now = new Date().toISOString();
-        const ownerDisplayName =
-          typeof decoded.name === 'string' && decoded.name.trim().length >= 2
-            ? decoded.name.trim().slice(0, 120)
-            : 'System Administrator CGK';
-        const ownerUser = {
+      if (byEmail && byEmail.uid.startsWith('usr_') && !this.store.users.has(decoded.uid)) {
+        const previousUid = byEmail.uid;
+        const bound = {
+          ...byEmail,
           uid: decoded.uid,
-          displayName: ownerDisplayName,
-          email: normalizedEmail,
-          department: 'ARFF Division',
-          position: 'System Administrator',
-          role: 'system_administrator' as const,
-          airportScope: [PILOT_AIRPORT.airportCode],
-          accountStatus: 'active' as const,
           emailVerified: true,
-          allowlisted: true,
-          passwordHash: '',
-          createdAt: now,
-          updatedAt: now,
-          createdBy: 'firebase-owner-bootstrap',
-          updatedBy: 'firebase-owner-bootstrap',
-          lastLoginAt: now,
+          updatedAt: new Date().toISOString(),
+          updatedBy: 'firebase-sso-bind',
         };
-        const lockRecord: BootstrapLockRecord = {
-          locked: true,
-          airportCode: PILOT_AIRPORT.airportCode,
-          bootstrappedUid: decoded.uid,
-          bootstrappedAt: now,
-          lockReason: 'firebase_owner_first_sso',
-        };
-        const publicOwner = this.store.toPublicUser(ownerUser);
-
-        this.store.users.set(decoded.uid, ownerUser);
+        this.store.users.delete(previousUid);
+        this.store.users.set(decoded.uid, bound);
         this.store.emailIndex.set(normalizedEmail, decoded.uid);
-        this.store.bootstrapLock = lockRecord;
-
-        const useAtomicFirestore = Boolean(firestoreSync?.isActive());
-        const savedPersistence = this.store.persistence;
-        let bootstrapAudit;
-        try {
-          if (useAtomicFirestore) {
-            this.store.persistence = undefined;
-          }
-          bootstrapAudit = this.audit.record({
-            actorUid: decoded.uid,
-            actorEmail: normalizedEmail,
-            actorRole: 'system_administrator',
-            airportCode: PILOT_AIRPORT.airportCode,
-            action: 'auth.bootstrap',
-            resourceType: 'user',
-            resourceId: decoded.uid,
-            result: 'SUCCESS',
-            correlationId,
-            metadata: { provider: 'firebase-owner-first-sso' },
-            afterSnapshot: publicOwner as unknown as Record<string, unknown>,
-            mandatory: true,
-          });
-        } catch (err) {
-          this.store.persistence = savedPersistence;
-          rollbackAuthBootstrapScope(this.store, {
-            uid: decoded.uid,
-            normalizedEmail,
-            lockBootstrappedUid: decoded.uid,
-            hadUserBefore,
-            hadEmailBefore,
-            hadLockBefore,
-          });
-          throw err;
-        } finally {
-          this.store.persistence = savedPersistence;
-        }
-
-        if (useAtomicFirestore && firestoreSync) {
-          try {
-            const outcome = await firestoreSync.claimBootstrapLockAtomic({
-              lock: lockRecord,
-              user: publicOwner,
-              auditEvent: bootstrapAudit,
-            });
-            if (outcome === 'already_locked') {
-              rollbackAuthBootstrapScope(this.store, {
-                uid: decoded.uid,
-                normalizedEmail,
-                lockBootstrappedUid: decoded.uid,
-                auditEventId: bootstrapAudit.eventId,
-                hadUserBefore,
-                hadEmailBefore,
-                hadLockBefore,
-              });
-              this.store.bootstrapLock = {
-                locked: true,
-                airportCode: PILOT_AIRPORT.airportCode,
-                bootstrappedUid: 'external-instance',
-                bootstrappedAt: now,
-                lockReason: 'already_locked_in_firestore',
-              };
-              throw new AppError(
-                403,
-                'ACCOUNT_NOT_PROVISIONED',
-                'Bootstrap otomatis sudah dikunci oleh instance lain.'
-              );
-            }
-          } catch (err) {
-            if (err instanceof AppError) throw err;
-            rollbackAuthBootstrapScope(this.store, {
-              uid: decoded.uid,
-              normalizedEmail,
-              lockBootstrappedUid: decoded.uid,
-              auditEventId: bootstrapAudit.eventId,
-              hadUserBefore,
-              hadEmailBefore,
-              hadLockBefore,
-            });
-            throw err;
-          }
-        }
-        return ownerUser;
-      });
-      user = provisioned;
+        user = bound;
+      }
     }
 
+    // Gate 3: Registered membership (deny-by-default; ZERO auto-provisioning)
     if (!user) {
       this.audit.recordSafe({
         actorUid: decoded.uid,
@@ -974,48 +420,99 @@ export class AuthService {
         resourceId: decoded.uid,
         result: 'DENIED',
         correlationId,
-        metadata: { reason: 'firebase_user_not_allowlisted' },
+        metadata: { reason: 'firebase_user_not_registered' },
       });
-      throw new AppError(
-        403,
-        'NOT_ALLOWLISTED',
-        'Akun Google Anda belum terdaftar dalam daftar otorisasi (allowlist) ARFF-GOMS CGK.'
-      );
+      throw new AppError(403, 'NOT_ALLOWLISTED', MSG_NO_ACCESS);
     }
 
+    // Gate 4: Allowlisted = true
     if (this.store.config.requireAllowlist && !user.allowlisted) {
       revokeAllUserSessions(this.store, user.uid);
-      throw new AppError(
-        403,
-        'NOT_ALLOWLISTED',
-        'Akun Anda tidak berada dalam daftar otorisasi (allowlist) ARFF-GOMS CGK.'
-      );
+      this.audit.recordSafe({
+        actorUid: user.uid,
+        actorEmail: user.email,
+        actorRole: user.role,
+        airportCode: PILOT_AIRPORT.airportCode,
+        action: 'auth.login_failed',
+        resourceType: 'session',
+        resourceId: user.uid,
+        result: 'DENIED',
+        correlationId,
+        metadata: { reason: 'not_allowlisted' },
+      });
+      throw new AppError(403, 'NOT_ALLOWLISTED', MSG_NO_ACCESS);
     }
 
+    // Gate 5: Account status = active
     if (user.accountStatus === 'suspended') {
       revokeAllUserSessions(this.store, user.uid);
-      throw new AppError(
-        403,
-        'ACCOUNT_SUSPENDED',
-        'Akun Anda sedang ditangguhkan (suspended). Hubungi System Administrator.'
-      );
+      this.audit.recordSafe({
+        actorUid: user.uid,
+        actorEmail: user.email,
+        actorRole: user.role,
+        airportCode: PILOT_AIRPORT.airportCode,
+        action: 'auth.login_failed',
+        resourceType: 'session',
+        resourceId: user.uid,
+        result: 'DENIED',
+        correlationId,
+        metadata: { reason: 'account_suspended' },
+      });
+      throw new AppError(403, 'ACCOUNT_SUSPENDED', MSG_ACCOUNT_DISABLED);
     }
 
     if (user.accountStatus !== 'active') {
-      throw new AppError(
-        403,
-        'ACCOUNT_INACTIVE',
-        'Akun Anda belum aktif. Menunggu persetujuan System Administrator.'
-      );
+      this.audit.recordSafe({
+        actorUid: user.uid,
+        actorEmail: user.email,
+        actorRole: user.role,
+        airportCode: PILOT_AIRPORT.airportCode,
+        action: 'auth.login_failed',
+        resourceType: 'session',
+        resourceId: user.uid,
+        result: 'DENIED',
+        correlationId,
+        metadata: { reason: `account_${user.accountStatus}` },
+      });
+      throw new AppError(403, 'ACCOUNT_INACTIVE', MSG_NO_ACCESS);
     }
 
-    const hasActivePilotScope = user.airportScope.some((code) => ACTIVE_AIRPORT_CODES.includes(code));
+    // Gate 6: Valid role in 10x18 RBAC matrix
+    if (!isValidRole(user.role)) {
+      revokeAllUserSessions(this.store, user.uid);
+      this.audit.recordSafe({
+        actorUid: user.uid,
+        actorEmail: user.email,
+        actorRole: String(user.role),
+        airportCode: PILOT_AIRPORT.airportCode,
+        action: 'auth.login_failed',
+        resourceType: 'session',
+        resourceId: user.uid,
+        result: 'DENIED',
+        correlationId,
+        metadata: { reason: 'invalid_role' },
+      });
+      throw new AppError(403, 'INVALID_ROLE', MSG_NO_ACCESS);
+    }
+
+    // Gate 7: Airport scope includes active pilot airport (CGK)
+    const hasActivePilotScope = user.airportScope.some((code) =>
+      ACTIVE_AIRPORT_CODES.includes(code)
+    );
     if (!hasActivePilotScope) {
-      throw new AppError(
-        403,
-        'AIRPORT_SCOPE_DENIED',
-        'Akun Anda tidak memiliki ruang lingkup bandara aktif untuk pilot CGK (WIII).'
-      );
+      this.audit.recordSafe({
+        actorUid: user.uid,
+        actorEmail: user.email,
+        actorRole: user.role,
+        airportCode: PILOT_AIRPORT.airportCode,
+        action: 'auth.login_failed',
+        resourceType: 'session',
+        resourceId: user.uid,
+        result: 'DENIED',
+        correlationId,
+        metadata: { reason: 'airport_scope_denied' },
+      });
+      throw new AppError(403, 'AIRPORT_SCOPE_DENIED', MSG_NO_ACCESS);
     }
 
     const prevLastLogin = user.lastLoginAt;
@@ -1042,11 +539,13 @@ export class AuthService {
       throw err;
     }
 
+    const publicUser = this.store.toPublicUser(user);
+    this.store.persistence?.saveUser(publicUser);
     const { token, expiresAt } = issueSessionToken(this.store, user.uid);
     return {
       token,
       expiresAt,
-      user: this.toPrincipal(this.store.toPublicUser(user)),
+      user: this.toPrincipal(publicUser),
       persistenceMode: this.store.config.persistenceMode,
     };
   }
@@ -1070,34 +569,5 @@ export class AuthService {
         correlationId,
       });
     }
-  }
-
-  public requestPasswordReset(email: string, correlationId: string): {
-    accepted: boolean;
-    smtpDeliveryEnabled: boolean;
-    message: string;
-  } {
-    const normalizedEmail = email.trim().toLowerCase();
-    this.audit.recordSafe({
-      actorUid: 'anonymous',
-      actorEmail: normalizedEmail || 'unknown',
-      actorRole: 'unauthenticated',
-      airportCode: PILOT_AIRPORT.airportCode,
-      action: 'auth.password_reset_request',
-      resourceType: 'account',
-      resourceId: 'password_reset',
-      result: 'SUCCESS',
-      correlationId,
-      metadata: {
-        deliveryMode: this.store.config.smtpDeliveryEnabled ? 'smtp' : 'manual_admin_only',
-      },
-    });
-
-    return {
-      accepted: true,
-      smtpDeliveryEnabled: this.store.config.smtpDeliveryEnabled,
-      message:
-        'Permintaan reset kata sandi telah dicatat. Pengiriman email otomatis belum diaktifkan pada lingkungan lokal ini; silakan hubungi System Administrator CGK untuk penetapan ulang kata sandi.',
-    };
   }
 }

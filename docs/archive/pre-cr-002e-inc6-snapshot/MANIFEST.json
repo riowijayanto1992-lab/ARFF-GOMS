@@ -1,0 +1,31 @@
+{
+  "snapshot": "pre-cr-002e-inc6-snapshot",
+  "organization": "PT Angkasa Pura Indonesia",
+  "airport": "Soekarno-Hatta International Airport (CGK / WIII)",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "createdBefore": "CR-002E Increment 6 — Persistence & OCR Handover",
+  "baselineRegression": {
+    "increment5Run1": "421/422 PASS (PERSIST-019 flake, ISS-EXT-001 OPEN)",
+    "increment5Run2": "422/422 PASS (86.74 s, 19 files)",
+    "tsc": "PASS",
+    "viteBuild": "PASS",
+    "bunAudit": "{}"
+  },
+  "sha256": {
+    "package.json.bak": "7697044b47834f80fd168e947ef4069edb5e812b20982fdbfc8979d15263c485",
+    "bun.lock.bak": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "shared/storagePolicy.ts": "93f1875036bd210777777f79b8d54426c3047467edaf52ecbdebb5343d5572a6",
+    "shared/extractionContract.ts": "6fbfc384087ea4516d0982f9c7bfe6e518df4c30bc3bd8965d2756d5b12f220f",
+    "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+    "shared/scannerContract.ts": "8d5356687f4aa1ef308f462cc468a2fc210810ce54d4db5e32e8f418c9244e4b",
+    "shared/documentLifecycle.ts": "1e05fb54d69f40d3c5c0736bf0a120ad339e3fa7232760fbd55388f6d4c532e9",
+    "server/services/pdfExtractionAdapter.ts": "027f1103e896ef2b434b7f85bcad9eaf60d80a2b04b5fc846fe188734f2f88be",
+    "server/services/docxExtractionAdapter.ts": "71c9b7c5192d2e1c17fcb98775d1e3a6267c8d17a87e88a1c5226e93ddd17de6",
+    "server/services/pptxExtractionAdapter.ts": "cbe3f3dcde1380351c74a0cbf8ba274844fd2ea212164e78785aa933b98aa5dc",
+    "server/services/unifiedSecurityGate.ts": "013620404ad274ea6542b1d1a5d1b844f596a1377219ef2a2d2579e50b3ac8c4",
+    "server/services/sourceCitationEngine.ts": "060452cbb4f2a19dad11bda137394ce7308be5518f153611486c9554a8aeab24",
+    "server/services/extractionLifecycleAdapter.ts": "4111dce39da59ddc29410cd10ee180aacf7a06c438af784eb127ea380daeb4ca",
+    "server/services/knowledgeService.ts": "2899e3f7f44f5527b301e43ae43b3895b62cfbc2eec9b5f84a6638105fec8a75",
+    "tests/cr002e.securityCitation.test.ts": "f758994d3e8ca57ad03903e07a48910e1fa023895be08fc3dee94b72115c725c"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "snapshotId": "pre-cr-002e-inc3-snapshot",
+  "changeRequest": "ARFF CORE — CR-002E Increment 3 (DOCX Parser Integration)",
+  "createdAt": "2026-12-26T07:19:18-08:00",
+  "environment": "NON_PRODUCTION",
+  "baselineTests": "266/266 PASS (sequential); ISS-EXT-001 PERSIST-019 parallel timing flake OPEN",
+  "files": [
+    {
+      "path": "package.json",
+      "backup": "docs/archive/pre-cr-002e-inc3-snapshot/package.json.bak",
+      "sha256": "070a960736f2c02e3e49187fed16b293bf1a7667168a8d74f6914ffe03e7c18b"
+    },
+    {
+      "path": "bun.lock",
+      "backup": "docs/archive/pre-cr-002e-inc3-snapshot/bun.lock.bak",
+      "sha256": "3ca3b11544c1948eed3a9dea1565153226505d23e0b39628d5cd593728f4c50e"
+    }
+  ],
+  "newFilesToRemoveOnRollback": [
+    "server/types/yauzl.d.ts",
+    "server/services/docxExtractionAdapter.ts",
+    "tests/fixtures/syntheticDocxBuilder.ts",
+    "tests/cr002e.docxAdapter.test.ts",
+    "CR_002E_INC2_ACCEPTANCE_VERIFICATION.md",
+    "CR_002E_INC3_DEPENDENCY_SECURITY_ASSESSMENT.md",
+    "CR_002E_INC3_DOCX_ADAPTER_IMPLEMENTATION.md",
+    "CR_002E_INC3_SOURCE_REFERENCE_MODEL.md",
+    "CR_002E_INC3_TABLE_EXTRACTION.md",
+    "CR_002E_INC3_ZIP_SECURITY.md",
+    "CR_002E_INC3_XML_SECURITY.md",
+    "CR_002E_INC3_RESOURCE_PROTECTION.md",
+    "CR_002E_INC3_TEST_MATRIX.md",
+    "CR_002E_INC3_REGRESSION_REPORT.md",
+    "CR_002E_INC3_CHANGE_LOG.md",
+    "CR_002E_INC3_ROLLBACK_PLAN.md",
+    "CR_002E_INC4_READINESS.md",
+    "CR_002E_INC4A_PARSER_ISOLATION_PROPOSAL.md"
+  ],
+  "rollbackInstructions": [
+    "1. Copy docs/archive/pre-cr-002e-inc3-snapshot/package.json.bak to package.json",
+    "2. Copy docs/archive/pre-cr-002e-inc3-snapshot/bun.lock.bak to bun.lock",
+    "3. Remove all files listed in newFilesToRemoveOnRollback",
+    "4. Run bun install --frozen-lockfile to restore node_modules to pre-Increment-3 state",
+    "5. Verify SHA-256 checksums match this manifest",
+    "6. Run NODE_ENV=test npm test -- --test-concurrency=1 to confirm 266/266 PASS"
+  ]
+}

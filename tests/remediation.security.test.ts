@@ -12,10 +12,9 @@ import {
   type FirestoreLikeDocSnap,
   type FirestoreLikeQuerySnap,
 } from '../server/store/stage2FirestoreSync.ts';
-import { hashPassword } from '../server/security/password.ts';
 import { issueSessionToken } from '../server/security/tokens.ts';
 import { AppError } from '../server/security/sanitize.ts';
-import { BOOTSTRAPPED_ADMIN_EMAIL } from '../server/firebase/admin.ts';
+import { createTestSsoVerifier } from './helpers/testSsoVerifier.ts';
 import type { RoleCode } from '../shared/types.ts';
 
 interface HttpResult {
@@ -143,13 +142,30 @@ class FakeFirestoreDb implements FirestoreLikeDb {
   }
 }
 
+import { TestOnlyMalwareScanner } from './helpers/testMalwareScanner.ts';
+
 class RemediationHarness {
   public container: AppContainer;
   public server!: http.Server;
   public baseUrl = '';
 
+  public sso = createTestSsoVerifier();
+
   constructor(options: Parameters<typeof createApp>[1] = {}, store?: MemoryStore) {
-    this.container = createApp(store ?? new MemoryStore(), options);
+    const customVerify = options.verifyIdToken;
+    this.container = createApp(store ?? new MemoryStore(), {
+      malwareScanner: new TestOnlyMalwareScanner('CLEAN'),
+      ...options,
+      verifyIdToken: async (idToken: string) => {
+        if (this.sso.tokenMap.has(idToken)) {
+          return this.sso.verifyIdToken(idToken);
+        }
+        if (customVerify) {
+          return customVerify(idToken);
+        }
+        return this.sso.verifyIdToken(idToken);
+      },
+    });
   }
 
   async start(): Promise<void> {
@@ -199,11 +215,9 @@ class RemediationHarness {
     uid?: string;
     email: string;
     role: RoleCode;
-    password?: string;
     airportScope?: string[];
-  }): Promise<{ uid: string; password: string }> {
+  }): Promise<{ uid: string }> {
     const uid = params.uid ?? `usr_${crypto.randomUUID()}`;
-    const password = params.password ?? `Arff#${crypto.randomUUID().slice(0, 8)}!`;
     const now = new Date().toISOString();
     this.container.store.users.set(uid, {
       uid,
@@ -216,7 +230,7 @@ class RemediationHarness {
       accountStatus: 'active',
       emailVerified: true,
       allowlisted: true,
-      passwordHash: await hashPassword(password),
+      passwordHash: '',
       createdAt: now,
       updatedAt: now,
       createdBy: 'test-fixture',
@@ -224,7 +238,20 @@ class RemediationHarness {
       lastLoginAt: null,
     });
     this.container.store.emailIndex.set(params.email.toLowerCase(), uid);
-    return { uid, password };
+    return { uid };
+  }
+
+  async ssoLogin(uid: string, email: string): Promise<HttpResult> {
+    const idToken = this.sso.register({
+      uid,
+      email: email.toLowerCase(),
+      email_verified: true,
+      name: email.split('@')[0],
+    });
+    return this.req('POST', '/api/auth/firebase-session', {
+      bearer: idToken,
+      body: {},
+    });
   }
 }
 
@@ -316,11 +343,13 @@ test('BOOT-001..008: /api/auth/bootstrap wajib token Firebase owner, tolak manip
   const ownerToken = 'fb-id-token-owner-0001';
   const strangerToken = 'fb-id-token-stranger-0002';
   const expiredToken = 'fb-id-token-expired-0003';
+  const prevInitialAdminUid = process.env.INITIAL_ADMIN_UID;
+  process.env.INITIAL_ADMIN_UID = 'fb_owner_001';
   const h = new RemediationHarness({
     verifyIdToken: makeFakeVerifier({
       [ownerToken]: {
         uid: 'fb_owner_001',
-        email: BOOTSTRAPPED_ADMIN_EMAIL,
+        email: 'owner.initial@cgk.test',
         email_verified: true,
         name: 'Owner ARFF',
       },
@@ -409,6 +438,11 @@ test('BOOT-001..008: /api/auth/bootstrap wajib token Firebase owner, tolak manip
     }
     assert.equal(hit429, true, 'Expected rate limiter to return HTTP 429 on repeated bootstrap calls');
   } finally {
+    if (prevInitialAdminUid === undefined) {
+      delete process.env.INITIAL_ADMIN_UID;
+    } else {
+      process.env.INITIAL_ADMIN_UID = prevInitialAdminUid;
+    }
     await h.stop();
   }
 });
@@ -435,12 +469,10 @@ test('DB-001..010: Persistensi Stage 2, hidrasi ulang lintas restart, sesi persi
     const admin = await h1.seedUser({ email: 'admin@cgk.test', role: 'system_administrator' });
     const author = await h1.seedUser({ email: 'author@cgk.test', role: 'department_head' });
 
-    const admLogin = await h1.req('POST', '/api/auth/login', {
-      body: { email: 'admin@cgk.test', password: admin.password },
-    });
-    const authLogin = await h1.req('POST', '/api/auth/login', {
-      body: { email: 'author@cgk.test', password: author.password },
-    });
+    const admLogin = await h1.ssoLogin(admin.uid, 'admin@cgk.test');
+    const authLogin = await h1.ssoLogin(author.uid, 'author@cgk.test');
+    assert.equal(admLogin.status, 200);
+    assert.equal(authLogin.status, 200);
     savedAdminCookie = extractSessionCookie(admLogin.headers);
     const authorCookie = extractSessionCookie(authLogin.headers);
     await h1.container.firestoreSync.flushPendingWrites();
@@ -466,6 +498,7 @@ test('DB-001..010: Persistensi Stage 2, hidrasi ulang lintas restart, sesi persi
     assert.equal(reg.status, 201);
     savedRegId = reg.json.document.documentId;
 
+    await h1.req('POST', `/api/regulatory/${savedRegId}/scan`, { cookie: savedAdminCookie });
     for (const st of ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED']) {
       const tr = await h1.req('POST', `/api/regulatory/${savedRegId}/transition`, {
         cookie: savedAdminCookie,
@@ -590,15 +623,9 @@ test('ACL-001..010: Isolasi isRestricted pada agregat dashboard, processDocument
     const officer = await h.seedUser({ email: 'officer@cgk.test', role: 'operational_officer' });
     const viewer = await h.seedUser({ email: 'viewer@cgk.test', role: 'management_viewer' });
 
-    const admCookie = extractSessionCookie(
-      (await h.req('POST', '/api/auth/login', { body: { email: 'admin@cgk.test', password: admin.password } })).headers
-    );
-    const offCookie = extractSessionCookie(
-      (await h.req('POST', '/api/auth/login', { body: { email: 'officer@cgk.test', password: officer.password } })).headers
-    );
-    const viewCookie = extractSessionCookie(
-      (await h.req('POST', '/api/auth/login', { body: { email: 'viewer@cgk.test', password: viewer.password } })).headers
-    );
+    const admCookie = extractSessionCookie((await h.ssoLogin(admin.uid, 'admin@cgk.test')).headers);
+    const offCookie = extractSessionCookie((await h.ssoLogin(officer.uid, 'officer@cgk.test')).headers);
+    const viewCookie = extractSessionCookie((await h.ssoLogin(viewer.uid, 'viewer@cgk.test')).headers);
 
     // ACL-001: Officer cannot register restricted doc (no documents.update permission)
     const offRestricted = await h.req('POST', '/api/regulatory', {
@@ -664,6 +691,7 @@ test('ACL-001..010: Isolasi isRestricted pada agregat dashboard, processDocument
     const rstId = rstReg.json.document.documentId;
 
     for (const id of [pubId, rstId]) {
+      await h.req('POST', `/api/regulatory/${id}/scan`, { cookie: admCookie });
       for (const st of ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED']) {
         await h.req('POST', `/api/regulatory/${id}/transition`, {
           cookie: admCookie,

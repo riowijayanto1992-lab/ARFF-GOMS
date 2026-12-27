@@ -45,9 +45,31 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { ErrorBanner } from '../components/ErrorBanner.tsx';
-import { StatusText } from '../components/StatusText.tsx';
+import { fiveDimensionTone, StatusText } from '../components/StatusText.tsx';
+import {
+  documentApprovalStatusLabel,
+  documentProcessingStatusLabel,
+  fileSecurityStatusLabel,
+  knowledgePublicationStatusLabel,
+  QUARANTINE_NOTICE_TEXT,
+  regulatoryValidityStatusLabel,
+  resolveRegulatoryFiveDimensions,
+} from '../../shared/documentLifecycle.ts';
 import { KnowledgeAssistantTab } from './knowledge/KnowledgeAssistantTab.tsx';
 import { RegulatoryComparisonTab } from './knowledge/RegulatoryComparisonTab.tsx';
+import {
+  RegisterRegulatoryModal,
+  type RegulatoryRegistrationPayload,
+} from './knowledge/RegisterRegulatoryModal.tsx';
+import {
+  CONFIDENTIALITY_LEVEL_OPTIONS,
+  DOCUMENT_GROUPS,
+  getConfidentialityLabel,
+  getDocumentGroup,
+  getEffectiveDocumentGroup,
+  getSubCategoryLabel,
+  isConfidentialRestricted,
+} from '../../shared/documentTaxonomy.ts';
 
 export type KnowledgeTabKey =
   | 'dashboard'
@@ -109,8 +131,15 @@ export function KnowledgePlatformPage({
 
   // Filters
   const [regSearch, setRegSearch] = useState('');
+  const [regGroup, setRegGroup] = useState('');
   const [regCategory, setRegCategory] = useState('');
+  const [regSubCategory, setRegSubCategory] = useState('');
+  const [regAuthority, setRegAuthority] = useState('');
+  const [regYear, setRegYear] = useState('');
   const [regStatus, setRegStatus] = useState('');
+  const [regVersion, setRegVersion] = useState('');
+  const [regConfidentiality, setRegConfidentiality] = useState('');
+  const [regLanguage, setRegLanguage] = useState('');
   const [sopSearch, setSopSearch] = useState('');
   const [sopStatus, setSopStatus] = useState('');
 
@@ -131,21 +160,6 @@ export function KnowledgePlatformPage({
 
   // Register Regulatory Modal
   const [showRegModal, setShowRegModal] = useState(false);
-  const [regForm, setRegForm] = useState({
-    documentNumber: '',
-    documentTitle: '',
-    documentType: 'Peraturan',
-    issuingAuthority: '',
-    publicationDate: todayIso(),
-    effectiveDate: todayIso(),
-    versionNumber: '1.0',
-    language: 'id' as 'id' | 'en' | 'bilingual',
-    regulatoryCategory: 'regulasi_teknis_penerbangan' as RegulatoryCategory,
-    operationalDomain: 'ARFF / PKP-PK',
-    sourceReference: '',
-    contentText: '',
-    isRestricted: false,
-  });
   const [savingReg, setSavingReg] = useState(false);
 
   // Register SOP Modal
@@ -196,8 +210,15 @@ export function KnowledgePlatformPage({
         knowledgeApi.dashboard(),
         knowledgeApi.regulatory.list({
           search: regSearch || undefined,
+          group: regGroup || undefined,
           category: regCategory || undefined,
+          subCategory: regSubCategory || undefined,
+          issuingAuthority: regAuthority || undefined,
+          year: regYear || undefined,
           status: regStatus || undefined,
+          version: regVersion || undefined,
+          confidentiality: regConfidentiality || undefined,
+          language: regLanguage || undefined,
         }),
         knowledgeApi.sop.list({
           search: sopSearch || undefined,
@@ -218,7 +239,20 @@ export function KnowledgePlatformPage({
     } finally {
       setLoading(false);
     }
-  }, [regSearch, regCategory, regStatus, sopSearch, sopStatus]);
+  }, [
+    regSearch,
+    regGroup,
+    regCategory,
+    regSubCategory,
+    regAuthority,
+    regYear,
+    regStatus,
+    regVersion,
+    regConfidentiality,
+    regLanguage,
+    sopSearch,
+    sopStatus,
+  ]);
 
   useEffect(() => {
     if (!backendSessionReady) {
@@ -276,29 +310,20 @@ export function KnowledgePlatformPage({
     );
   }
 
-  const handleRegisterReg = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleRegisterReg = async (payload: RegulatoryRegistrationPayload): Promise<boolean> => {
     setSavingReg(true);
     try {
-      await knowledgeApi.regulatory.register(regForm);
-      setShowRegModal(false);
-      setRegForm({
-        ...regForm,
-        documentNumber: '',
-        documentTitle: '',
-        issuingAuthority: '',
-        sourceReference: '',
-        contentText: '',
-        isRestricted: false,
-      });
+      await knowledgeApi.regulatory.register(payload);
       notify('success', 'Dokumen regulasi berhasil didaftarkan sebagai Draf');
       await loadAll();
+      return true;
     } catch (err) {
       notify(
         'error',
         'Gagal mendaftarkan regulasi',
         err instanceof ApiClientError ? err.message : 'Periksa kembali isian Anda.'
       );
+      return false;
     } finally {
       setSavingReg(false);
     }
@@ -778,50 +803,163 @@ export function KnowledgePlatformPage({
       {/* TAB 2: PUSTAKA REGULASI */}
       {tab === 'regulatory' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:grid-cols-3">
-            <input
-              type="search"
-              value={regSearch}
-              onChange={(e) => setRegSearch(e.target.value)}
-              placeholder="Cari nomor, judul, otoritas..."
-              className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm text-[#101828] placeholder:text-[#667085] focus:border-[#008B8B] focus:outline-none"
-            />
-            <select
-              aria-label="Filter kategori regulasi"
-              value={regCategory}
-              onChange={(e) => setRegCategory(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#101828] focus:border-[#008B8B] focus:outline-none"
-            >
-              <option value="">Semua Kategori</option>
-              {REGULATORY_CATEGORY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
+          <div className="space-y-3 rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <input
+                type="search"
+                value={regSearch}
+                onChange={(e) => setRegSearch(e.target.value)}
+                placeholder="Cari nomor, judul, yurisdiksi..."
+                className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#101828] placeholder:text-[#667085] focus:border-[#008B8B] focus:outline-none sm:col-span-2"
+              />
+              <select
+                aria-label="Filter kelompok dokumen"
+                value={regGroup}
+                onChange={(e) => {
+                  setRegGroup(e.target.value);
+                  setRegSubCategory('');
+                }}
+                className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#008B8B] focus:outline-none"
+              >
+                <option value="">Semua Kelompok (7 Grup)</option>
+                {DOCUMENT_GROUPS.map((g) => (
+                  <option key={g.code} value={g.code}>
+                    {g.shortLabel}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter subkategori dokumen"
+                value={regSubCategory}
+                onChange={(e) => setRegSubCategory(e.target.value)}
+                disabled={!regGroup}
+                className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#008B8B] focus:outline-none disabled:bg-[#F5F7FA] disabled:text-[#667085]"
+              >
+                <option value="">
+                  {regGroup ? 'Semua Subkategori' : 'Pilih kelompok dulu'}
                 </option>
-              ))}
-            </select>
-            <select
-              aria-label="Filter status regulasi"
-              value={regStatus}
-              onChange={(e) => setRegStatus(e.target.value)}
-              className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#101828] focus:border-[#008B8B] focus:outline-none"
-            >
-              <option value="">Semua Status</option>
-              {[
-                'DRAFT',
-                'SUBMITTED',
-                'UNDER_REVIEW',
-                'APPROVED',
-                'PUBLISHED',
-                'SUPERSEDED',
-                'REVOKED',
-                'ARCHIVED',
-                'REJECTED',
-              ].map((s) => (
-                <option key={s} value={s}>
-                  {regulatoryStatusLabel(s)}
-                </option>
-              ))}
-            </select>
+                {getDocumentGroup(regGroup || undefined)?.subCategories.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter kategori regulasi"
+                value={regCategory}
+                onChange={(e) => setRegCategory(e.target.value)}
+                className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#008B8B] focus:outline-none"
+              >
+                <option value="">Semua Kategori Eksisting</option>
+                {REGULATORY_CATEGORY_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                aria-label="Filter instansi penerbit"
+                value={regAuthority}
+                onChange={(e) => setRegAuthority(e.target.value)}
+                placeholder="Instansi penerbit"
+                className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#101828] placeholder:text-[#667085] focus:border-[#008B8B] focus:outline-none"
+              />
+              <input
+                type="text"
+                aria-label="Filter tahun terbit"
+                value={regYear}
+                onChange={(e) => setRegYear(e.target.value)}
+                placeholder="Tahun terbit (YYYY)"
+                maxLength={4}
+                className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#101828] placeholder:text-[#667085] focus:border-[#008B8B] focus:outline-none"
+              />
+              <select
+                aria-label="Filter status regulasi"
+                value={regStatus}
+                onChange={(e) => setRegStatus(e.target.value)}
+                className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#008B8B] focus:outline-none"
+              >
+                <option value="">Semua Status Keberlakuan</option>
+                {[
+                  'DRAFT',
+                  'SUBMITTED',
+                  'UNDER_REVIEW',
+                  'APPROVED',
+                  'PUBLISHED',
+                  'SUPERSEDED',
+                  'REVOKED',
+                  'ARCHIVED',
+                  'REJECTED',
+                ].map((s) => (
+                  <option key={s} value={s}>
+                    {regulatoryStatusLabel(s)}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                aria-label="Filter versi dokumen"
+                value={regVersion}
+                onChange={(e) => setRegVersion(e.target.value)}
+                placeholder="Versi (mis. 1.0)"
+                className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs text-[#101828] placeholder:text-[#667085] focus:border-[#008B8B] focus:outline-none"
+              />
+              <select
+                aria-label="Filter klasifikasi kerahasiaan"
+                value={regConfidentiality}
+                onChange={(e) => setRegConfidentiality(e.target.value)}
+                className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#008B8B] focus:outline-none"
+              >
+                <option value="">Semua Kerahasiaan (Draf)</option>
+                <option value="UNCLASSIFIED">Belum Diklasifikasikan</option>
+                {CONFIDENTIALITY_LEVEL_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.shortLabel}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter bahasa dokumen"
+                value={regLanguage}
+                onChange={(e) => setRegLanguage(e.target.value)}
+                className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#101828] focus:border-[#008B8B] focus:outline-none"
+              >
+                <option value="">Semua Bahasa</option>
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">Bahasa Inggris</option>
+                <option value="bilingual">Dwibahasa (ID / EN)</option>
+              </select>
+              {(regSearch ||
+                regGroup ||
+                regCategory ||
+                regSubCategory ||
+                regAuthority ||
+                regYear ||
+                regStatus ||
+                regVersion ||
+                regConfidentiality ||
+                regLanguage) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegSearch('');
+                    setRegGroup('');
+                    setRegCategory('');
+                    setRegSubCategory('');
+                    setRegAuthority('');
+                    setRegYear('');
+                    setRegStatus('');
+                    setRegVersion('');
+                    setRegConfidentiality('');
+                    setRegLanguage('');
+                  }}
+                  className="rounded-lg border border-[#CBD5E1] bg-[#F5F7FA] px-3 py-2 text-xs font-medium text-[#344054] transition-colors hover:bg-[#EEF2F6]"
+                >
+                  Reset Filter
+                </button>
+              )}
+            </div>
           </div>
 
           {regDocs.length === 0 ? (
@@ -832,50 +970,91 @@ export function KnowledgePlatformPage({
           ) : (
             <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[680px] text-left text-xs">
+                <table className="w-full min-w-[820px] text-left text-xs">
                   <thead className="border-b border-[#E2E8F0] bg-[#F5F7FA] font-medium text-[#475467]">
                     <tr>
                       <th className="px-4 py-3">Nomor Dokumen</th>
                       <th className="px-4 py-3">Judul &amp; Otoritas</th>
-                      <th className="px-4 py-3">Kategori</th>
+                      <th className="px-4 py-3">Kelompok / Kategori</th>
+                      <th className="px-4 py-3">Kerahasiaan</th>
                       <th className="px-4 py-3">Versi</th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0]/70">
-                    {regDocs.map((d) => (
-                      <tr key={d.documentId} className="transition-colors hover:bg-[#F5F7FA]/70">
-                        <td className="px-4 py-3 font-mono font-semibold text-[#101828] whitespace-nowrap">
-                          {d.documentNumber}
-                        </td>
-                        <td className="px-4 py-3">
-                          <p className="font-medium text-[#101828]">{d.documentTitle}</p>
-                          <p className="text-[#667085]">{d.issuingAuthority}</p>
-                        </td>
-                        <td className="px-4 py-3 text-[#475467]">
-                          {regulatoryCategoryLabel(d.regulatoryCategory)}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-[#475467] tabular-nums whitespace-nowrap">
-                          v{d.currentVersionNumber} ({d.versionCount})
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <StatusText
-                            label={regulatoryStatusLabel(d.status)}
-                            tone={regTone(d.status)}
-                          />
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => void openRegDetail(d.documentId)}
-                            className="font-medium text-[#006B6B] hover:text-[#008B8B]"
-                          >
-                            Kelola
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {regDocs.map((d) => {
+                      const effGroup = getEffectiveDocumentGroup(
+                        d.documentGroup,
+                        d.regulatoryCategory
+                      );
+                      const confLabel = getConfidentialityLabel(d.confidentialityLevel);
+                      const isRestrictedLevel =
+                        Boolean(d.isRestricted) || isConfidentialRestricted(d.confidentialityLevel);
+                      return (
+                        <tr key={d.documentId} className="transition-colors hover:bg-[#F5F7FA]/70">
+                          <td className="px-4 py-3 font-mono font-semibold text-[#101828] whitespace-nowrap">
+                            {d.documentNumber}
+                          </td>
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-[#101828]">{d.documentTitle}</p>
+                            <p className="text-[#667085]">{d.issuingAuthority}</p>
+                          </td>
+                          <td className="px-4 py-3 text-[#475467]">
+                            <p className="font-semibold text-[#0B1F3A]">
+                              {effGroup}
+                              {d.subCategory
+                                ? ` · ${getSubCategoryLabel(effGroup, d.subCategory)}`
+                                : ''}
+                            </p>
+                            <p className="text-[11px] text-[#667085]">
+                              {regulatoryCategoryLabel(d.regulatoryCategory)}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <StatusText
+                              label={confLabel}
+                              tone={
+                                isRestrictedLevel
+                                  ? 'danger'
+                                  : d.confidentialityLevel
+                                    ? 'neutral'
+                                    : 'warning'
+                              }
+                            />
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[#475467] tabular-nums whitespace-nowrap">
+                            v{d.currentVersionNumber} ({d.versionCount})
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <div className="flex flex-col gap-0.5">
+                              <StatusText
+                                label={regulatoryStatusLabel(d.status)}
+                                tone={regTone(d.status)}
+                              />
+                              <StatusText
+                                label={fileSecurityStatusLabel(
+                                  resolveRegulatoryFiveDimensions(d).fileSecurityStatus
+                                )}
+                                tone={fiveDimensionTone(
+                                  resolveRegulatoryFiveDimensions(d).fileSecurityStatus
+                                )}
+                                className="text-[10px]"
+                              />
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => void openRegDetail(d.documentId)}
+                              className="font-medium text-[#006B6B] hover:text-[#008B8B]"
+                            >
+                              Kelola
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -979,8 +1158,40 @@ export function KnowledgePlatformPage({
         <div className="space-y-4">
           <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-4 text-xs leading-relaxed text-amber-900">
             Pemindaian malware otomatis belum terintegrasi. Secara default setiap pemrosesan akan
-            berstatus <span className="font-semibold">Dikarantina</span>. Admin dengan izin
-            persetujuan dapat menjalankan indeks teks terverifikasi secara eksplisit.
+            berstatus <span className="font-semibold">Dikarantina</span> dan tidak dapat menjadi
+            sumber pengetahuan sampai pemeriksaan keamanan serta validasi selesai.
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {(() => {
+              const allDims = regDocs.map((d) => resolveRegulatoryFiveDimensions(d));
+              const pendingScan = allDims.filter((d) => d.fileSecurityStatus === 'PENDING_SCAN').length;
+              const quarantined = allDims.filter((d) => d.fileSecurityStatus === 'QUARANTINED').length;
+              const failed =
+                jobs.filter((j) => j.status === 'SCAN_FAILED' || j.status === 'PROCESSING_FAILED').length +
+                allDims.filter((d) => d.fileSecurityStatus === 'SCAN_FAILED' || d.processingStatus === 'PROCESSING_FAILED').length;
+              const awaitingVal = allDims.filter((d) => d.publicationStatus === 'PENDING_VALIDATION').length;
+              const readyPub = allDims.filter((d) => d.publicationStatus === 'READY_FOR_PUBLICATION').length;
+              const published = allDims.filter((d) => d.publicationStatus === 'PUBLISHED').length;
+              return [
+                { label: 'Menunggu Pindai', value: pendingScan },
+                { label: 'Dikarantina', value: quarantined },
+                { label: 'Gagal Diproses', value: failed },
+                { label: 'Menunggu Validasi', value: awaitingVal },
+                { label: 'Siap Publikasi', value: readyPub },
+                { label: 'Telah Dipublikasikan', value: published },
+              ].map((card) => (
+                <div
+                  key={card.label}
+                  className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
+                >
+                  <p className="text-[11px] font-medium text-[#667085]">{card.label}</p>
+                  <p className="mt-1 font-display text-xl font-bold text-[#101828] tabular-nums">
+                    {card.value}
+                  </p>
+                </div>
+              ));
+            })()}
           </div>
 
           {can('documents.upload') && (regDocs.length > 0 || sopDocs.length > 0) && (
@@ -1263,134 +1474,13 @@ export function KnowledgePlatformPage({
         </div>
       )}
 
-      {/* MODAL: DAFTAR REGULASI */}
-      {showRegModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F3A]/45 p-4 backdrop-blur-[1px]"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-              <h3 className="font-display text-base font-bold text-[#101828]">
-                Registrasi Dokumen Regulasi Baru
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowRegModal(false)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleRegisterReg} className="mt-4 space-y-3 text-xs">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <input
-                  required
-                  placeholder="Nomor Dokumen (mis. KP 205 / 2023)"
-                  value={regForm.documentNumber}
-                  onChange={(e) => setRegForm({ ...regForm, documentNumber: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-2"
-                />
-                <input
-                  required
-                  placeholder="Versi (mis. 1.0)"
-                  value={regForm.versionNumber}
-                  onChange={(e) => setRegForm({ ...regForm, versionNumber: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-2"
-                />
-                <input
-                  required
-                  placeholder="Judul Resmi Dokumen"
-                  value={regForm.documentTitle}
-                  onChange={(e) => setRegForm({ ...regForm, documentTitle: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-2 sm:col-span-2"
-                />
-                <input
-                  required
-                  placeholder="Otoritas Penerbit"
-                  value={regForm.issuingAuthority}
-                  onChange={(e) => setRegForm({ ...regForm, issuingAuthority: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-2"
-                />
-                <select
-                  aria-label="Kategori dokumen regulasi"
-                  value={regForm.regulatoryCategory}
-                  onChange={(e) =>
-                    setRegForm({
-                      ...regForm,
-                      regulatoryCategory: e.target.value as RegulatoryCategory,
-                    })
-                  }
-                  className="rounded-md border border-slate-300 bg-white px-3 py-2"
-                >
-                  {REGULATORY_CATEGORY_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="date"
-                  required
-                  aria-label="Tanggal terbit"
-                  value={regForm.publicationDate}
-                  onChange={(e) => setRegForm({ ...regForm, publicationDate: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-2"
-                />
-                <input
-                  type="date"
-                  required
-                  aria-label="Tanggal efektif"
-                  value={regForm.effectiveDate}
-                  onChange={(e) => setRegForm({ ...regForm, effectiveDate: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-2"
-                />
-                <input
-                  required
-                  placeholder="Referensi Sumber Resmi"
-                  value={regForm.sourceReference}
-                  onChange={(e) => setRegForm({ ...regForm, sourceReference: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-2 sm:col-span-2"
-                />
-              </div>
-              <textarea
-                required
-                rows={6}
-                minLength={10}
-                placeholder="Isi / ekstrak teks regulasi (gunakan penanda BAB / Pasal agar pengindeksan dan perbandingan otomatis akurat)..."
-                value={regForm.contentText}
-                onChange={(e) => setRegForm({ ...regForm, contentText: e.target.value })}
-                className="block w-full rounded-md border border-slate-300 px-3 py-2"
-              />
-              <label className="inline-flex items-center gap-2 text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={regForm.isRestricted}
-                  onChange={(e) => setRegForm({ ...regForm, isRestricted: e.target.checked })}
-                />
-                <span>Dokumen Terbatas (hanya peran dengan izin pembaruan dokumen)</span>
-              </label>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowRegModal(false)}
-                  className="rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingReg}
-                  className="rounded-lg bg-[#0B1F3A] px-4 py-2 font-medium text-white transition-colors hover:bg-[#164E78] disabled:opacity-50"
-                >
-                  {savingReg ? 'Menyimpan...' : 'Simpan Regulasi'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* MODAL: DAFTAR REGULASI (CR-002B 8-Section Structured Form) */}
+      <RegisterRegulatoryModal
+        open={showRegModal}
+        saving={savingReg}
+        onClose={() => setShowRegModal(false)}
+        onSubmit={handleRegisterReg}
+      />
 
       {/* MODAL: BUAT SOP */}
       {showSopModal && (
@@ -1523,6 +1613,56 @@ export function KnowledgePlatformPage({
                   {checksumMsg}
                 </p>
               )}
+
+              {(() => {
+                const dims = resolveRegulatoryFiveDimensions(selectedReg.document);
+                return (
+                  <div className="space-y-2.5">
+                    {dims.fileSecurityStatus !== 'CLEAN' && (
+                      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 leading-relaxed text-amber-900">
+                        {QUARANTINE_NOTICE_TEXT}
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#F5F7FA]/60 p-3 sm:grid-cols-3">
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Keamanan File</p>
+                        <StatusText
+                          label={fileSecurityStatusLabel(dims.fileSecurityStatus)}
+                          tone={fiveDimensionTone(dims.fileSecurityStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Pemrosesan</p>
+                        <StatusText
+                          label={documentProcessingStatusLabel(dims.processingStatus)}
+                          tone={fiveDimensionTone(dims.processingStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Persetujuan</p>
+                        <StatusText
+                          label={documentApprovalStatusLabel(dims.approvalStatus)}
+                          tone={fiveDimensionTone(dims.approvalStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Keberlakuan</p>
+                        <StatusText
+                          label={regulatoryValidityStatusLabel(dims.validityStatus)}
+                          tone={fiveDimensionTone(dims.validityStatus)}
+                        />
+                      </div>
+                      <div className="col-span-2 sm:col-span-2">
+                        <p className="text-[10px] font-medium text-[#667085]">Publikasi Pengetahuan</p>
+                        <StatusText
+                          label={knowledgePublicationStatusLabel(dims.publicationStatus)}
+                          tone={fiveDimensionTone(dims.publicationStatus)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {(can('documents.update') || can('documents.delete')) && (
                 <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">

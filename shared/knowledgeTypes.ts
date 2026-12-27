@@ -1,7 +1,17 @@
 // ============================================================================
 // ARFF-GOMS CGK — STAGE 2: REGULATORY & KNOWLEDGE PLATFORM SHARED TYPES
-// Specification: ARFF-GOMS-SRS-FRS-002 Version 1.0
+// Specification: ARFF-GOMS-SRS-FRS-002 Version 1.0 + CR-002B Metadata Alignment
 // ============================================================================
+
+import type { ConfidentialityLevel, DocumentGroupCode } from './documentTaxonomy.ts';
+import type {
+  DocumentApprovalStatus,
+  DocumentProcessingStatus,
+  FileSecurityStatus,
+  KnowledgePublicationStatus,
+  MalwareScanRecord,
+  RegulatoryValidityStatus,
+} from './documentLifecycle.ts';
 
 export type RegulatoryCategory =
   | 'peraturan_perundang_undangan'
@@ -96,6 +106,25 @@ export interface RegulatoryDocument {
   supersededById: string | null;
   isRestricted: boolean;
   malwareScanStatus: 'PENDING_INTEGRATION' | 'CLEAN' | 'INFECTED';
+  // CR-002B Optional Backward-Compatible Metadata Fields (never auto-classified as PUBLIC on legacy docs)
+  documentGroup?: DocumentGroupCode | null;
+  subCategory?: string | null;
+  jurisdiction?: string | null;
+  enactmentDate?: string | null;
+  revisionNumber?: string | null;
+  amendmentNumber?: string | null;
+  confidentialityLevel?: ConfidentialityLevel | null;
+  documentOwner?: string | null;
+  accountableUnit?: string | null;
+  parentRegulationRef?: string | null;
+  pageCount?: number | null;
+  // CR-002C Optional 5-Dimension Status & Malware Scanner Contract
+  fileSecurityStatus?: FileSecurityStatus;
+  processingStatus?: DocumentProcessingStatus;
+  approvalStatus5d?: DocumentApprovalStatus;
+  validityStatus?: RegulatoryValidityStatus;
+  publicationStatus?: KnowledgePublicationStatus;
+  scanRecord?: MalwareScanRecord | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -115,6 +144,10 @@ export interface RegulatoryVersion {
   createdByUid: string;
   createdByName: string;
   createdAt: string;
+  // CR-002C optional per-version security & scan binding
+  fileSecurityStatus?: FileSecurityStatus;
+  processingStatus?: DocumentProcessingStatus;
+  scanRecord?: MalwareScanRecord | null;
 }
 
 export interface RegulatoryRelationship {
@@ -172,6 +205,13 @@ export interface SopDocument {
     decision: string;
     timestamp: string;
   }[];
+  // CR-002C Optional 5-Dimension Status & Malware Scanner Contract
+  fileSecurityStatus?: FileSecurityStatus;
+  processingStatus?: DocumentProcessingStatus;
+  approvalStatus5d?: DocumentApprovalStatus;
+  validityStatus?: RegulatoryValidityStatus;
+  publicationStatus?: KnowledgePublicationStatus;
+  scanRecord?: MalwareScanRecord | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -187,6 +227,10 @@ export interface SopVersion {
   createdByUid: string;
   createdByName: string;
   createdAt: string;
+  // CR-002C optional per-version security & scan binding
+  fileSecurityStatus?: FileSecurityStatus;
+  processingStatus?: DocumentProcessingStatus;
+  scanRecord?: MalwareScanRecord | null;
 }
 
 export interface SopApproval {

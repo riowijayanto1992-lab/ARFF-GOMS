@@ -57,6 +57,7 @@ type Stage2Status = 'unauthorized' | 'unavailable' | 'loading' | 'error' | 'read
 type NavOptions = { knowledgeTab?: KnowledgeTabKey; searchQuery?: string };
 
 const HERO_IMAGE_SRC = '/src/assets/images/arff_core_hero_landscape_1798102197335.jpg';
+const HERO_IMAGE_WEBP_SRC = '/src/assets/images/arff_core_hero_landscape_1798102197335.webp';
 
 function formatWibDate(date: Date): string {
   return new Intl.DateTimeFormat('id-ID', {
@@ -174,6 +175,7 @@ export function DashboardPage({
   const canReadAudit = can('audit.read');
   const canReadUsers = can('users.read');
   const canReadRoles = can('roles.read');
+  const canReadSettings = can('settings.read');
 
   // Stage 1 overview state
   const [data, setData] = useState<DashboardSummary | null>(null);
@@ -569,11 +571,11 @@ export function DashboardPage({
         description: 'Profil platform & informasi konfigurasi',
         icon: Settings,
         onClick: () => onNavigate('/settings'),
-        allowed: true,
+        allowed: canReadSettings,
       },
     ];
     return items.filter((item) => item.allowed);
-  }, [canReadDocs, canReadUsers, canReadRoles, canReadAudit, onNavigate]);
+  }, [canReadDocs, canReadUsers, canReadRoles, canReadAudit, canReadSettings, onNavigate]);
 
   if (loading) {
     return (
@@ -603,13 +605,16 @@ export function DashboardPage({
         className="relative flex min-h-[210px] items-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1F3A] via-[#102A43] to-[#164E78] text-white shadow-[0_1px_3px_rgba(11,31,58,0.18)] lg:h-[252px] xl:h-[268px]"
       >
         {!heroImgFailed && (
-          <img
-            src={HERO_IMAGE_SRC}
-            alt="Kendaraan ARFF Foam Tender modern di apron Bandara Internasional Soekarno-Hatta pada golden hour dengan latar menara pengawas dan pesawat komersial"
-            referrerPolicy="no-referrer"
-            onError={() => setHeroImgFailed(true)}
-            className="absolute inset-0 h-full w-full object-cover object-[82%_55%] sm:object-[76%_50%] lg:object-[68%_48%] xl:object-[center_46%]"
-          />
+          <picture>
+            <source srcSet={HERO_IMAGE_WEBP_SRC} type="image/webp" />
+            <img
+              src={HERO_IMAGE_SRC}
+              alt="Kendaraan ARFF Foam Tender modern di apron Bandara Internasional Soekarno-Hatta pada golden hour dengan latar menara pengawas dan pesawat komersial"
+              referrerPolicy="no-referrer"
+              onError={() => setHeroImgFailed(true)}
+              className="absolute inset-0 h-full w-full object-cover object-[82%_55%] sm:object-[76%_50%] lg:object-[68%_48%] xl:object-[center_46%]"
+            />
+          </picture>
         )}
         <div
           aria-hidden="true"

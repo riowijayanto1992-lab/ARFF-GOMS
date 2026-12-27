@@ -14,7 +14,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const CONFIG_PATH = path.resolve(__dirname, '../../firebase-applet-config.json');
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'riowijayanto1992@gmail.com';
+/**
+ * Reads an explicitly configured Firebase UID for controlled one-time initial
+ * administrator bootstrap. Never hardcoded and never an email address.
+ */
+export function getConfiguredInitialAdminUid(): string | null {
+  const value = process.env.INITIAL_ADMIN_UID?.trim();
+  if (!value || value.length < 4 || value.length > 128) return null;
+  return value;
+}
 
 let cachedConfig: FirebaseAppletConfig | null = null;
 let cachedApp: App | null = null;
@@ -82,8 +90,19 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<DecodedIdT
   return getAuth(app).verifyIdToken(idToken);
 }
 
+/**
+ * Returns true when the process explicitly targets a local Firestore Emulator via
+ * FIRESTORE_EMULATOR_HOST. Never activates automatically in production.
+ */
+export function isFirestoreEmulatorConfigured(): boolean {
+  if (process.env.NODE_ENV === 'production') return false;
+  const host = process.env.FIRESTORE_EMULATOR_HOST?.trim();
+  return Boolean(host && host.length > 0);
+}
+
 export interface FirestoreAccessProbe {
   connected: boolean;
+  usingEmulator?: boolean;
   projectId: string | null;
   databaseId: string | null;
   reason: 'ok' | 'config_missing' | 'iam_permission_denied' | 'error';
@@ -104,11 +123,13 @@ export function isPermissionDeniedError(err: unknown): boolean {
 }
 
 export async function probeAdminFirestoreAccess(): Promise<FirestoreAccessProbe> {
+  const usingEmulator = isFirestoreEmulatorConfigured();
   const config = loadFirebaseAppletConfig();
   const db = getAdminFirestore();
   if (!config || !db) {
     return {
       connected: false,
+      usingEmulator,
       projectId: config?.projectId ?? null,
       databaseId: config?.firestoreDatabaseId ?? null,
       reason: 'config_missing',
@@ -129,15 +150,19 @@ export async function probeAdminFirestoreAccess(): Promise<FirestoreAccessProbe>
     }
     return {
       connected: true,
+      usingEmulator,
       projectId: config.projectId,
       databaseId: config.firestoreDatabaseId ?? '(default)',
       reason: 'ok',
-      message: 'Koneksi server-side Cloud Firestore aktif.',
+      message: usingEmulator
+        ? 'Koneksi Firestore Emulator lokal aktif.'
+        : 'Koneksi server-side Cloud Firestore aktif.',
     };
   } catch (err) {
     if (isPermissionDeniedError(err)) {
       return {
         connected: false,
+        usingEmulator,
         projectId: config.projectId,
         databaseId: config.firestoreDatabaseId ?? '(default)',
         reason: 'iam_permission_denied',
@@ -147,6 +172,7 @@ export async function probeAdminFirestoreAccess(): Promise<FirestoreAccessProbe>
     }
     return {
       connected: false,
+      usingEmulator,
       projectId: config.projectId,
       databaseId: config.firestoreDatabaseId ?? '(default)',
       reason: 'error',

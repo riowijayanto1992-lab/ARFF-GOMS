@@ -15,6 +15,13 @@ import type { MemoryStore } from '../store/memoryStore.ts';
 import { AppError } from '../security/sanitize.ts';
 import type { AuditService } from './auditService.ts';
 import type { AiProvider } from './aiProvider.ts';
+import {
+  resolveRegulatoryFiveDimensions,
+  resolveSopFiveDimensions,
+  validateMalwareScanRecordForVersion,
+} from '../../shared/documentLifecycle.ts';
+import { isConfidentialRestricted } from '../../shared/documentTaxonomy.ts';
+import { evaluateKnowledgeSourceEligibility, sha256Hex } from './knowledgeEligibility.ts';
 
 function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
@@ -107,7 +114,7 @@ export class KnowledgeService {
 
     for (const d of this.store.regulatoryDocuments.values()) {
       if (!allowed.has(d.airportCode)) continue;
-      if (d.isRestricted && !canSeeRestricted) continue;
+      if ((d.isRestricted || isConfidentialRestricted(d.confidentialityLevel)) && !canSeeRestricted) continue;
       totalRegisteredRegulatory += 1;
       if (['DRAFT', 'SUBMITTED', 'UNDER_REVIEW'].includes(d.status)) awaitingValidationRegulatory += 1;
       if (d.status === 'PUBLISHED') activePublishedRegulatory += 1;
@@ -139,7 +146,7 @@ export class KnowledgeService {
     let publishedChunksCount = 0;
     for (const c of this.store.knowledgeChunks.values()) {
       if (!allowed.has(c.airportCode) || !c.publishedToKb) continue;
-      if (c.isRestricted && !canSeeRestricted) continue;
+      if (!this.isChunkEligible(principal, c, true).eligible) continue;
       publishedChunksCount += 1;
     }
 
@@ -187,6 +194,12 @@ export class KnowledgeService {
     let docStatus = '';
     let isRestricted = false;
     let checksum = '';
+    let versionCleanVerified = false;
+    let docSecurityStatus: string = 'QUARANTINED';
+    let regRef: ReturnType<MemoryStore['regulatoryDocuments']['get']> | undefined;
+    let sopRef: ReturnType<MemoryStore['sopDocuments']['get']> | undefined;
+    let regVerRef: ReturnType<MemoryStore['regulatoryVersions']['get']> extends (infer U)[] | undefined ? U | undefined : never;
+    let sopVerRef: ReturnType<MemoryStore['sopVersions']['get']> extends (infer U)[] | undefined ? U | undefined : never;
 
     if (sourceType === 'regulatory') {
       const reg = this.store.regulatoryDocuments.get(documentId);
@@ -194,7 +207,9 @@ export class KnowledgeService {
       if (!actor.airportScope.includes(reg.airportCode)) {
         throw new AppError(403, 'AIRPORT_SCOPE_DENIED', 'Dokumen berada di luar ruang lingkup bandara.');
       }
-      if (reg.isRestricted && !actor.permissions.includes('documents.update')) {
+      const effectiveRestricted =
+        Boolean(reg.isRestricted) || isConfidentialRestricted(reg.confidentialityLevel);
+      if (effectiveRestricted && !actor.permissions.includes('documents.update')) {
         throw new AppError(
           403,
           'DOCUMENT_RESTRICTED',
@@ -204,6 +219,8 @@ export class KnowledgeService {
       const versions = this.store.regulatoryVersions.get(documentId) ?? [];
       const ver = versions.find((v) => v.versionId === reg.currentVersionId);
       if (!ver) throw new AppError(404, 'VERSION_NOT_FOUND', 'Versi aktif tidak ditemukan.');
+      regRef = reg;
+      regVerRef = ver;
       docNumber = reg.documentNumber;
       docTitle = reg.documentTitle;
       authority = reg.issuingAuthority;
@@ -213,8 +230,13 @@ export class KnowledgeService {
       versionNumber = ver.versionNumber;
       contentText = ver.contentText;
       docStatus = reg.status;
-      isRestricted = reg.isRestricted;
+      isRestricted = effectiveRestricted;
       checksum = ver.sha256Checksum;
+      const dims = resolveRegulatoryFiveDimensions(reg);
+      docSecurityStatus = ver.fileSecurityStatus ?? dims.fileSecurityStatus;
+      const scanRec = ver.scanRecord ?? reg.scanRecord;
+      const scanCheck = validateMalwareScanRecordForVersion(scanRec, reg.documentId, ver.versionId, ver.sha256Checksum);
+      versionCleanVerified = docSecurityStatus === 'CLEAN' && scanCheck.valid;
     } else {
       const sop = this.store.sopDocuments.get(documentId);
       if (!sop) throw new AppError(404, 'SOP_NOT_FOUND', 'Dokumen SOP tidak ditemukan.');
@@ -224,6 +246,8 @@ export class KnowledgeService {
       const versions = this.store.sopVersions.get(documentId) ?? [];
       const ver = versions.find((v) => v.versionId === sop.currentVersionId);
       if (!ver) throw new AppError(404, 'VERSION_NOT_FOUND', 'Versi aktif SOP tidak ditemukan.');
+      sopRef = sop;
+      sopVerRef = ver;
       docNumber = sop.sopNumber;
       docTitle = sop.sopTitle;
       authority = sop.department;
@@ -234,6 +258,42 @@ export class KnowledgeService {
       contentText = ver.contentText;
       docStatus = sop.status;
       checksum = ver.sha256Checksum;
+      const dims = resolveSopFiveDimensions(sop);
+      docSecurityStatus = ver.fileSecurityStatus ?? dims.fileSecurityStatus;
+      const scanRec = ver.scanRecord ?? sop.scanRecord;
+      const scanCheck = validateMalwareScanRecordForVersion(scanRec, sop.sopId, ver.versionId, ver.sha256Checksum);
+      versionCleanVerified = docSecurityStatus === 'CLEAN' && scanCheck.valid;
+    }
+
+    // Checksum integrity check before any extraction/OCR/indexing
+    if (checksum && sha256Hex(contentText) !== checksum) {
+      if (regRef) {
+        regRef.fileSecurityStatus = 'QUARANTINED';
+        regRef.processingStatus = 'PROCESSING_FAILED';
+        this.store.persistence?.saveRegulatoryDocument(regRef);
+      }
+      if (sopRef) {
+        sopRef.fileSecurityStatus = 'QUARANTINED';
+        sopRef.processingStatus = 'PROCESSING_FAILED';
+        this.store.persistence?.saveSopDocument(sopRef);
+      }
+      this.audit.recordSafe({
+        actorUid: actor.uid,
+        actorEmail: actor.email,
+        actorRole: actor.role,
+        airportCode: 'CGK',
+        action: 'document.checksum_mismatch',
+        resourceType: sourceType === 'regulatory' ? 'regulatory_document' : 'sop_document',
+        resourceId: documentId,
+        result: 'DENIED',
+        correlationId,
+        metadata: { versionId, documentNumber: docNumber },
+      });
+      throw new AppError(
+        409,
+        'CHECKSUM_MISMATCH',
+        'Integritas checksum SHA-256 tidak sesuai. Dokumen dikembalikan ke karantina dan diblokir dari pemrosesan.'
+      );
     }
 
     const idempotencyKey = `${sourceType}:${documentId}:${versionId}:v1`;
@@ -247,15 +307,19 @@ export class KnowledgeService {
     const jobId = makeId('job');
     const notes: string[] = [];
 
-    // Gate 1: Malware scanner availability check (bypass strictly disabled in production — IND-04)
+    // Gate 1: Malware scanner / File Security Gate (bypass strictly disabled in production — IND-04)
     const isProdEnv = process.env.NODE_ENV === 'production';
     const bypassRequested = Boolean(
       options.allowQuarantineBypassForVerifiedText || options.quarantineBypassAttemptedInProd
     );
-    const effectiveBypass = !isProdEnv && options.allowQuarantineBypassForVerifiedText === true;
+    const effectiveBypass =
+      !isProdEnv &&
+      options.allowQuarantineBypassForVerifiedText === true &&
+      docSecurityStatus !== 'INFECTED' &&
+      docSecurityStatus !== 'BLOCKED';
     const bypassIgnoredInProd = isProdEnv && bypassRequested;
 
-    if (!this.store.config.malwareScanningEnabled && !effectiveBypass) {
+    if (!versionCleanVerified && !effectiveBypass && !this.store.config.malwareScanningEnabled) {
       const quarantinedJob: ProcessingJob = {
         jobId,
         airportCode: 'CGK',
@@ -288,19 +352,82 @@ export class KnowledgeService {
         actorEmail: actor.email,
         actorRole: actor.role,
         airportCode: 'CGK',
-        action: 'knowledge.process',
+        action: 'document.quarantine_blocked',
         resourceType: 'processing_job',
         resourceId: jobId,
-        result: 'SUCCESS',
+        result: 'DENIED',
         correlationId,
-        metadata: bypassIgnoredInProd ? { securityNote: 'QUARANTINE_BYPASS_IGNORED' } : undefined,
+        metadata: {
+          documentId,
+          versionId,
+          fileSecurityStatus: docSecurityStatus,
+          ...(bypassIgnoredInProd ? { securityNote: 'QUARANTINE_BYPASS_IGNORED' } : {}),
+        },
         afterSnapshot: { status: 'QUARANTINED', documentNumber: docNumber },
       });
       return { ...quarantinedJob, notes: [...quarantinedJob.notes] };
     }
 
+    // Strict block when document is INFECTED, SCAN_FAILED, or BLOCKED regardless of config
+    if (['INFECTED', 'SCAN_FAILED', 'BLOCKED'].includes(docSecurityStatus)) {
+      const blockedJob: ProcessingJob = {
+        jobId,
+        airportCode: 'CGK',
+        sourceType,
+        documentId,
+        documentNumber: docNumber,
+        documentTitle: docTitle,
+        versionId,
+        versionNumber,
+        status: docSecurityStatus === 'SCAN_FAILED' ? 'SCAN_FAILED' : 'QUARANTINED',
+        malwareScanStatus: docSecurityStatus === 'INFECTED' || docSecurityStatus === 'SCAN_FAILED' ? 'FAILED' : 'PENDING_INTEGRATION',
+        ocrStatus: 'NOT_REQUIRED',
+        extractionQualityScore: 0,
+        chunkCount: 0,
+        idempotencyKey,
+        processingVersion: 'stage2-v1',
+        notes: [
+          `Dokumen ditolak oleh gerbang keamanan (status: ${docSecurityStatus}) dan tidak dapat diekstraksi atau diindeks.`,
+        ],
+        startedAt: now,
+        updatedAt: now,
+      };
+      this.store.processingJobs.set(jobId, blockedJob);
+      this.store.persistence?.saveProcessingJob(blockedJob);
+      this.audit.recordSafe({
+        actorUid: actor.uid,
+        actorEmail: actor.email,
+        actorRole: actor.role,
+        airportCode: 'CGK',
+        action: 'document.quarantine_blocked',
+        resourceType: 'processing_job',
+        resourceId: jobId,
+        result: 'DENIED',
+        correlationId,
+        metadata: { documentId, versionId, fileSecurityStatus: docSecurityStatus },
+      });
+      return { ...blockedJob, notes: [...blockedJob.notes] };
+    }
+
     // Gate 2: Detect empty/scanned content requiring OCR
     if (!contentText || contentText.trim().length < 15) {
+      if (regRef) {
+        regRef.processingStatus = 'OCR_REQUIRED';
+        this.store.persistence?.saveRegulatoryDocument(regRef);
+      }
+      if (regVerRef) {
+        regVerRef.processingStatus = 'OCR_REQUIRED';
+        this.store.persistence?.saveRegulatoryVersion(regVerRef);
+      }
+      if (sopRef) {
+        sopRef.processingStatus = 'OCR_REQUIRED';
+        this.store.persistence?.saveSopDocument(sopRef);
+      }
+      if (sopVerRef) {
+        sopVerRef.processingStatus = 'OCR_REQUIRED';
+        this.store.persistence?.saveSopVersion(sopVerRef);
+      }
+
       const ocrJob: ProcessingJob = {
         jobId,
         airportCode: 'CGK',
@@ -311,7 +438,7 @@ export class KnowledgeService {
         versionId,
         versionNumber,
         status: 'OCR_REQUIRED',
-        malwareScanStatus: this.store.config.malwareScanningEnabled ? 'CLEAN' : 'SKIPPED_TEST_TEXT',
+        malwareScanStatus: versionCleanVerified || this.store.config.malwareScanningEnabled ? 'CLEAN' : 'SKIPPED_TEST_TEXT',
         ocrStatus: 'OCR_REQUIRED',
         extractionQualityScore: 0,
         chunkCount: 0,
@@ -350,8 +477,33 @@ export class KnowledgeService {
 
     const parsed = parseTextIntoChunks(contentText);
     const isHistorical = ['SUPERSEDED', 'REVOKED', 'ARCHIVED', 'WITHDRAWN'].includes(docStatus);
-    const canPublishToKb = ['PUBLISHED', 'APPROVED', 'SUPERSEDED', 'REVOKED'].includes(docStatus);
+    const canPublishToKb =
+      (versionCleanVerified || effectiveBypass) &&
+      ['PUBLISHED', 'SUPERSEDED', 'REVOKED'].includes(docStatus);
     let flaggedCount = 0;
+
+    if (regRef) {
+      regRef.processingStatus = 'PROCESSED';
+      if (canPublishToKb) regRef.publicationStatus = isHistorical ? 'WITHDRAWN' : 'PUBLISHED';
+      else if (regRef.status === 'APPROVED') regRef.publicationStatus = 'READY_FOR_PUBLICATION';
+      else regRef.publicationStatus = 'PENDING_VALIDATION';
+      this.store.persistence?.saveRegulatoryDocument(regRef);
+    }
+    if (regVerRef) {
+      regVerRef.processingStatus = 'PROCESSED';
+      this.store.persistence?.saveRegulatoryVersion(regVerRef);
+    }
+    if (sopRef) {
+      sopRef.processingStatus = 'PROCESSED';
+      if (canPublishToKb) sopRef.publicationStatus = isHistorical ? 'WITHDRAWN' : 'PUBLISHED';
+      else if (sopRef.status === 'APPROVED') sopRef.publicationStatus = 'READY_FOR_PUBLICATION';
+      else sopRef.publicationStatus = 'PENDING_VALIDATION';
+      this.store.persistence?.saveSopDocument(sopRef);
+    }
+    if (sopVerRef) {
+      sopVerRef.processingStatus = 'PROCESSED';
+      this.store.persistence?.saveSopVersion(sopVerRef);
+    }
 
     for (const seg of parsed) {
       const chunkId = makeId('chk');
@@ -402,7 +554,7 @@ export class KnowledgeService {
       versionId,
       versionNumber,
       status: canPublishToKb ? 'PUBLISHED' : 'READY_FOR_VALIDATION',
-      malwareScanStatus: this.store.config.malwareScanningEnabled ? 'CLEAN' : 'SKIPPED_TEST_TEXT',
+      malwareScanStatus: versionCleanVerified || this.store.config.malwareScanningEnabled ? 'CLEAN' : 'SKIPPED_TEST_TEXT',
       ocrStatus: 'NOT_REQUIRED',
       extractionQualityScore: 0.92,
       chunkCount: parsed.length,
@@ -448,7 +600,81 @@ export class KnowledgeService {
 
   private isRestrictedJob(job: ProcessingJob): boolean {
     if (job.sourceType !== 'regulatory') return false;
-    return Boolean(this.store.regulatoryDocuments.get(job.documentId)?.isRestricted);
+    const reg = this.store.regulatoryDocuments.get(job.documentId);
+    return Boolean(reg && (reg.isRestricted || isConfidentialRestricted(reg.confidentialityLevel)));
+  }
+
+  public isChunkEligible(
+    principal: AuthenticatedPrincipal,
+    chunk: KnowledgeChunk,
+    includeHistorical: boolean
+  ) {
+    if (chunk.sourceType === 'regulatory') {
+      const reg = this.store.regulatoryDocuments.get(chunk.documentId);
+      if (!reg) {
+        return { eligible: false, reasons: ['SOURCE_DOCUMENT_MISSING'], isHistorical: chunk.isHistorical, validityStatus: 'ARCHIVED' as const };
+      }
+      const ver = (this.store.regulatoryVersions.get(chunk.documentId) ?? []).find(
+        (v) => v.versionId === chunk.versionId
+      );
+      if (!ver) {
+        return { eligible: false, reasons: ['SOURCE_VERSION_MISSING'], isHistorical: chunk.isHistorical, validityStatus: 'ARCHIVED' as const };
+      }
+      const dims = resolveRegulatoryFiveDimensions(reg);
+      const effectiveSecurity = ver.fileSecurityStatus ?? dims.fileSecurityStatus;
+      const effectiveProcessing = ver.processingStatus ?? dims.processingStatus;
+      const effectiveScan = ver.scanRecord ?? reg.scanRecord;
+      return evaluateKnowledgeSourceEligibility({
+        principal,
+        airportCode: reg.airportCode,
+        documentId: reg.documentId,
+        versionId: ver.versionId,
+        storedChecksum: ver.sha256Checksum,
+        contentForChecksum: ver.contentText,
+        fileSecurityStatus: effectiveSecurity,
+        scanRecord: effectiveScan,
+        processingStatus: effectiveProcessing,
+        approvalStatus: dims.approvalStatus,
+        validityStatus: dims.validityStatus,
+        publicationStatus: dims.publicationStatus,
+        isRestricted: Boolean(reg.isRestricted || chunk.isRestricted),
+        confidentialityLevel: reg.confidentialityLevel,
+        includeHistorical,
+        allowLegacyCleanWithoutScanRecord: false,
+      });
+    } else {
+      const sop = this.store.sopDocuments.get(chunk.documentId);
+      if (!sop) {
+        return { eligible: false, reasons: ['SOURCE_DOCUMENT_MISSING'], isHistorical: chunk.isHistorical, validityStatus: 'ARCHIVED' as const };
+      }
+      const ver = (this.store.sopVersions.get(chunk.documentId) ?? []).find(
+        (v) => v.versionId === chunk.versionId
+      );
+      if (!ver) {
+        return { eligible: false, reasons: ['SOURCE_VERSION_MISSING'], isHistorical: chunk.isHistorical, validityStatus: 'ARCHIVED' as const };
+      }
+      const dims = resolveSopFiveDimensions(sop);
+      const effectiveSecurity = ver.fileSecurityStatus ?? dims.fileSecurityStatus;
+      const effectiveProcessing = ver.processingStatus ?? dims.processingStatus;
+      const effectiveScan = ver.scanRecord ?? sop.scanRecord;
+      return evaluateKnowledgeSourceEligibility({
+        principal,
+        airportCode: sop.airportCode,
+        documentId: sop.sopId,
+        versionId: ver.versionId,
+        storedChecksum: ver.sha256Checksum,
+        contentForChecksum: ver.contentText,
+        fileSecurityStatus: effectiveSecurity,
+        scanRecord: effectiveScan,
+        processingStatus: effectiveProcessing,
+        approvalStatus: dims.approvalStatus,
+        validityStatus: dims.validityStatus,
+        publicationStatus: dims.publicationStatus,
+        isRestricted: Boolean(chunk.isRestricted),
+        includeHistorical,
+        allowLegacyCleanWithoutScanRecord: false,
+      });
+    }
   }
 
   public listJobs(principal: AuthenticatedPrincipal): ProcessingJob[] {
@@ -476,7 +702,14 @@ export class KnowledgeService {
    */
   public syncDocumentStatusToChunks(documentId: string, newStatus: string): void {
     const isHistorical = ['SUPERSEDED', 'REVOKED', 'ARCHIVED', 'WITHDRAWN'].includes(newStatus);
-    const eligible = ['PUBLISHED', 'APPROVED', 'SUPERSEDED', 'REVOKED'].includes(newStatus);
+    const reg = this.store.regulatoryDocuments.get(documentId);
+    const sop = this.store.sopDocuments.get(documentId);
+    const isSecurityClean = reg
+      ? resolveRegulatoryFiveDimensions(reg).fileSecurityStatus === 'CLEAN'
+      : sop
+        ? resolveSopFiveDimensions(sop).fileSecurityStatus === 'CLEAN'
+        : false;
+    const eligible = isSecurityClean && ['PUBLISHED', 'SUPERSEDED', 'REVOKED'].includes(newStatus);
     for (const chunk of this.store.knowledgeChunks.values()) {
       if (chunk.documentId === documentId) {
         chunk.docStatus = newStatus;
@@ -503,16 +736,14 @@ export class KnowledgeService {
       includeHistorical?: boolean;
     }
   ): SearchResultItem[] {
-    const allowed = new Set(principal.airportScope);
-    const canSeeRestricted = principal.permissions.includes('documents.update');
     const tokens = tokenize(input.query ?? '');
     const results: SearchResultItem[] = [];
+    const allowHistorical = Boolean(input.includeHistorical || input.status);
 
     for (const chunk of this.store.knowledgeChunks.values()) {
-      if (!allowed.has(chunk.airportCode)) continue;
-      if (chunk.isRestricted && !canSeeRestricted) continue;
       if (!chunk.publishedToKb) continue;
-      if (chunk.isHistorical && !input.includeHistorical && !input.status) continue;
+      const eligibility = this.isChunkEligible(principal, chunk, allowHistorical);
+      if (!eligibility.eligible) continue;
       if (input.documentNumber && !chunk.documentNumber.toLowerCase().includes(input.documentNumber.toLowerCase())) continue;
       if (input.issuingAuthority && !chunk.issuingAuthority.toLowerCase().includes(input.issuingAuthority.toLowerCase())) continue;
       if (input.year && chunk.publicationYear !== input.year) continue;
@@ -606,8 +837,28 @@ export class KnowledgeService {
     if (!chunk || !principal.airportScope.includes(chunk.airportCode)) {
       throw new AppError(403, 'AIRPORT_SCOPE_DENIED', 'Sitasi berada di luar cakupan bandara Anda.');
     }
-    if (chunk.isRestricted && !principal.permissions.includes('documents.update')) {
-      throw new AppError(403, 'DOCUMENT_RESTRICTED', 'Anda tidak memiliki akses ke sumber sitasi ini.');
+    const eligibility = this.isChunkEligible(principal, chunk, true);
+    if (!eligibility.eligible) {
+      if (eligibility.reasons.includes('DOCUMENT_RESTRICTED')) {
+        throw new AppError(403, 'DOCUMENT_RESTRICTED', 'Anda tidak memiliki akses ke sumber sitasi ini.');
+      }
+      this.audit.recordSafe({
+        actorUid: principal.uid,
+        actorEmail: principal.email,
+        actorRole: principal.role,
+        airportCode: 'CGK',
+        action: 'knowledge.eligibility_rejected',
+        resourceType: 'ai_citation',
+        resourceId: citationId,
+        result: 'DENIED',
+        correlationId: 'citation-get',
+        metadata: { documentId: chunk.documentId, versionId: chunk.versionId, reasons: eligibility.reasons },
+      });
+      throw new AppError(
+        403,
+        'KNOWLEDGE_SOURCE_INELIGIBLE',
+        'Sumber sitasi tidak lagi memenuhi syarat kelayakan keamanan atau publikasi pengetahuan.'
+      );
     }
     return { ...citation };
   }

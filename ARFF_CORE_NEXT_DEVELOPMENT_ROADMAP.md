@@ -34,3 +34,16 @@
 2. **Gelombang 1 (Pipeline Dokumen Aman)**: Integrasi Malware Scanning (`ClamAV`/cloud), parser PDF/DOCX penuh, OCR Service, dan pengisian/validasi korpus regulasi & SOP resmi ARFF CGK.
 3. **Gelombang 2 (AI & Hybrid RAG Terkendali)**: Setelah persetujuan tertulis penyedia AI, residensi data, dan anggaran — aktifkan Embedding, Hybrid Search, adapter `AiProvider` produksi, dan benchmark evaluasi kualitas `AI-001..010`.
 4. **Gelombang 3 (Optimasi & Skalabilitas)**: Code splitting `React.lazy`, konversi gambar hero ke WebP, integrasi SMTP, Playwright visual CI (`320px–1920px`), dan pengujian `axe-core`.
+
+---
+
+## Registrasi Usulan Pengembangan Masa Depan — `CR-AEP-001`
+
+| Atribut | Nilai |
+| --- | --- |
+| ID Usulan | **`CR-AEP-001`** |
+| Judul | **AI Emergency Exercise Planning, Simulation & Evaluation System** |
+| Status | **`PROPOSED — NOT AUTHORIZED`** (registrasi roadmap saja; tidak ada implementasi) |
+| Cakupan Masa Depan | AI Scenario Generator, Emergency Scenario Master Database, Master Scenario Events List (MSEL), Exercise Objective Generator, Exercise Simulation, Exercise Evaluation, AI After Action Report, Corrective Action Management, Regulatory Knowledge Integration, Exercise Intelligence Dashboard |
+| Ketergantungan Wajib | Verified Regulatory Knowledge Base, Approved AEP & SOP sources, AI governance, Security clearance, Human review & approval |
+| Pembatasan Saat Ini | Jangan mengimplementasikan fitur `CR-AEP-001`, jangan mengubah menu Latihan Darurat, dan jangan mengaktifkan AI Provider sebelum otorisasi tertulis Project Owner |

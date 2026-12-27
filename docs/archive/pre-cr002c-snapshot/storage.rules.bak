@@ -1,0 +1,77 @@
+rules_version = '2';
+
+// ARFF CORE — Firebase Storage Security Rules (Hardened Draft — CR-002A Aligned)
+// STATUS: BLOCKED — MANUAL CONSOLE ACTIVATION REQUIRED (NOT PUBLISHED).
+// Note: DeployRules RPC deploys Firestore rules only; Storage rules require Console activation.
+// .pptx intentionally excluded until malware scanning (CR-002D) and parser protection (CR-002E) are ready.
+// Before activating in production, verify cross-service firestore.get() support for the named
+// Firestore database ID (ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3) in Rules Playground.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedInVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function hasValidFileName(fileName) {
+      return fileName.size() >= 1
+        && fileName.size() <= 160
+        && fileName.matches('^[a-zA-Z0-9._-]+$');
+    }
+
+    function hasValidModuleCode(moduleCode) {
+      return moduleCode.size() >= 2
+        && moduleCode.size() <= 40
+        && moduleCode.matches('^[A-Z0-9_]+$');
+    }
+
+    function isAuthorizedCgkUser() {
+      let userDoc = firestore.get(
+        /databases/ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3/documents/users/$(request.auth.uid)
+      ).data;
+      return isSignedInVerified()
+        && userDoc.allowlisted == true
+        && userDoc.accountStatus == 'active'
+        && 'CGK' in userDoc.airportScope;
+    }
+
+    function canUploadCgkDocuments() {
+      let userDoc = firestore.get(
+        /databases/ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3/documents/users/$(request.auth.uid)
+      ).data;
+      return isAuthorizedCgkUser()
+        && userDoc.role in [
+          'system_administrator',
+          'department_head',
+          'arff_supervisor',
+          'operational_officer',
+          'safety_risk_officer',
+          'exercise_controller',
+          'evaluator',
+          'planning_budget_officer'
+        ];
+    }
+
+    match /airports/CGK/documents/{moduleCode}/{documentId}/{fileName} {
+      allow read: if isAuthorizedCgkUser()
+        && hasValidModuleCode(moduleCode)
+        && hasValidFileName(fileName);
+
+      allow create: if canUploadCgkDocuments()
+        && hasValidModuleCode(moduleCode)
+        && hasValidFileName(fileName)
+        && request.resource.size > 0
+        && request.resource.size <= 50 * 1024 * 1024
+        && request.resource.contentType.matches(
+          'application/pdf|image/png|image/jpeg|text/plain|text/csv|application/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet)'
+        );
+
+      // Historical uploaded files are immutable
+      allow update, delete: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

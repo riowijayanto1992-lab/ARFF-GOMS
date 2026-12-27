@@ -121,8 +121,9 @@ function buildQuery(params: Record<string, string | number | undefined | null>):
 
 export interface AuthStatusResponse {
   airport: AirportIdentity;
+  authMethod: 'google_sso';
   bootstrapRequired: boolean;
-  envAdminConfigured: boolean;
+  initialAdminProvisioningConfigured: boolean;
   persistenceMode: SystemConfig['persistenceMode'];
   smtpDeliveryEnabled: boolean;
 }
@@ -134,7 +135,6 @@ export const api = {
       idToken?: string;
       displayName?: string;
       position?: string;
-      password?: string;
     }) => {
       const { idToken, ...restBody } = body;
       const headers: Record<string, string> = {};
@@ -144,11 +144,6 @@ export const api = {
         { method: 'POST', headers, body: JSON.stringify(restBody), skipUnauthorizedCallback: true }
       );
     },
-    login: (body: { email: string; password: string }) =>
-      request<{ expiresAt: number; user: AuthenticatedPrincipal }>(
-        '/api/auth/login',
-        { method: 'POST', body: JSON.stringify(body), skipUnauthorizedCallback: true }
-      ),
     firebaseSession: (idToken: string) =>
       request<{
         user: AuthenticatedPrincipal;
@@ -169,11 +164,6 @@ export const api = {
       request<{ user: AuthenticatedPrincipal }>('/api/auth/me', {
         skipUnauthorizedCallback: true,
       }),
-    requestPasswordReset: (email: string) =>
-      request<{ accepted: boolean; smtpDeliveryEnabled: boolean; message: string }>(
-        '/api/auth/password-reset-request',
-        { method: 'POST', body: JSON.stringify({ email }), skipUnauthorizedCallback: true }
-      ),
   },
   system: {
     dashboard: () => request<DashboardSummary>('/api/system/dashboard'),
@@ -215,14 +205,15 @@ export const api = {
         `/api/users/${encodeURIComponent(uid)}`
       ),
     create: (body: {
+      uid?: string;
       displayName: string;
       email: string;
       department: string;
       position: string;
       role: RoleCode;
-      password: string;
-      emailVerified: boolean;
-      allowlisted: boolean;
+      emailVerified?: boolean;
+      allowlisted?: boolean;
+      accountStatus?: 'active' | 'suspended' | 'pending';
     }) => request<{ user: UserRecord }>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
     update: (
       uid: string,
@@ -247,11 +238,6 @@ export const api = {
       request<{ user: UserRecord }>(`/api/users/${encodeURIComponent(uid)}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ accountStatus, reason }),
-      }),
-    resetPassword: (uid: string, newPassword: string) =>
-      request<{ success: boolean }>(`/api/users/${encodeURIComponent(uid)}/reset-password`, {
-        method: 'POST',
-        body: JSON.stringify({ newPassword }),
       }),
   },
   audit: {

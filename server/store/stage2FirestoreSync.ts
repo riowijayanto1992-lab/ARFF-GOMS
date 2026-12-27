@@ -17,9 +17,20 @@ import type {
   SopVersion,
   VerifiedCitation,
 } from '../../shared/knowledgeTypes.ts';
-import type { AuditEvent, UserRecord } from '../../shared/types.ts';
+import type {
+  AepScenario,
+  AttendanceRecord,
+  AuditEvent,
+  DocumentRecord,
+  DocumentVersion,
+  ExerciseRecord,
+  PersistenceState,
+  SystemConfig,
+  UserRecord,
+} from '../../shared/types.ts';
 import {
   getAdminFirestore,
+  isFirestoreEmulatorConfigured,
   isPermissionDeniedError,
   probeAdminFirestoreAccess,
   type FirestoreAccessProbe,
@@ -45,7 +56,13 @@ export interface FirestoreLikeDocRef {
   collection: (name: string) => FirestoreLikeCollectionRef;
 }
 
-export interface FirestoreLikeCollectionRef {
+export interface FirestoreLikeQuery {
+  get: () => Promise<FirestoreLikeQuerySnap>;
+  orderBy?: (fieldPath: string, directionStr?: 'asc' | 'desc') => FirestoreLikeQuery;
+  limit?: (limit: number) => FirestoreLikeQuery;
+}
+
+export interface FirestoreLikeCollectionRef extends FirestoreLikeQuery {
   doc: (id: string) => FirestoreLikeDocRef;
   get: () => Promise<FirestoreLikeQuerySnap>;
 }
@@ -93,6 +110,12 @@ export interface ScopedDeltaTracker {
   emailIndex: Map<string, string>;
   sessions: Map<string, string>;
   bootstrapLock: string | null;
+  systemConfig: string;
+  documents: Map<string, string>;
+  documentVersions: Map<string, Map<string, string>>;
+  aepScenarios: Map<string, string>;
+  exercises: Map<string, string>;
+  exerciseAttendance: Map<string, Map<string, string>>;
   regulatoryDocuments: Map<string, string>;
   regulatoryVersions: Map<string, Map<string, string>>;
   regulatoryRelationships: Map<string, string>;
@@ -159,6 +182,12 @@ export function createScopedDeltaTracker(store: MemoryStore): ScopedDeltaTracker
     emailIndex: new Map(store.emailIndex),
     sessions: serializeMap(store.sessions),
     bootstrapLock: store.bootstrapLock ? JSON.stringify(store.bootstrapLock) : null,
+    systemConfig: JSON.stringify(store.config),
+    documents: serializeMap(store.documents),
+    documentVersions: serializeNestedMap(store.documentVersions, 'versionId'),
+    aepScenarios: serializeMap(store.aepScenarios),
+    exercises: serializeMap(store.exercises),
+    exerciseAttendance: serializeNestedMap(store.exerciseAttendance, 'attendanceId'),
     regulatoryDocuments: serializeMap(store.regulatoryDocuments),
     regulatoryVersions: serializeNestedMap(store.regulatoryVersions, 'versionId'),
     regulatoryRelationships: serializeArrayById(store.regulatoryRelationships, 'relationshipId'),
@@ -252,6 +281,28 @@ function readEntityJson(store: MemoryStore, op: StagedWriteOp): string | null {
       return store.users.has(op.docId) ? JSON.stringify(store.users.get(op.docId)) : null;
     case 'system_bootstrap':
       return store.bootstrapLock ? JSON.stringify(store.bootstrapLock) : null;
+    case 'system_config':
+      return JSON.stringify(store.config);
+    case 'documents':
+      if (op.subCollection === 'versions' && op.subDocId) {
+        const item = (store.documentVersions.get(op.docId) ?? []).find(
+          (v) => v.versionId === op.subDocId
+        );
+        return item ? JSON.stringify(item) : null;
+      }
+      return store.documents.has(op.docId) ? JSON.stringify(store.documents.get(op.docId)) : null;
+    case 'aep_scenarios':
+      return store.aepScenarios.has(op.docId)
+        ? JSON.stringify(store.aepScenarios.get(op.docId))
+        : null;
+    case 'exercises':
+      if (op.subCollection === 'attendance' && op.subDocId) {
+        const item = (store.exerciseAttendance.get(op.docId) ?? []).find(
+          (a) => a.attendanceId === op.subDocId
+        );
+        return item ? JSON.stringify(item) : null;
+      }
+      return store.exercises.has(op.docId) ? JSON.stringify(store.exercises.get(op.docId)) : null;
     default:
       return null;
   }
@@ -475,6 +526,44 @@ export function rollbackScopedDelta(
         }
         break;
       }
+      case 'system_config': {
+        const curJson = JSON.stringify(store.config);
+        if (curJson === writtenJson) {
+          store.config = JSON.parse(tracker.systemConfig) as SystemConfig;
+        }
+        break;
+      }
+      case 'documents':
+        if (op.subCollection === 'versions' && op.subDocId) {
+          revertNestedArrayItem(
+            store.documentVersions,
+            tracker.documentVersions,
+            op.docId,
+            op.subDocId,
+            'versionId',
+            writtenJson
+          );
+        } else {
+          revertMapKey(store.documents, tracker.documents, op.docId, writtenJson);
+        }
+        break;
+      case 'aep_scenarios':
+        revertMapKey(store.aepScenarios, tracker.aepScenarios, op.docId, writtenJson);
+        break;
+      case 'exercises':
+        if (op.subCollection === 'attendance' && op.subDocId) {
+          revertNestedArrayItem(
+            store.exerciseAttendance,
+            tracker.exerciseAttendance,
+            op.docId,
+            op.subDocId,
+            'attendanceId',
+            writtenJson
+          );
+        } else {
+          revertMapKey(store.exercises, tracker.exercises, op.docId, writtenJson);
+        }
+        break;
     }
   }
 }
@@ -547,6 +636,12 @@ export interface PersistenceHooks {
   deleteServerSession: (tokenHash: string) => void;
   saveBootstrapLock: (lock: BootstrapLockRecord) => void;
   saveUser: (user: UserRecord) => void;
+  saveSystemConfig: (config: SystemConfig) => void;
+  saveDocument: (doc: DocumentRecord) => void;
+  saveDocumentVersion: (ver: DocumentVersion) => void;
+  saveAepScenario: (scenario: AepScenario) => void;
+  saveExercise: (exercise: ExerciseRecord) => void;
+  saveExerciseAttendance: (attendance: AttendanceRecord) => void;
 }
 
 export interface StoreSnapshot {
@@ -556,6 +651,12 @@ export interface StoreSnapshot {
   auditEvents: AuditEvent[];
   auditIdempotencyKeys: Set<string>;
   bootstrapLock: BootstrapLockRecord | null;
+  systemConfig: SystemConfig;
+  documents: Map<string, DocumentRecord>;
+  documentVersions: Map<string, DocumentVersion[]>;
+  aepScenarios: Map<string, AepScenario>;
+  exercises: Map<string, ExerciseRecord>;
+  exerciseAttendance: Map<string, AttendanceRecord[]>;
   regulatoryDocuments: Map<string, RegulatoryDocument>;
   regulatoryVersions: Map<string, RegulatoryVersion[]>;
   regulatoryRelationships: RegulatoryRelationship[];
@@ -597,6 +698,12 @@ export function captureStoreSnapshot(store: MemoryStore): StoreSnapshot {
     auditEvents: store.auditEvents.map((ev) => cloneValue(ev)),
     auditIdempotencyKeys: new Set(store.auditIdempotencyKeys),
     bootstrapLock: store.bootstrapLock ? cloneValue(store.bootstrapLock) : null,
+    systemConfig: cloneValue(store.config),
+    documents: cloneMap(store.documents),
+    documentVersions: cloneMap(store.documentVersions),
+    aepScenarios: cloneMap(store.aepScenarios),
+    exercises: cloneMap(store.exercises),
+    exerciseAttendance: cloneMap(store.exerciseAttendance),
     regulatoryDocuments: cloneMap(store.regulatoryDocuments),
     regulatoryVersions: cloneMap(store.regulatoryVersions),
     regulatoryRelationships: cloneValue(store.regulatoryRelationships),
@@ -626,6 +733,12 @@ export function restoreStoreSnapshot(store: MemoryStore, snapshot: StoreSnapshot
   store.auditEvents = snapshot.auditEvents.map((ev) => Object.freeze(cloneValue(ev)));
   store.auditIdempotencyKeys = new Set(snapshot.auditIdempotencyKeys);
   store.bootstrapLock = snapshot.bootstrapLock ? cloneValue(snapshot.bootstrapLock) : null;
+  store.config = cloneValue(snapshot.systemConfig);
+  store.documents = cloneMap(snapshot.documents);
+  store.documentVersions = cloneMap(snapshot.documentVersions);
+  store.aepScenarios = cloneMap(snapshot.aepScenarios);
+  store.exercises = cloneMap(snapshot.exercises);
+  store.exerciseAttendance = cloneMap(snapshot.exerciseAttendance);
   store.regulatoryDocuments = cloneMap(snapshot.regulatoryDocuments);
   store.regulatoryVersions = cloneMap(snapshot.regulatoryVersions);
   store.regulatoryRelationships = cloneValue(snapshot.regulatoryRelationships);
@@ -649,8 +762,33 @@ export interface WriteFailureRecord {
   at: string;
 }
 
+export interface HydrationLimits {
+  maxUsers: number;
+  maxAuditLogs: number;
+  maxDocuments: number;
+  maxVersionsPerDocument: number;
+  maxScenarios: number;
+  maxExercises: number;
+  maxAttendancePerExercise: number;
+  maxStage2Docs: number;
+  maxSessions: number;
+}
+
+export const DEFAULT_HYDRATION_LIMITS: HydrationLimits = {
+  maxUsers: 500,
+  maxAuditLogs: 200,
+  maxDocuments: 200,
+  maxVersionsPerDocument: 20,
+  maxScenarios: 200,
+  maxExercises: 200,
+  maxAttendancePerExercise: 200,
+  maxStage2Docs: 200,
+  maxSessions: 500,
+};
+
 export interface PersistenceRuntimeStatus {
   mode: 'firebase' | 'in-memory-local-adapter';
+  persistenceState: PersistenceState;
   firestoreConnected: boolean;
   strictPersistenceRequired?: boolean;
   serviceAvailable?: boolean;
@@ -658,6 +796,8 @@ export interface PersistenceRuntimeStatus {
   databaseId: string | null;
   reason: FirestoreAccessProbe['reason'];
   message: string;
+  hydrationStatus: 'idle' | 'complete' | 'partial' | 'failed';
+  partialHydrationErrors: string[];
   lastHydratedAt: string | null;
   lastErrorAt: string | null;
   writeFailureCount: number;
@@ -717,17 +857,21 @@ export class PersistenceWriteError extends Error {
 export class Stage2FirestoreSync {
   private db: FirestoreLikeDb | null = null;
   private active = false;
+  private usingEmulator = false;
   private pendingWrites = new Set<Promise<void>>();
   private writeFailures: WriteFailureRecord[] = [];
   private readonly batchContext = new AsyncLocalStorage<BatchScopeContext>();
   private warnedInMemoryOverride = false;
   private status: PersistenceRuntimeStatus = {
     mode: 'in-memory-local-adapter',
+    persistenceState: 'DEVELOPMENT_MEMORY',
     firestoreConnected: false,
     projectId: null,
     databaseId: null,
     reason: 'config_missing',
-    message: 'Adaptor lokal dalam memori aktif.',
+    message: 'Adaptor memori lokal pengembangan aktif.',
+    hydrationStatus: 'idle',
+    partialHydrationErrors: [],
     lastHydratedAt: null,
     lastErrorAt: null,
     writeFailureCount: 0,
@@ -751,13 +895,28 @@ export class Stage2FirestoreSync {
     return false;
   }
 
+  public resolvePersistenceState(): PersistenceState {
+    if (this.isActive()) {
+      return this.usingEmulator || isFirestoreEmulatorConfigured()
+        ? 'LOCAL_EMULATOR'
+        : 'PERSISTENT_FIRESTORE';
+    }
+    if (this.isStrictPersistenceMode() || this.status.hydrationStatus === 'failed') {
+      return 'PERSISTENCE_UNAVAILABLE';
+    }
+    return 'DEVELOPMENT_MEMORY';
+  }
+
   public getStatus(): PersistenceRuntimeStatus {
     const strictPersistenceRequired = this.isStrictPersistenceMode();
     const serviceAvailable = !strictPersistenceRequired || this.isActive();
+    const persistenceState = this.resolvePersistenceState();
     return {
       ...this.status,
+      persistenceState,
       strictPersistenceRequired,
       serviceAvailable,
+      partialHydrationErrors: [...this.status.partialHydrationErrors],
       hydratedCounts: { ...this.status.hydratedCounts },
     };
   }
@@ -782,8 +941,94 @@ export class Stage2FirestoreSync {
     }
   }
 
+  /**
+   * Reads up to `max` documents using server-side orderBy/limit when supported
+   * by the Firestore adapter (Admin SDK or Emulator), with deterministic client-side
+   * bounding for minimal test doubles.
+   */
+  private async readBoundedDocs(
+    colRef: FirestoreLikeCollectionRef,
+    options: { max: number; orderByField?: string; direction?: 'asc' | 'desc' }
+  ): Promise<FirestoreLikeDocSnap[]> {
+    const safeMax = Math.max(1, Math.min(2000, Math.floor(options.max)));
+    let queryRef: FirestoreLikeQuery = colRef;
+    const usedServerOrder = Boolean(options.orderByField && typeof queryRef.orderBy === 'function');
+    if (usedServerOrder && options.orderByField && typeof queryRef.orderBy === 'function') {
+      queryRef = queryRef.orderBy(options.orderByField, options.direction ?? 'desc');
+    }
+    const usedServerLimit = typeof queryRef.limit === 'function';
+    if (usedServerLimit && typeof queryRef.limit === 'function') {
+      queryRef = queryRef.limit(safeMax);
+    }
+    const snap = await queryRef.get();
+    let docs = [...snap.docs];
+    if (!usedServerOrder && options.orderByField) {
+      const field = options.orderByField;
+      const dir = options.direction ?? 'desc';
+      docs.sort((a, b) => {
+        const av = asIso((a.data() ?? {})[field]);
+        const bv = asIso((b.data() ?? {})[field]);
+        if (av === bv) return 0;
+        return dir === 'desc' ? (av < bv ? 1 : -1) : av < bv ? -1 : 1;
+      });
+    }
+    if (!usedServerLimit && docs.length > safeMax) {
+      docs = docs.slice(0, safeMax);
+    }
+    return docs;
+  }
+
+  /**
+   * Lazy reader for document version history (avoids loading unbounded versions on startup).
+   */
+  public async fetchDocumentVersions(
+    documentId: string,
+    maxVersions = 50
+  ): Promise<DocumentVersion[]> {
+    if (!this.active || !this.db) return [];
+    try {
+      const verCol = this.db.collection('documents').doc(documentId).collection('versions');
+      const docs = await this.readBoundedDocs(verCol, {
+        max: maxVersions,
+        orderByField: 'createdAt',
+        direction: 'desc',
+      });
+      return docs
+        .map((d) => d.data() as Partial<DocumentVersion> | undefined)
+        .filter((v): v is DocumentVersion => Boolean(v?.versionId && v?.documentId))
+        .map((v) => ({
+          ...v,
+          createdAt: asIso(v.createdAt),
+        }));
+    } catch (err) {
+      this.handleWriteOrReadError('document_versions.list', err);
+      return [];
+    }
+  }
+
+  /**
+   * Lazy reader for a single historical audit event when not in the bounded startup cache.
+   */
+  public async fetchAuditEventById(eventId: string): Promise<AuditEvent | null> {
+    if (!this.active || !this.db) return null;
+    try {
+      const snap = await this.db.collection('audit_logs').doc(eventId).get();
+      if (!snap.exists) return null;
+      const raw = snap.data();
+      if (!raw || typeof raw.eventId !== 'string') return null;
+      return {
+        ...(raw as unknown as AuditEvent),
+        timestamp: asIso(raw.timestamp),
+      };
+    } catch (err) {
+      this.handleWriteOrReadError('audit_logs.get', err);
+      return null;
+    }
+  }
+
   public async connectAndHydrate(store: MemoryStore): Promise<PersistenceRuntimeStatus> {
     const probe = await probeAdminFirestoreAccess();
+    this.usingEmulator = Boolean(probe.usingEmulator);
     this.status = {
       ...this.status,
       firestoreConnected: probe.connected,
@@ -796,8 +1041,15 @@ export class Stage2FirestoreSync {
     if (!probe.connected) {
       this.active = false;
       this.db = null;
+      // Preserve any existing state; mark strict production as PERSISTENCE_UNAVAILABLE
+      const state = this.isStrictPersistenceMode()
+        ? 'PERSISTENCE_UNAVAILABLE'
+        : 'DEVELOPMENT_MEMORY';
       store.config.persistenceMode = 'in-memory-local-adapter';
+      store.config.persistenceState = state;
       store.persistence = undefined;
+      this.status.persistenceState = state;
+      this.status.hydrationStatus = this.isStrictPersistenceMode() ? 'failed' : 'idle';
       return this.getStatus();
     }
 
@@ -810,30 +1062,309 @@ export class Stage2FirestoreSync {
     return this.attachAndHydrate(store, db as unknown as FirestoreLikeDb, {
       projectId: probe.projectId,
       databaseId: probe.databaseId,
+      usingEmulator: Boolean(probe.usingEmulator),
     });
   }
 
   /**
-   * Attaches any Firestore-compatible database adapter (real Admin Firestore or
-   * isolated test adapter) and hydrates Stage 2 collections, audit trail, and
-   * active unexpired backend sessions into the store.
+   * Attaches any Firestore-compatible database adapter (real Admin Firestore,
+   * local Emulator, or isolated test adapter) and executes bounded, idempotent
+   * startup hydration across Stage 1 governance domains and Stage 2 collections.
+   *
+   * Critical governance domains (`system_bootstrap`, `users`) fail closed on read
+   * error so an unreadable database is NEVER treated as empty.
    */
   public async attachAndHydrate(
     store: MemoryStore,
     db: FirestoreLikeDb,
-    meta: { projectId?: string | null; databaseId?: string | null } = {}
+    meta: {
+      projectId?: string | null;
+      databaseId?: string | null;
+      usingEmulator?: boolean;
+      limits?: Partial<HydrationLimits>;
+    } = {}
   ): Promise<PersistenceRuntimeStatus> {
+    const limits: HydrationLimits = {
+      ...DEFAULT_HYDRATION_LIMITS,
+      ...(meta.limits ?? {}),
+    };
     this.db = db;
+    this.usingEmulator = Boolean(meta.usingEmulator);
     this.active = true;
     this.writeFailures = [];
     this.pendingWrites.clear();
+    store.persistenceHydrationFailed = false;
+
     const counts: Record<string, number> = {};
+    const partialErrors: string[] = [];
+
+    const recordPartialError = (domain: string, err: unknown) => {
+      partialErrors.push(domain);
+      const now = new Date().toISOString();
+      this.status.lastErrorAt = now;
+      console.error(`[Stage2FirestoreSync] partial hydration failure in domain=${domain}`);
+      void err;
+    };
 
     try {
-      // 1. Regulatory documents + version subcollections
-      const regSnap = await db.collection('regulatory_documents').get();
-      counts.regulatoryDocuments = regSnap.size;
-      for (const docSnap of regSnap.docs) {
+      // --- CRITICAL DOMAIN 1: system_bootstrap/CGK (never treat error as empty DB) ---
+      const lockSnap = await db.collection('system_bootstrap').doc('CGK').get();
+      if (lockSnap.exists) {
+        const lockData = lockSnap.data() as Partial<BootstrapLockRecord> | undefined;
+        if (lockData && lockData.locked === true) {
+          store.bootstrapLock = {
+            locked: true,
+            airportCode: String(lockData.airportCode ?? 'CGK'),
+            bootstrappedUid: String(lockData.bootstrappedUid ?? ''),
+            bootstrappedAt: asIso(lockData.bootstrappedAt),
+            lockReason: String(lockData.lockReason ?? 'initial_bootstrap'),
+          };
+          counts.bootstrapLock = 1;
+        }
+      }
+
+      // --- CRITICAL DOMAIN 2: users (authoritative accounts, roles, statuses, admins) ---
+      const userDocs = await this.readBoundedDocs(db.collection('users'), {
+        max: limits.maxUsers,
+      });
+      let hydratedUsers = 0;
+      for (const docSnap of userDocs) {
+        const mapped = mapFirestoreUserDoc(docSnap.data() ?? {});
+        if (!mapped) continue;
+        // Authoritative Firestore record overwrites stale cache; preserves identity cleanly
+        store.users.set(mapped.uid, { ...mapped, passwordHash: '' });
+        store.emailIndex.set(mapped.email.toLowerCase(), mapped.uid);
+        hydratedUsers += 1;
+      }
+      counts.users = hydratedUsers;
+    } catch (err) {
+      // Critical domain failure: FAIL CLOSED — never wipe store, never allow re-bootstrap!
+      store.persistenceHydrationFailed = true;
+      this.handleWriteOrReadError('hydrate.critical', err);
+      this.active = false;
+      this.db = null;
+      store.persistence = undefined;
+      store.config.persistenceMode = 'in-memory-local-adapter';
+      store.config.persistenceState = 'PERSISTENCE_UNAVAILABLE';
+      this.status = {
+        ...this.status,
+        mode: 'in-memory-local-adapter',
+        persistenceState: 'PERSISTENCE_UNAVAILABLE',
+        firestoreConnected: false,
+        hydrationStatus: 'failed',
+        partialHydrationErrors: ['critical_auth_governance'],
+        message: 'Sistem sementara belum dapat mengakses data. Silakan coba beberapa saat lagi.',
+      };
+      return this.getStatus();
+    }
+
+    // --- DOMAIN 3: system_config/CGK (never overwrite existing values with defaults) ---
+    try {
+      const cfgSnap = await db.collection('system_config').doc('CGK').get();
+      if (cfgSnap.exists) {
+        const d = cfgSnap.data() ?? {};
+        if (typeof d.maxUploadSizeBytes === 'number' && d.maxUploadSizeBytes >= 1024 * 1024) {
+          store.config.maxUploadSizeBytes = Math.floor(d.maxUploadSizeBytes);
+        }
+        if (typeof d.sessionTtlMinutes === 'number' && d.sessionTtlMinutes >= 15) {
+          store.config.sessionTtlMinutes = Math.floor(d.sessionTtlMinutes);
+        }
+        if (typeof d.requireEmailVerification === 'boolean') {
+          store.config.requireEmailVerification = d.requireEmailVerification;
+        }
+        if (typeof d.requireAllowlist === 'boolean') {
+          store.config.requireAllowlist = d.requireAllowlist;
+        }
+        if (typeof d.updatedAt === 'string' || (d.updatedAt && typeof d.updatedAt === 'object')) {
+          store.config.updatedAt = asIso(d.updatedAt);
+        }
+        if (typeof d.updatedBy === 'string') {
+          store.config.updatedBy = d.updatedBy;
+        }
+        counts.systemConfig = 1;
+      } else {
+        counts.systemConfig = 0;
+      }
+    } catch (err) {
+      recordPartialError('system_config', err);
+    }
+
+    // --- DOMAIN 4: audit_logs (BOUNDED recent hydration, deduplicated) ---
+    try {
+      const auditDocs = await this.readBoundedDocs(db.collection('audit_logs'), {
+        max: limits.maxAuditLogs,
+        orderByField: 'timestamp',
+        direction: 'desc',
+      });
+      const existingIds = new Set(store.auditEvents.map((e) => e.eventId));
+      const newEvents: AuditEvent[] = [];
+      for (const docSnap of auditDocs) {
+        const raw = docSnap.data();
+        if (!raw || typeof raw.eventId !== 'string') continue;
+        if (existingIds.has(raw.eventId)) continue;
+        const normalized: AuditEvent = Object.freeze({
+          eventId: raw.eventId,
+          actorUid: String(raw.actorUid ?? ''),
+          actorEmail: String(raw.actorEmail ?? ''),
+          actorRole: String(raw.actorRole ?? ''),
+          airportCode: String(raw.airportCode ?? 'CGK'),
+          action: raw.action as AuditEvent['action'],
+          resourceType: String(raw.resourceType ?? ''),
+          resourceId: String(raw.resourceId ?? ''),
+          timestamp: asIso(raw.timestamp),
+          result: (raw.result as AuditEvent['result']) ?? 'SUCCESS',
+          correlationId: String(raw.correlationId ?? ''),
+          metadata: (raw.metadata as Record<string, unknown>) ?? {},
+          beforeSnapshot: (raw.beforeSnapshot as Record<string, unknown> | null) ?? null,
+          afterSnapshot: (raw.afterSnapshot as Record<string, unknown> | null) ?? null,
+        });
+        newEvents.push(normalized);
+        existingIds.add(normalized.eventId);
+        const compositeKey = `${normalized.correlationId}:${normalized.action}:${normalized.resourceType}:${normalized.resourceId}:${normalized.result}`;
+        store.auditIdempotencyKeys.add(compositeKey);
+      }
+      if (newEvents.length > 0) {
+        store.auditEvents = [...store.auditEvents, ...newEvents].sort((a, b) =>
+          a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0
+        );
+      }
+      counts.auditLogs = store.auditEvents.length;
+    } catch (err) {
+      recordPartialError('audit_logs', err);
+    }
+
+    // --- DOMAIN 5: documents + bounded versions subcollection ---
+    try {
+      const docSnaps = await this.readBoundedDocs(db.collection('documents'), {
+        max: limits.maxDocuments,
+        orderByField: 'createdAt',
+        direction: 'desc',
+      });
+      counts.documents = 0;
+      counts.documentVersions = 0;
+      for (const docSnap of docSnaps) {
+        const raw = docSnap.data() as Partial<DocumentRecord> | undefined;
+        if (!raw?.documentId) continue;
+        const normalizedDoc: DocumentRecord = {
+          ...(raw as DocumentRecord),
+          createdAt: asIso(raw.createdAt),
+          updatedAt: asIso(raw.updatedAt),
+        };
+        store.documents.set(normalizedDoc.documentId, normalizedDoc);
+        counts.documents += 1;
+
+        try {
+          const verDocs = await this.readBoundedDocs(docSnap.ref.collection('versions'), {
+            max: limits.maxVersionsPerDocument,
+            orderByField: 'createdAt',
+            direction: 'desc',
+          });
+          if (verDocs.length > 0) {
+            const byId = new Map<string, DocumentVersion>();
+            for (const existing of store.documentVersions.get(normalizedDoc.documentId) ?? []) {
+              byId.set(existing.versionId, existing);
+            }
+            for (const vSnap of verDocs) {
+              const vRaw = vSnap.data() as Partial<DocumentVersion> | undefined;
+              if (!vRaw?.versionId) continue;
+              byId.set(vRaw.versionId, {
+                ...(vRaw as DocumentVersion),
+                documentId: vRaw.documentId ?? normalizedDoc.documentId,
+                createdAt: asIso(vRaw.createdAt),
+              });
+            }
+            const merged = Array.from(byId.values()).sort((a, b) =>
+              a.createdAt < b.createdAt ? -1 : 1
+            );
+            store.documentVersions.set(normalizedDoc.documentId, merged);
+            counts.documentVersions += merged.length;
+          }
+        } catch (verErr) {
+          recordPartialError(`document_versions:${normalizedDoc.documentId}`, verErr);
+        }
+      }
+    } catch (err) {
+      recordPartialError('documents', err);
+    }
+
+    // --- DOMAIN 6: aep_scenarios ---
+    try {
+      const scDocs = await this.readBoundedDocs(db.collection('aep_scenarios'), {
+        max: limits.maxScenarios,
+      });
+      let scCount = 0;
+      for (const d of scDocs) {
+        const raw = d.data() as Partial<AepScenario> | undefined;
+        if (!raw?.scenarioId) continue;
+        store.aepScenarios.set(raw.scenarioId, {
+          ...(raw as AepScenario),
+          requiredUnits: Array.isArray(raw.requiredUnits) ? raw.requiredUnits.map(String) : [],
+          createdAt: asIso(raw.createdAt),
+          updatedAt: asIso(raw.updatedAt),
+        });
+        scCount += 1;
+      }
+      counts.aepScenarios = scCount;
+    } catch (err) {
+      recordPartialError('aep_scenarios', err);
+    }
+
+    // --- DOMAIN 7: exercises + bounded attendance subcollection ---
+    try {
+      const exDocs = await this.readBoundedDocs(db.collection('exercises'), {
+        max: limits.maxExercises,
+      });
+      counts.exercises = 0;
+      counts.exerciseAttendance = 0;
+      for (const exSnap of exDocs) {
+        const raw = exSnap.data() as Partial<ExerciseRecord> | undefined;
+        if (!raw?.exerciseId) continue;
+        const normalizedEx: ExerciseRecord = {
+          ...(raw as ExerciseRecord),
+          createdAt: asIso(raw.createdAt),
+          updatedAt: asIso(raw.updatedAt),
+        };
+        store.exercises.set(normalizedEx.exerciseId, normalizedEx);
+        counts.exercises += 1;
+
+        try {
+          const attDocs = await this.readBoundedDocs(exSnap.ref.collection('attendance'), {
+            max: limits.maxAttendancePerExercise,
+          });
+          if (attDocs.length > 0) {
+            const byId = new Map<string, AttendanceRecord>();
+            for (const existing of store.exerciseAttendance.get(normalizedEx.exerciseId) ?? []) {
+              byId.set(existing.attendanceId, existing);
+            }
+            for (const aSnap of attDocs) {
+              const aRaw = aSnap.data() as Partial<AttendanceRecord> | undefined;
+              if (!aRaw?.attendanceId) continue;
+              byId.set(aRaw.attendanceId, {
+                ...(aRaw as AttendanceRecord),
+                exerciseId: aRaw.exerciseId ?? normalizedEx.exerciseId,
+                createdAt: asIso(aRaw.createdAt),
+                updatedAt: asIso(aRaw.updatedAt),
+              });
+            }
+            const merged = Array.from(byId.values());
+            store.exerciseAttendance.set(normalizedEx.exerciseId, merged);
+            counts.exerciseAttendance += merged.length;
+          }
+        } catch (attErr) {
+          recordPartialError(`exercise_attendance:${normalizedEx.exerciseId}`, attErr);
+        }
+      }
+    } catch (err) {
+      recordPartialError('exercises', err);
+    }
+
+    // --- DOMAIN 8: Existing Stage 2 collections ---
+    try {
+      const regDocs = await this.readBoundedDocs(db.collection('regulatory_documents'), {
+        max: limits.maxStage2Docs,
+      });
+      counts.regulatoryDocuments = regDocs.length;
+      for (const docSnap of regDocs) {
         const reg = docSnap.data() as RegulatoryDocument | undefined;
         if (!reg?.documentId) continue;
         store.regulatoryDocuments.set(reg.documentId, reg);
@@ -846,20 +1377,36 @@ export class Stage2FirestoreSync {
           store.regulatoryVersions.set(reg.documentId, versions);
         }
       }
+    } catch (err) {
+      recordPartialError('regulatory_documents', err);
+    }
 
-      // 2. Regulatory relationships
-      const relSnap = await db.collection('regulatory_relationships').get();
-      counts.regulatoryRelationships = relSnap.size;
-      if (relSnap.size > 0) {
-        store.regulatoryRelationships = relSnap.docs
-          .map((d) => d.data() as RegulatoryRelationship | undefined)
-          .filter((r): r is RegulatoryRelationship => Boolean(r?.relationshipId));
+    try {
+      const relDocs = await this.readBoundedDocs(db.collection('regulatory_relationships'), {
+        max: limits.maxStage2Docs,
+      });
+      counts.regulatoryRelationships = relDocs.length;
+      if (relDocs.length > 0) {
+        const byId = new Map<string, RegulatoryRelationship>();
+        for (const existing of store.regulatoryRelationships) {
+          byId.set(existing.relationshipId, existing);
+        }
+        for (const d of relDocs) {
+          const rel = d.data() as RegulatoryRelationship | undefined;
+          if (rel?.relationshipId) byId.set(rel.relationshipId, rel);
+        }
+        store.regulatoryRelationships = Array.from(byId.values());
       }
+    } catch (err) {
+      recordPartialError('regulatory_relationships', err);
+    }
 
-      // 3. SOP documents + versions + approvals
-      const sopSnap = await db.collection('sop_documents').get();
-      counts.sopDocuments = sopSnap.size;
-      for (const docSnap of sopSnap.docs) {
+    try {
+      const sopDocs = await this.readBoundedDocs(db.collection('sop_documents'), {
+        max: limits.maxStage2Docs,
+      });
+      counts.sopDocuments = sopDocs.length;
+      for (const docSnap of sopDocs) {
         const sop = docSnap.data() as SopDocument | undefined;
         if (!sop?.sopId) continue;
         store.sopDocuments.set(sop.sopId, sop);
@@ -886,49 +1433,56 @@ export class Stage2FirestoreSync {
           );
         }
       }
+    } catch (err) {
+      recordPartialError('sop_documents', err);
+    }
 
-      // 4. Flat Stage 2 collections + active backend sessions
+    try {
       const [
-        jobsSnap,
-        chunksSnap,
-        pubsSnap,
-        convsSnap,
-        citsSnap,
-        analysesSnap,
-        fbSnap,
-        sessionsSnap,
+        jobDocs,
+        chunkDocs,
+        pubDocs,
+        convDocs,
+        citDocs,
+        analysisDocs,
+        fbDocs,
       ] = await Promise.all([
-        db.collection('processing_jobs').get(),
-        db.collection('knowledge_chunks').get(),
-        db.collection('knowledge_publications').get(),
-        db.collection('ai_conversations').get(),
-        db.collection('ai_citations').get(),
-        db.collection('regulatory_analyses').get(),
-        db.collection('knowledge_feedback').get(),
-        db.collection('server_sessions').get(),
+        this.readBoundedDocs(db.collection('processing_jobs'), { max: limits.maxStage2Docs }),
+        this.readBoundedDocs(db.collection('knowledge_chunks'), { max: limits.maxStage2Docs }),
+        this.readBoundedDocs(db.collection('knowledge_publications'), { max: limits.maxStage2Docs }),
+        this.readBoundedDocs(db.collection('ai_conversations'), { max: limits.maxStage2Docs }),
+        this.readBoundedDocs(db.collection('ai_citations'), { max: limits.maxStage2Docs }),
+        this.readBoundedDocs(db.collection('regulatory_analyses'), { max: limits.maxStage2Docs }),
+        this.readBoundedDocs(db.collection('knowledge_feedback'), { max: limits.maxStage2Docs }),
       ]);
 
-      counts.processingJobs = jobsSnap.size;
-      for (const d of jobsSnap.docs) {
+      counts.processingJobs = jobDocs.length;
+      for (const d of jobDocs) {
         const job = d.data() as ProcessingJob | undefined;
         if (job?.jobId) store.processingJobs.set(job.jobId, job);
       }
 
-      counts.knowledgeChunks = chunksSnap.size;
-      for (const d of chunksSnap.docs) {
+      counts.knowledgeChunks = chunkDocs.length;
+      for (const d of chunkDocs) {
         const chunk = d.data() as KnowledgeChunk | undefined;
         if (chunk?.chunkId) store.knowledgeChunks.set(chunk.chunkId, chunk);
       }
 
-      counts.knowledgePublications = pubsSnap.size;
-      if (pubsSnap.size > 0) {
-        store.knowledgePublications = pubsSnap.docs
-          .map((d) => d.data() as KnowledgePublication | undefined)
-          .filter((p): p is KnowledgePublication => Boolean(p?.publicationId));
+      counts.knowledgePublications = pubDocs.length;
+      if (pubDocs.length > 0) {
+        const byId = new Map<string, KnowledgePublication>();
+        for (const existing of store.knowledgePublications) {
+          byId.set(existing.publicationId, existing);
+        }
+        for (const d of pubDocs) {
+          const p = d.data() as KnowledgePublication | undefined;
+          if (p?.publicationId) byId.set(p.publicationId, p);
+        }
+        store.knowledgePublications = Array.from(byId.values());
       }
 
-      counts.aiConversations = convsSnap.size;
-      for (const docSnap of convsSnap.docs) {
+      counts.aiConversations = convDocs.length;
+      for (const docSnap of convDocs) {
         const conv = docSnap.data() as AiConversation | undefined;
         if (!conv?.conversationId) continue;
         store.aiConversations.set(conv.conversationId, conv);
@@ -944,14 +1498,14 @@ export class Stage2FirestoreSync {
         }
       }
 
-      counts.aiCitations = citsSnap.size;
-      for (const d of citsSnap.docs) {
+      counts.aiCitations = citDocs.length;
+      for (const d of citDocs) {
         const cit = d.data() as VerifiedCitation | undefined;
         if (cit?.citationId) store.aiCitations.set(cit.citationId, cit);
       }
 
-      counts.regulatoryAnalyses = analysesSnap.size;
-      for (const docSnap of analysesSnap.docs) {
+      counts.regulatoryAnalyses = analysisDocs.length;
+      for (const docSnap of analysisDocs) {
         const analysis = docSnap.data() as RegulatoryAnalysis | undefined;
         if (!analysis?.analysisId) continue;
         store.regulatoryAnalyses.set(analysis.analysisId, analysis);
@@ -966,16 +1520,30 @@ export class Stage2FirestoreSync {
         }
       }
 
-      counts.knowledgeFeedback = fbSnap.size;
-      if (fbSnap.size > 0) {
-        store.knowledgeFeedback = fbSnap.docs
-          .map((d) => d.data() as KnowledgeFeedback | undefined)
-          .filter((f): f is KnowledgeFeedback => Boolean(f?.feedbackId));
+      counts.knowledgeFeedback = fbDocs.length;
+      if (fbDocs.length > 0) {
+        const byId = new Map<string, KnowledgeFeedback>();
+        for (const existing of store.knowledgeFeedback) {
+          byId.set(existing.feedbackId, existing);
+        }
+        for (const d of fbDocs) {
+          const f = d.data() as KnowledgeFeedback | undefined;
+          if (f?.feedbackId) byId.set(f.feedbackId, f);
+        }
+        store.knowledgeFeedback = Array.from(byId.values());
       }
+    } catch (err) {
+      recordPartialError('stage2_collections', err);
+    }
 
+    // --- DOMAIN 9: server_sessions (active, unrevoked, unexpired only) ---
+    try {
+      const sessionDocs = await this.readBoundedDocs(db.collection('server_sessions'), {
+        max: limits.maxSessions,
+      });
       const nowMs = Date.now();
       let activeSessionCount = 0;
-      for (const d of sessionsSnap.docs) {
+      for (const d of sessionDocs) {
         const session = d.data() as SessionRecord | undefined;
         if (!session?.tokenHash || session.revoked || session.expiresAt <= nowMs) {
           continue;
@@ -984,44 +1552,39 @@ export class Stage2FirestoreSync {
         activeSessionCount += 1;
       }
       counts.serverSessions = activeSessionCount;
-
-      // 5. Hydrate bootstrap lock sentinel (system_bootstrap/CGK)
-      const lockSnap = await db.collection('system_bootstrap').doc('CGK').get();
-      if (lockSnap.exists) {
-        const lockData = lockSnap.data() as Partial<BootstrapLockRecord> | undefined;
-        if (lockData && lockData.locked === true) {
-          store.bootstrapLock = {
-            locked: true,
-            airportCode: String(lockData.airportCode ?? 'CGK'),
-            bootstrappedUid: String(lockData.bootstrappedUid ?? ''),
-            bootstrappedAt: asIso(lockData.bootstrappedAt),
-            lockReason: String(lockData.lockReason ?? 'initial_bootstrap'),
-          };
-          counts.bootstrapLock = 1;
-        }
-      }
-
-      // Attach write-through hooks & mark persistence mode as firebase
-      store.persistence = this.createHooks();
-      store.config.persistenceMode = 'firebase';
-
-      this.status = {
-        ...this.status,
-        mode: 'firebase',
-        firestoreConnected: true,
-        projectId: meta.projectId ?? this.status.projectId,
-        databaseId: meta.databaseId ?? this.status.databaseId,
-        reason: 'ok',
-        message: 'Persistensi Cloud Firestore server-side aktif untuk Tahap 2.',
-        lastHydratedAt: new Date().toISOString(),
-        hydratedCounts: counts,
-      };
     } catch (err) {
-      this.handleWriteOrReadError('hydrate', err);
-      this.active = false;
-      store.persistence = undefined;
-      store.config.persistenceMode = 'in-memory-local-adapter';
+      recordPartialError('server_sessions', err);
     }
+
+    const persistenceState: PersistenceState =
+      this.usingEmulator || isFirestoreEmulatorConfigured()
+        ? 'LOCAL_EMULATOR'
+        : 'PERSISTENT_FIRESTORE';
+
+    // Attach write-through hooks & mark persistence mode as firebase
+    store.persistence = this.createHooks();
+    store.config.persistenceMode = 'firebase';
+    store.config.persistenceState = persistenceState;
+
+    this.status = {
+      ...this.status,
+      mode: 'firebase',
+      persistenceState,
+      firestoreConnected: true,
+      projectId: meta.projectId ?? this.status.projectId,
+      databaseId: meta.databaseId ?? this.status.databaseId,
+      reason: 'ok',
+      message:
+        partialErrors.length > 0
+          ? 'Persistensi Cloud Firestore aktif dengan peringatan pemulihan parsial.'
+          : persistenceState === 'LOCAL_EMULATOR'
+            ? 'Persistensi Firestore Emulator lokal aktif.'
+            : 'Persistensi Cloud Firestore server-side aktif.',
+      hydrationStatus: partialErrors.length > 0 ? 'partial' : 'complete',
+      partialHydrationErrors: partialErrors,
+      lastHydratedAt: new Date().toISOString(),
+      hydratedCounts: counts,
+    };
 
     return this.getStatus();
   }
@@ -1169,7 +1732,13 @@ export class Stage2FirestoreSync {
     }
     const lockRef = this.db.collection('system_bootstrap').doc(input.lock.airportCode);
     const userRef = this.db.collection('users').doc(input.user.uid);
+    const adminRef = this.db.collection('admins').doc(input.user.uid);
     const auditRef = this.db.collection('audit_logs').doc(input.auditEvent.eventId);
+    const adminMarker = {
+      uid: input.user.uid,
+      email: input.user.email,
+      createdAt: new Date(input.user.createdAt),
+    };
 
     if (typeof this.db.runTransaction === 'function') {
       try {
@@ -1180,6 +1749,7 @@ export class Stage2FirestoreSync {
           }
           tx.set(lockRef, stripUndefined(input.lock));
           tx.set(userRef, stripUndefined(input.user));
+          tx.set(adminRef, adminMarker);
           tx.set(auditRef, {
             ...stripUndefined(input.auditEvent),
             timestamp: new Date(input.auditEvent.timestamp),
@@ -1214,6 +1784,7 @@ export class Stage2FirestoreSync {
     }
     this.trackWrite('system_bootstrap.set', () => lockRef.set(stripUndefined(input.lock)));
     this.trackWrite('users.set', () => userRef.set(stripUndefined(input.user)));
+    this.trackWrite('admins.set', () => adminRef.set(adminMarker));
     this.trackWrite('audit_logs.create', () =>
       auditRef.set({
         ...stripUndefined(input.auditEvent),
@@ -1222,6 +1793,147 @@ export class Stage2FirestoreSync {
     );
     await this.flushPendingWrites();
     return 'committed';
+  }
+
+  /**
+   * CR-AUTH-002C Increment 1 (DORMANT — synthetic-tested only; NEVER auto-called on live DB).
+   * Idempotently reconciles a missing `system_bootstrap/CGK` sentinel when an active,
+   * allowlisted `system_administrator` with CGK scope already exists in `users`.
+   *
+   * Security guarantees:
+   * - Requires atomic Firestore `runTransaction` (fail-closed if unavailable).
+   * - NEVER creates or modifies any user, admin registry, role, or airportScope.
+   * - NEVER fabricates a historical `auth.bootstrap` audit event; records a forward-looking
+   *   `admin.action` reconciliation record with the actual execution timestamp.
+   */
+  public async reconcileBootstrapSentinel(input: {
+    airportCode?: string;
+    existingAdminUid: string;
+    operatorUid: string;
+    operatorEmail: string;
+    correlationId: string;
+  }): Promise<{
+    status: 'reconciled' | 'already_locked' | 'rejected_invalid_admin' | 'skipped';
+    reason?: string;
+    lock?: BootstrapLockRecord;
+  }> {
+    if (!this.active || !this.db) {
+      return { status: 'skipped', reason: 'persistence_inactive' };
+    }
+    const airportCode = (input.airportCode ?? 'CGK').trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{2,16}$/.test(airportCode)) {
+      return { status: 'rejected_invalid_admin', reason: 'invalid_airport_code' };
+    }
+    const adminUid = input.existingAdminUid.trim();
+    if (!adminUid) {
+      return { status: 'rejected_invalid_admin', reason: 'missing_admin_uid' };
+    }
+    if (typeof this.db.runTransaction !== 'function') {
+      throw new PersistenceWriteError([
+        {
+          op: 'system_bootstrap.reconcile_transaction_required',
+          message:
+            'RECONCILE_TRANSACTION_REQUIRED: Transaksi atomik Firestore (runTransaction) wajib tersedia untuk rekonsiliasi sentinel bootstrap.',
+          at: new Date().toISOString(),
+        },
+      ]);
+    }
+
+    const lockRef = this.db.collection('system_bootstrap').doc(airportCode);
+    const adminUserRef = this.db.collection('users').doc(adminUid);
+    const adminRegistryRef = this.db.collection('admins').doc(adminUid);
+    const nowIso = new Date().toISOString();
+    const auditEventId = `evt_reconcile_boot_${airportCode}_${Date.now()}`;
+    const auditRef = this.db.collection('audit_logs').doc(auditEventId);
+
+    try {
+      return await this.db.runTransaction(async (tx) => {
+        const existingLock = await tx.get(lockRef);
+        if (existingLock.exists && existingLock.data()?.locked === true) {
+          const data = existingLock.data() as Partial<BootstrapLockRecord> | undefined;
+          return {
+            status: 'already_locked' as const,
+            lock: {
+              locked: true,
+              airportCode: String(data?.airportCode ?? airportCode),
+              bootstrappedUid: String(data?.bootstrappedUid ?? ''),
+              bootstrappedAt: asIso(data?.bootstrappedAt),
+              lockReason: String(data?.lockReason ?? 'initial_bootstrap'),
+            },
+          };
+        }
+
+        const userSnap = await tx.get(adminUserRef);
+        if (!userSnap.exists) {
+          return { status: 'rejected_invalid_admin' as const, reason: 'admin_user_not_found' };
+        }
+        const u = userSnap.data() ?? {};
+        const scope = Array.isArray(u.airportScope) ? u.airportScope.map(String) : [];
+        const isEligibleAdmin =
+          u.role === 'system_administrator' &&
+          u.accountStatus === 'active' &&
+          u.allowlisted === true &&
+          scope.includes(airportCode);
+        if (!isEligibleAdmin) {
+          return {
+            status: 'rejected_invalid_admin' as const,
+            reason: 'admin_user_not_eligible',
+          };
+        }
+
+        const adminRegSnap = await tx.get(adminRegistryRef);
+        if (!adminRegSnap.exists || String(adminRegSnap.data()?.uid ?? '') !== adminUid) {
+          return {
+            status: 'rejected_invalid_admin' as const,
+            reason: 'admin_registry_missing_or_mismatch',
+          };
+        }
+
+        const lockRecord: BootstrapLockRecord = {
+          locked: true,
+          airportCode,
+          bootstrappedUid: adminUid,
+          bootstrappedAt: nowIso,
+          lockReason: 'reconciled_existing_admin',
+        };
+
+        // Forward-looking reconciliation audit record (never fabricates historical auth.bootstrap)
+        const auditRecord: AuditEvent = {
+          eventId: auditEventId,
+          actorUid: input.operatorUid,
+          actorEmail: input.operatorEmail,
+          actorRole: 'system_administrator',
+          airportCode,
+          action: 'admin.action',
+          resourceType: 'system_bootstrap',
+          resourceId: airportCode,
+          result: 'SUCCESS',
+          timestamp: nowIso,
+          correlationId: input.correlationId,
+          metadata: {
+            operation: 'bootstrap_sentinel_reconcile',
+            requestedEventAlias: 'auth.bootstrap_sentinel_reconciled',
+            reconciledExistingAdminUid: adminUid,
+            adminRegistryVerified: true,
+            historicalBootstrapFabricated: false,
+            schemaVersion: 'auth-freeze-v1.0',
+          },
+        };
+
+        tx.set(lockRef, stripUndefined(lockRecord));
+        tx.set(auditRef, {
+          ...stripUndefined(auditRecord),
+          timestamp: new Date(nowIso),
+        });
+
+        return { status: 'reconciled' as const, lock: lockRecord };
+      });
+    } catch (err) {
+      this.handleWriteOrReadError('system_bootstrap.reconcile', err);
+      const failures = [...this.writeFailures];
+      this.writeFailures = [];
+      throw new PersistenceWriteError(failures);
+    }
   }
 
   private handleWriteOrReadError(op: string, err: unknown): void {
@@ -1233,6 +1945,9 @@ export class Stage2FirestoreSync {
     if (isPermissionDeniedError(err)) {
       this.status.firestoreConnected = false;
       this.status.mode = 'in-memory-local-adapter';
+      this.status.persistenceState = this.isStrictPersistenceMode()
+        ? 'PERSISTENCE_UNAVAILABLE'
+        : 'DEVELOPMENT_MEMORY';
       this.status.reason = 'iam_permission_denied';
       this.status.message =
         'Izin IAM Firestore belum aktif atau dicabut. Periksa peran roles/datastore.user.';
@@ -1472,6 +2187,79 @@ export class Stage2FirestoreSync {
           { collection: 'users', docId: user.uid },
           this.db!.collection('users').doc(user.uid),
           stripUndefined(user)
+        ),
+      saveSystemConfig: (config) =>
+        this.stageSet(
+          'system_config.set',
+          { collection: 'system_config', docId: config.pilotAirport.airportCode },
+          this.db!.collection('system_config').doc(config.pilotAirport.airportCode),
+          {
+            airportCode: config.pilotAirport.airportCode,
+            maxUploadSizeBytes: config.maxUploadSizeBytes,
+            sessionTtlMinutes: config.sessionTtlMinutes,
+            requireEmailVerification: config.requireEmailVerification,
+            requireAllowlist: config.requireAllowlist,
+            malwareScanningEnabled: config.malwareScanningEnabled,
+            smtpDeliveryEnabled: config.smtpDeliveryEnabled,
+            multiAirportEnabled: config.multiAirportEnabled,
+            allowedExtensions: [...config.allowedExtensions],
+            allowedMimeTypes: [...config.allowedMimeTypes],
+            updatedAt: config.updatedAt,
+            updatedBy: config.updatedBy,
+          }
+        ),
+      saveDocument: (doc) =>
+        this.stageSet(
+          'documents.set',
+          { collection: 'documents', docId: doc.documentId },
+          this.db!.collection('documents').doc(doc.documentId),
+          stripUndefined(doc)
+        ),
+      saveDocumentVersion: (ver) =>
+        this.stageSet(
+          'document_versions.set',
+          {
+            collection: 'documents',
+            docId: ver.documentId,
+            subCollection: 'versions',
+            subDocId: ver.versionId,
+          },
+          this.db!
+            .collection('documents')
+            .doc(ver.documentId)
+            .collection('versions')
+            .doc(ver.versionId),
+          stripUndefined(ver)
+        ),
+      saveAepScenario: (scenario) =>
+        this.stageSet(
+          'aep_scenarios.set',
+          { collection: 'aep_scenarios', docId: scenario.scenarioId },
+          this.db!.collection('aep_scenarios').doc(scenario.scenarioId),
+          stripUndefined(scenario)
+        ),
+      saveExercise: (exercise) =>
+        this.stageSet(
+          'exercises.set',
+          { collection: 'exercises', docId: exercise.exerciseId },
+          this.db!.collection('exercises').doc(exercise.exerciseId),
+          stripUndefined(exercise)
+        ),
+      saveExerciseAttendance: (attendance) =>
+        this.stageSet(
+          'exercise_attendance.set',
+          {
+            collection: 'exercises',
+            docId: attendance.exerciseId,
+            subCollection: 'attendance',
+            subDocId: attendance.attendanceId,
+          },
+          this.db!
+            .collection('exercises')
+            .doc(attendance.exerciseId)
+            .collection('attendance')
+            .doc(attendance.attendanceId),
+          stripUndefined(attendance)
         ),
     };
   }

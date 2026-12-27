@@ -9,6 +9,9 @@ import type {
 import type { MemoryStore } from '../store/memoryStore.ts';
 import { AppError } from '../security/sanitize.ts';
 import type { AuditService } from './auditService.ts';
+import { resolveRegulatoryFiveDimensions, validateMalwareScanRecordForVersion } from '../../shared/documentLifecycle.ts';
+import { isConfidentialRestricted } from '../../shared/documentTaxonomy.ts';
+import { sha256Hex } from './knowledgeEligibility.ts';
 
 function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
@@ -72,7 +75,9 @@ export class ComparisonService {
     if (!actor.airportScope.includes(prevDoc.airportCode) || !actor.airportScope.includes(newDoc.airportCode)) {
       throw new AppError(403, 'AIRPORT_SCOPE_DENIED', 'Dokumen berada di luar ruang lingkup bandara Anda.');
     }
-    if ((prevDoc.isRestricted || newDoc.isRestricted) && !actor.permissions.includes('documents.update')) {
+    const prevRestricted = Boolean(prevDoc.isRestricted) || isConfidentialRestricted(prevDoc.confidentialityLevel);
+    const newRestricted = Boolean(newDoc.isRestricted) || isConfidentialRestricted(newDoc.confidentialityLevel);
+    if ((prevRestricted || newRestricted) && !actor.permissions.includes('documents.update')) {
       throw new AppError(403, 'DOCUMENT_RESTRICTED', 'Anda tidak memiliki akses ke dokumen regulasi terbatas ini.');
     }
 
@@ -87,6 +92,59 @@ export class ComparisonService {
 
     if (!prevVer || !newVer) {
       throw new AppError(404, 'VERSION_NOT_FOUND', 'Versi dokumen yang dibandingkan tidak ditemukan.');
+    }
+
+    for (const [doc, ver] of [
+      [prevDoc, prevVer],
+      [newDoc, newVer],
+    ] as const) {
+      const dims = resolveRegulatoryFiveDimensions(doc);
+      const secStatus = ver.fileSecurityStatus ?? dims.fileSecurityStatus;
+      const scanRec = ver.scanRecord ?? doc.scanRecord;
+      const scanValid = validateMalwareScanRecordForVersion(
+        scanRec,
+        doc.documentId,
+        ver.versionId,
+        ver.sha256Checksum
+      );
+      if (secStatus !== 'CLEAN' || !scanValid.valid) {
+        this.audit.recordSafe({
+          actorUid: actor.uid,
+          actorEmail: actor.email,
+          actorRole: actor.role,
+          airportCode: 'CGK',
+          action: 'knowledge.eligibility_rejected',
+          resourceType: 'regulatory_document',
+          resourceId: doc.documentId,
+          result: 'DENIED',
+          correlationId,
+          metadata: { context: 'comparison', versionId: ver.versionId, fileSecurityStatus: secStatus, reason: scanValid.reason },
+        });
+        throw new AppError(
+          403,
+          'DOCUMENT_QUARANTINED',
+          `Dokumen ${doc.documentNumber} belum lulus pemeriksaan keamanan sehingga tidak dapat dibandingkan.`
+        );
+      }
+      if (ver.sha256Checksum && sha256Hex(ver.contentText) !== ver.sha256Checksum) {
+        this.audit.recordSafe({
+          actorUid: actor.uid,
+          actorEmail: actor.email,
+          actorRole: actor.role,
+          airportCode: 'CGK',
+          action: 'document.checksum_mismatch',
+          resourceType: 'regulatory_document',
+          resourceId: doc.documentId,
+          result: 'DENIED',
+          correlationId,
+          metadata: { context: 'comparison', versionId: ver.versionId },
+        });
+        throw new AppError(
+          409,
+          'CHECKSUM_MISMATCH',
+          `Checksum SHA-256 dokumen ${doc.documentNumber} tidak sesuai.`
+        );
+      }
     }
 
     const prevProvisions = parseProvisions(prevVer.contentText);
@@ -272,7 +330,12 @@ export class ComparisonService {
   private referencesRestrictedDoc(analysis: RegulatoryAnalysis): boolean {
     const prevDoc = this.store.regulatoryDocuments.get(analysis.previousDocumentId);
     const newDoc = this.store.regulatoryDocuments.get(analysis.newDocumentId);
-    return Boolean(prevDoc?.isRestricted || newDoc?.isRestricted);
+    return Boolean(
+      prevDoc?.isRestricted ||
+        newDoc?.isRestricted ||
+        isConfidentialRestricted(prevDoc?.confidentialityLevel) ||
+        isConfidentialRestricted(newDoc?.confidentialityLevel)
+    );
   }
 
   public listAnalyses(principal: AuthenticatedPrincipal): RegulatoryAnalysis[] {

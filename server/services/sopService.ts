@@ -1,10 +1,16 @@
 import crypto from 'node:crypto';
 import type { AuthenticatedPrincipal } from '../../shared/types.ts';
 import type { SopApproval, SopDocument, SopStatus, SopVersion } from '../../shared/knowledgeTypes.ts';
+import { validateMalwareScanRecordForVersion, type FileSecurityStatus } from '../../shared/documentLifecycle.ts';
 import { PILOT_AIRPORT } from '../config.ts';
 import type { MemoryStore } from '../store/memoryStore.ts';
 import { AppError } from '../security/sanitize.ts';
 import type { AuditService } from './auditService.ts';
+import {
+  UnconfiguredMalwareScanner,
+  executeFailClosedScan,
+  type MalwareScannerProvider,
+} from './malwareScanner.ts';
 
 function sha256Hex(content: string): string {
   return crypto.createHash('sha256').update(content).digest('hex');
@@ -32,10 +38,17 @@ export interface CreateSopInput {
 export class SopService {
   private readonly store: MemoryStore;
   private readonly audit: AuditService;
+  private readonly scanner: MalwareScannerProvider;
+  private readonly activeLocks = new Set<string>();
 
-  constructor(store: MemoryStore, audit: AuditService) {
+  constructor(
+    store: MemoryStore,
+    audit: AuditService,
+    scanner: MalwareScannerProvider = new UnconfiguredMalwareScanner()
+  ) {
     this.store = store;
     this.audit = audit;
+    this.scanner = scanner;
   }
 
   private assertScope(principal: AuthenticatedPrincipal, airportCode: string): void {
@@ -112,6 +125,12 @@ export class SopService {
       createdByUid: actor.uid,
       createdByName: actor.displayName,
       reviewComments: [],
+      fileSecurityStatus: 'QUARANTINED',
+      processingStatus: 'NOT_STARTED',
+      approvalStatus5d: 'DRAFT',
+      validityStatus: 'NOT_VERIFIED',
+      publicationStatus: 'NOT_PUBLISHED',
+      scanRecord: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -127,6 +146,9 @@ export class SopService {
       createdByUid: actor.uid,
       createdByName: actor.displayName,
       createdAt: now,
+      fileSecurityStatus: 'QUARANTINED',
+      processingStatus: 'NOT_STARTED',
+      scanRecord: null,
     };
 
     this.store.sopDocuments.set(sopId, sop);
@@ -326,6 +348,79 @@ export class SopService {
     return { sop: { ...sop }, approval: { ...approval } };
   }
 
+  public async scanVersion(
+    actor: AuthenticatedPrincipal,
+    sopId: string,
+    versionId: string | undefined,
+    correlationId: string
+  ): Promise<{ sop: SopDocument; version: SopVersion; verifiedClean: boolean; reason: string }> {
+    if (this.activeLocks.has(sopId)) {
+      throw new AppError(409, 'CONCURRENT_MODIFICATION', 'Operasi lain sedang berlangsung pada SOP ini.');
+    }
+    this.activeLocks.add(sopId);
+    try {
+      const sop = this.store.sopDocuments.get(sopId);
+      if (!sop) throw new AppError(404, 'SOP_NOT_FOUND', 'SOP tidak ditemukan.');
+      this.assertScope(actor, sop.airportCode);
+      const versions = this.store.sopVersions.get(sopId) ?? [];
+      const target = versions.find((v) => v.versionId === (versionId ?? sop.currentVersionId));
+      if (!target) throw new AppError(404, 'VERSION_NOT_FOUND', 'Versi SOP tidak ditemukan.');
+
+      const actualChecksum = sha256Hex(target.contentText);
+      if (actualChecksum !== target.sha256Checksum) {
+        this.audit.recordSafe({
+          actorUid: actor.uid,
+          actorEmail: actor.email,
+          actorRole: actor.role,
+          airportCode: sop.airportCode,
+          action: 'document.checksum_mismatch',
+          resourceType: 'sop_document',
+          resourceId: sopId,
+          result: 'FAILURE',
+          correlationId,
+        });
+        throw new AppError(409, 'CHECKSUM_MISMATCH', 'Checksum isi versi SOP tidak cocok.');
+      }
+
+      const outcome = await executeFailClosedScan(this.scanner, {
+        documentId: sopId,
+        versionId: target.versionId,
+        sha256Checksum: actualChecksum,
+        fileName: `${sop.sopNumber}_v${target.version}.txt`,
+        mimeType: 'text/plain',
+        fileSize: Buffer.byteLength(target.contentText, 'utf8'),
+        buffer: Buffer.from(target.contentText, 'utf8'),
+        correlationId,
+      });
+
+      target.fileSecurityStatus = outcome.fileSecurityStatus;
+      target.scanRecord = outcome.record;
+      if (sop.currentVersionId === target.versionId) {
+        sop.fileSecurityStatus = outcome.fileSecurityStatus;
+        sop.scanRecord = outcome.record;
+        sop.updatedAt = new Date().toISOString();
+      }
+      this.store.persistence?.saveSopDocument(sop);
+      this.store.persistence?.saveSopVersion(target);
+
+      this.audit.recordSafe({
+        actorUid: actor.uid,
+        actorEmail: actor.email,
+        actorRole: actor.role,
+        airportCode: sop.airportCode,
+        action: outcome.verifiedClean ? 'document.scan_result' : 'document.scan_failed',
+        resourceType: 'sop_document',
+        resourceId: sopId,
+        result: outcome.verifiedClean ? 'SUCCESS' : 'FAILURE',
+        correlationId,
+        afterSnapshot: { fileSecurityStatus: outcome.fileSecurityStatus, scanResult: outcome.record.scanResult },
+      });
+      return { sop: { ...sop }, version: { ...target }, verifiedClean: outcome.verifiedClean, reason: outcome.reason };
+    } finally {
+      this.activeLocks.delete(sopId);
+    }
+  }
+
   public publish(
     actor: AuthenticatedPrincipal,
     sopId: string,
@@ -341,11 +436,48 @@ export class SopService {
         'SOP hanya dapat diterbitkan setelah berstatus Disetujui (APPROVED).'
       );
     }
+    const activeVer = (this.store.sopVersions.get(sopId) ?? []).find(
+      (v) => v.versionId === sop.currentVersionId
+    );
+    const secStatus: FileSecurityStatus =
+      activeVer?.fileSecurityStatus ?? sop.fileSecurityStatus ?? 'QUARANTINED';
+    const scanValid =
+      activeVer?.scanRecord
+        ? validateMalwareScanRecordForVersion(
+            activeVer.scanRecord,
+            sopId,
+            activeVer.versionId,
+            activeVer.sha256Checksum
+          ).valid
+        : false;
+    if (secStatus !== 'CLEAN' || !scanValid) {
+      this.audit.recordSafe({
+        actorUid: actor.uid,
+        actorEmail: actor.email,
+        actorRole: actor.role,
+        airportCode: sop.airportCode,
+        action: 'document.quarantine_blocked',
+        resourceType: 'sop_document',
+        resourceId: sopId,
+        result: 'DENIED',
+        correlationId,
+        metadata: { attemptedStatus: 'PUBLISHED', fileSecurityStatus: secStatus, scanValid },
+      });
+      throw new AppError(
+        403,
+        'DOCUMENT_QUARANTINED',
+        'SOP berada dalam karantina dan belum dapat diterbitkan sebelum pemindaian keamanan berstatus CLEAN.'
+      );
+    }
+
     const prev: SopStatus = sop.status;
     sop.previousStatus = prev;
     sop.status = 'PUBLISHED';
     sop.publishedVersion = sop.currentVersion;
     sop.publishedVersionId = sop.currentVersionId;
+    sop.approvalStatus5d = 'APPROVED';
+    sop.validityStatus = 'ACTIVE';
+    sop.publicationStatus = 'PUBLISHED';
     sop.updatedAt = new Date().toISOString();
 
     this.audit.record({
@@ -359,7 +491,7 @@ export class SopService {
       result: 'SUCCESS',
       correlationId,
       beforeSnapshot: { status: prev },
-      afterSnapshot: { status: sop.status, version: sop.currentVersion },
+      afterSnapshot: { status: sop.status, version: sop.currentVersion, publicationStatus: 'PUBLISHED' },
       mandatory: true,
     });
     this.store.persistence?.saveSopDocument(sop);
@@ -395,6 +527,9 @@ export class SopService {
       createdByUid: actor.uid,
       createdByName: actor.displayName,
       createdAt: now,
+      fileSecurityStatus: 'QUARANTINED',
+      processingStatus: 'NOT_STARTED',
+      scanRecord: null,
     };
     versions.push(newVersion);
     this.store.sopVersions.set(sopId, versions);
@@ -409,6 +544,13 @@ export class SopService {
     sop.currentVersionId = versionId;
     sop.versionCount = versions.length;
     sop.revisionDate = now.slice(0, 10);
+    // New revision NEVER inherits CLEAN status (LFC-012)
+    sop.fileSecurityStatus = 'QUARANTINED';
+    sop.processingStatus = 'NOT_STARTED';
+    sop.approvalStatus5d = 'DRAFT';
+    sop.validityStatus = 'NOT_VERIFIED';
+    sop.publicationStatus = 'NOT_PUBLISHED';
+    sop.scanRecord = null;
     sop.updatedAt = now;
 
     this.audit.recordSafe({

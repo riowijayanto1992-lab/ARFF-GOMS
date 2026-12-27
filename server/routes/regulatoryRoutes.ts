@@ -63,6 +63,21 @@ const registerSchema = z.object({
   originalFileName: z.string().trim().max(200).optional(),
   mimeType: z.string().trim().max(120).optional(),
   isRestricted: z.boolean().optional(),
+  // CR-002B optional metadata
+  documentGroup: z.enum(['INT', 'NAT', 'COR', 'APT', 'OPS', 'TEC', 'TRN']).nullable().optional(),
+  subCategory: z.string().trim().max(80).nullable().optional(),
+  jurisdiction: z.string().trim().max(120).nullable().optional(),
+  enactmentDate: dateSchema.nullable().optional(),
+  revisionNumber: z.string().trim().max(40).nullable().optional(),
+  amendmentNumber: z.string().trim().max(40).nullable().optional(),
+  confidentialityLevel: z
+    .enum(['L1_PUBLIC', 'L2_INTERNAL', 'L3_RESTRICTED', 'L4_CONFIDENTIAL'])
+    .nullable()
+    .optional(),
+  documentOwner: z.string().trim().max(140).nullable().optional(),
+  accountableUnit: z.string().trim().max(140).nullable().optional(),
+  parentRegulationRef: z.string().trim().max(240).nullable().optional(),
+  pageCount: z.number().int().min(1).max(20000).nullable().optional(),
 });
 
 const createVersionSchema = z.object({
@@ -172,10 +187,16 @@ export function createRegulatoryRoutes(
       const items = regulatoryService.list(req.principal!, {
         search: typeof req.query.search === 'string' ? req.query.search : undefined,
         category: typeof req.query.category === 'string' ? req.query.category : undefined,
+        group: typeof req.query.group === 'string' ? req.query.group : undefined,
+        subCategory: typeof req.query.subCategory === 'string' ? req.query.subCategory : undefined,
         issuingAuthority:
           typeof req.query.issuingAuthority === 'string' ? req.query.issuingAuthority : undefined,
         year: typeof req.query.year === 'string' ? req.query.year : undefined,
         status: typeof req.query.status === 'string' ? req.query.status : undefined,
+        version: typeof req.query.version === 'string' ? req.query.version : undefined,
+        confidentiality:
+          typeof req.query.confidentiality === 'string' ? req.query.confidentiality : undefined,
+        language: typeof req.query.language === 'string' ? req.query.language : undefined,
       });
       res.json({ items, total: items.length });
     } catch (err) {
@@ -293,6 +314,28 @@ export function createRegulatoryRoutes(
           knowledgeService.syncDocumentStatusToChunks(parsed.targetDocumentId, 'REVOKED');
         }
         res.status(201).json({ relationship });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  router.post(
+    '/:id/scan',
+    requirePermission('documents.update'),
+    async (req, res, next) => {
+      try {
+        const versionId =
+          typeof req.body?.versionId === 'string' && req.body.versionId.trim()
+            ? req.body.versionId.trim()
+            : undefined;
+        const result = await regulatoryService.scanVersion(
+          req.principal!,
+          String(req.params.id),
+          versionId,
+          req.correlationId
+        );
+        res.json(result);
       } catch (err) {
         next(err);
       }

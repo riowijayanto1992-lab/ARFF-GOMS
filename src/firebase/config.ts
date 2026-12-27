@@ -81,4 +81,3 @@ export async function testConnection(): Promise<boolean> {
 
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 export const FIREBASE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'riowijayanto1992@gmail.com';

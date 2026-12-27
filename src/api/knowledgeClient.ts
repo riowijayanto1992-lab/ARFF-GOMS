@@ -20,6 +20,7 @@ import type {
   SopVersion,
   VerifiedCitation,
 } from '../../shared/knowledgeTypes.ts';
+import type { ConfidentialityLevel, DocumentGroupCode } from '../../shared/documentTaxonomy.ts';
 import { ApiClientError, triggerUnauthorized } from './client.ts';
 
 async function kRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -73,9 +74,14 @@ export const knowledgeApi = {
     list: (filters: {
       search?: string;
       category?: string;
+      group?: string;
+      subCategory?: string;
       issuingAuthority?: string;
       year?: string;
       status?: string;
+      version?: string;
+      confidentiality?: string;
+      language?: string;
     } = {}) =>
       kRequest<{ items: RegulatoryDocument[]; total: number }>(
         `/api/regulatory${buildQuery(filters)}`
@@ -101,6 +107,17 @@ export const knowledgeApi = {
       sourceReference: string;
       contentText: string;
       isRestricted?: boolean;
+      documentGroup?: DocumentGroupCode | null;
+      subCategory?: string | null;
+      jurisdiction?: string | null;
+      enactmentDate?: string | null;
+      revisionNumber?: string | null;
+      amendmentNumber?: string | null;
+      confidentialityLevel?: ConfidentialityLevel | null;
+      documentOwner?: string | null;
+      accountableUnit?: string | null;
+      parentRegulationRef?: string | null;
+      pageCount?: number | null;
     }) =>
       kRequest<{ document: RegulatoryDocument; version: RegulatoryVersion }>('/api/regulatory', {
         method: 'POST',

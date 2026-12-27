@@ -25,10 +25,6 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
-    function isBootstrappedAdmin() {
-      return isSignedIn() && request.auth.token.email == 'riowijayanto1992@gmail.com';
-    }
-
     function userDocPath(uid) {
       return /databases/$(database)/documents/users/$(uid);
     }
@@ -49,8 +45,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isBootstrappedAdmin()
-        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
+      return (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)))
         || (isActiveAuthorizedUser() && currentUser().role == 'system_administrator');
     }
 
@@ -403,7 +398,7 @@ service cloud.firestore {
       allow create: if isSignedIn() && isValidId(uid)
         && isValidAdminMarker(incoming(), uid)
         && incoming().createdAt == request.time
-        && (isBootstrappedAdmin() || isAdmin());
+        && isAdmin();
       allow update, delete: if false;
     }
 
@@ -417,10 +412,7 @@ service cloud.firestore {
         && isValidUser(incoming(), uid)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && (
-          (isBootstrappedAdmin() && incoming().uid == request.auth.uid && incoming().role == 'system_administrator')
-          || (isAdmin() && incoming().createdBy == request.auth.uid)
-        );
+        && isAdmin() && incoming().createdBy == request.auth.uid;
 
       allow update: if isSignedIn() && isValidId(uid)
         && isValidUser(incoming(), uid)
@@ -672,7 +664,7 @@ service cloud.firestore {
         && isValidAuditEvent(incoming(), eventId)
         && incoming().actorUid == request.auth.uid
         && incoming().timestamp == request.time
-        && (isBootstrappedAdmin() || isActiveAuthorizedUser());
+        && isActiveAuthorizedUser();
 
       allow update, delete: if false;
     }

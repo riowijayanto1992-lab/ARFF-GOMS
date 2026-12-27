@@ -4,9 +4,11 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createApp, type AppContainer } from '../server/app.ts';
 import { MemoryStore } from '../server/store/memoryStore.ts';
-import { hashPassword } from '../server/security/password.ts';
 import type { RoleCode } from '../shared/types.ts';
 import type { AiProvider, AiSynthesisRequest, AiSynthesisResponse } from '../server/services/aiProvider.ts';
+
+import { TestOnlyMalwareScanner } from './helpers/testMalwareScanner.ts';
+import { createTestSsoVerifier } from './helpers/testSsoVerifier.ts';
 
 interface HttpResult {
   status: number;
@@ -20,8 +22,14 @@ class Stage2Harness {
   public server!: http.Server;
   public baseUrl = '';
 
+  public sso = createTestSsoVerifier();
+
   constructor(aiProvider?: AiProvider) {
-    this.container = createApp(new MemoryStore(), { aiProvider });
+    this.container = createApp(new MemoryStore(), {
+      aiProvider,
+      malwareScanner: new TestOnlyMalwareScanner('CLEAN'),
+      verifyIdToken: this.sso.verifyIdToken,
+    });
   }
 
   async start(): Promise<void> {
@@ -78,10 +86,8 @@ class Stage2Harness {
 
   async seedAndLogin(role: RoleCode, tag: string, airportScope: string[] = ['CGK']): Promise<{ uid: string; token: string }> {
     const email = `${tag}-${crypto.randomUUID().slice(0, 6)}@cgk.arff.local`.toLowerCase();
-    const password = `Arff#${tag}#2026!`;
     const uid = `usr_${crypto.randomUUID()}`;
     const now = new Date().toISOString();
-    const passwordHash = await hashPassword(password);
     this.container.store.users.set(uid, {
       uid,
       displayName: `User ${tag}`,
@@ -93,7 +99,7 @@ class Stage2Harness {
       accountStatus: 'active',
       emailVerified: true,
       allowlisted: true,
-      passwordHash,
+      passwordHash: '',
       createdAt: now,
       updatedAt: now,
       createdBy: 'test-fixture',
@@ -101,9 +107,10 @@ class Stage2Harness {
       lastLoginAt: null,
     });
     this.container.store.emailIndex.set(email, uid);
-    const loginRes = await this.req('POST', '/api/auth/login', {
-      headers: { 'X-Requested-With': 'ARFF-GOMS-Web' },
-      body: { email, password },
+    const idToken = this.sso.register({ uid, email, email_verified: true, name: `User ${tag}` });
+    const loginRes = await this.req('POST', '/api/auth/firebase-session', {
+      headers: { 'X-Requested-With': 'ARFF-GOMS-Web', Authorization: `Bearer ${idToken}` },
+      body: {},
     });
     assert.equal(loginRes.status, 200, `Login failed for ${role}: ${loginRes.text}`);
     assert.equal(loginRes.json.token, undefined);
@@ -160,6 +167,10 @@ async function seedPublishedReg(
   });
   assert.equal(regRes.status, 201, regRes.text);
   const id = regRes.json.document.documentId as string;
+
+  const scan = await h.req('POST', `/api/regulatory/${id}/scan`, { token: adminToken });
+  assert.equal(scan.status, 200, scan.text);
+  assert.equal(scan.json.verifiedClean, true);
 
   for (const nextStatus of ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED']) {
     const t = await h.req('POST', `/api/regulatory/${id}/transition`, {
@@ -516,7 +527,10 @@ test('SOP-001..008: Siklus hidup SOP, larangan self-approval (SoD), revisi, dan 
   assert.equal(okApp.status, 200);
   assert.equal(okApp.json.sop.status, 'APPROVED');
 
-  // SOP-006: Publish approved SOP
+  // SOP-006: Scan CLEAN via isolated test scanner then publish approved SOP
+  const scanSop = await h.req('POST', `/api/sop/${sopId}/scan`, { token: approver.token });
+  assert.equal(scanSop.status, 200);
+  assert.equal(scanSop.json.verifiedClean, true);
   const pubRes = await h.req('POST', `/api/sop/${sopId}/publish`, { token: approver.token });
   assert.equal(pubRes.status, 200);
   assert.equal(pubRes.json.sop.status, 'PUBLISHED');
@@ -664,6 +678,7 @@ test('AI-009 & AI-010: Penolakan sitasi palsu dan ketahanan terhadap kegagalan p
       },
     });
     const docId = reg.json.document.documentId;
+    await hFake.req('POST', `/api/regulatory/${docId}/scan`, { token: adm.token });
     for (const st of ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED']) {
       await hFake.req('POST', `/api/regulatory/${docId}/transition`, { token: adm.token, body: { nextStatus: st, note: 'ok' } });
     }
@@ -712,6 +727,7 @@ test('AI-009 & AI-010: Penolakan sitasi palsu dan ketahanan terhadap kegagalan p
       },
     });
     const docId = reg.json.document.documentId;
+    await hFail.req('POST', `/api/regulatory/${docId}/scan`, { token: adm.token });
     for (const st of ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED']) {
       await hFail.req('POST', `/api/regulatory/${docId}/transition`, { token: adm.token, body: { nextStatus: st, note: 'ok' } });
     }
@@ -841,7 +857,7 @@ test('SEC-201..204: Otorisasi dokumen terbatas, isolasi cakupan bandara, dan aut
     accountStatus: 'active',
     emailVerified: true,
     allowlisted: true,
-    passwordHash: await hashPassword(subPwd),
+    passwordHash: '',
     createdAt: now,
     updatedAt: now,
     createdBy: 'test-fixture',
@@ -849,9 +865,10 @@ test('SEC-201..204: Otorisasi dokumen terbatas, isolasi cakupan bandara, dan aut
     lastLoginAt: null,
   });
   h.container.store.emailIndex.set(subEmail, subUid);
-  const subLogin = await h.req('POST', '/api/auth/login', {
-    headers: { 'X-Requested-With': 'ARFF-GOMS-Web' },
-    body: { email: subEmail, password: subPwd },
+  const subToken = h.sso.register({ uid: subUid, email: subEmail, email_verified: true, name: 'Admin SUB' });
+  const subLogin = await h.req('POST', '/api/auth/firebase-session', {
+    headers: { 'X-Requested-With': 'ARFF-GOMS-Web', Authorization: `Bearer ${subToken}` },
+    body: {},
   });
   assert.equal(subLogin.status, 403);
   assert.equal(subLogin.json.error.code, 'AIRPORT_SCOPE_DENIED');

@@ -1,0 +1,27 @@
+{
+  "snapshot": "pre-cr-002e-inc5-snapshot",
+  "baseline": "CR-002E Increment 4 (382/382 Sequential PASS)",
+  "createdAt": "2026-12-27T01:36:38Z",
+  "files": {
+    "package.json": {
+      "backup": "package.json.bak",
+      "sha256": "fbfdbfd2429437c3e74b2d554429c8ac9946424a6edfdff4b8e2e1cfc52ea02f"
+    },
+    "bun.lock": {
+      "backup": "bun.lock.bak",
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290"
+    }
+  },
+  "preservedBaselines": {
+    "server/services/pptxExtractionAdapter.ts": "cbe3f3dcde1380351c74a0cbf8ba274844fd2ea212164e78785aa933b98aa5dc",
+    "server/services/pdfExtractionAdapter.ts": "027f1103e896ef2b434b7f85bcad9eaf60d80a2b04b5fc846fe188734f2f88be",
+    "server/services/docxExtractionAdapter.ts": "71c9b7c5192d2e1c17fcb98775d1e3a6267c8d17a87e88a1c5226e93ddd17de6",
+    "shared/storagePolicy.ts": "93f1875036bd210777777f79b8d54426c3047467edaf52ecbdebb5343d5572a6",
+    "shared/extractionContract.ts": "6fbfc384087ea4516d0982f9c7bfe6e518df4c30bc3bd8965d2756d5b12f220f"
+  },
+  "rollback": [
+    "Restore package.json.bak to package.json and verify sha256.",
+    "Remove server/services/unifiedSecurityGate.ts, server/services/sourceCitationEngine.ts, server/services/extractionLifecycleAdapter.ts, tests/cr002e.securityCitation.test.ts.",
+    "Verify bun.lock unchanged and re-run NODE_ENV=test npm test -- --test-concurrency=1 (expected 382/382 PASS)."
+  ]
+}

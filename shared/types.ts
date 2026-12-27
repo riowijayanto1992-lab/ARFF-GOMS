@@ -1,3 +1,12 @@
+import type {
+  DocumentApprovalStatus,
+  DocumentProcessingStatus,
+  FileSecurityStatus,
+  KnowledgePublicationStatus,
+  MalwareScanRecord,
+  RegulatoryValidityStatus,
+} from './documentLifecycle.ts';
+
 export type RoleCode =
   | 'system_administrator'
   | 'department_head'
@@ -34,7 +43,7 @@ export type AccountStatus = 'active' | 'suspended' | 'pending';
 
 export type ModuleStatus = 'Planned' | 'In Development' | 'Available';
 
-export type DocumentStatus = 'active' | 'deletion_requested' | 'archived';
+export type DocumentStatus = 'active' | 'quarantined' | 'deletion_requested' | 'archived';
 
 export type AuditResult = 'SUCCESS' | 'DENIED' | 'FAILURE';
 
@@ -59,6 +68,13 @@ export type AuditAction =
   | 'document.deletion_request'
   | 'document.deletion_approve'
   | 'document.deletion_reject'
+  | 'document.quarantine_assign'
+  | 'document.quarantine_blocked'
+  | 'document.scan_request'
+  | 'document.scan_result'
+  | 'document.scan_failed'
+  | 'document.checksum_mismatch'
+  | 'document.invalid_transition'
   | 'exercise.scenario_create'
   | 'exercise.scenario_update'
   | 'exercise.scenario_status'
@@ -85,6 +101,9 @@ export type AuditAction =
   | 'sop.version_create'
   | 'knowledge.process'
   | 'knowledge.publish'
+  | 'knowledge.suspend'
+  | 'knowledge.withdraw'
+  | 'knowledge.eligibility_rejected'
   | 'knowledge.query'
   | 'knowledge.feedback'
   | 'comparison.create'
@@ -168,6 +187,14 @@ export interface DocumentVersion {
   uploadedByUid: string;
   uploadedByName: string;
   createdAt: string;
+  // CR-002C optional per-version integrity & 5-dimension fields
+  sha256Checksum?: string;
+  fileSecurityStatus?: FileSecurityStatus;
+  processingStatus?: DocumentProcessingStatus;
+  approvalStatus?: DocumentApprovalStatus;
+  validityStatus?: RegulatoryValidityStatus;
+  publicationStatus?: KnowledgePublicationStatus;
+  scanRecord?: MalwareScanRecord | null;
 }
 
 export interface DocumentRecord {
@@ -186,6 +213,7 @@ export interface DocumentRecord {
   currentVersionId: string;
   versionCount: number;
   status: DocumentStatus;
+  previousStatus?: DocumentStatus | null;
   description: string;
   createdAt: string;
   updatedAt: string;
@@ -196,6 +224,14 @@ export interface DocumentRecord {
   deletionDecisionBy?: string | null;
   deletionDecisionNote?: string | null;
   deletionDecision?: DeletionDecision | null;
+  // CR-002C optional 5-dimension status & security fields (backward-compatible)
+  sha256Checksum?: string;
+  fileSecurityStatus?: FileSecurityStatus;
+  processingStatus?: DocumentProcessingStatus;
+  approvalStatus?: DocumentApprovalStatus;
+  validityStatus?: RegulatoryValidityStatus;
+  publicationStatus?: KnowledgePublicationStatus;
+  scanRecord?: MalwareScanRecord | null;
 }
 
 export interface OperationalModule {
@@ -209,6 +245,12 @@ export interface OperationalModule {
   requiredPermission: Permission;
 }
 
+export type PersistenceState =
+  | 'PERSISTENT_FIRESTORE'
+  | 'LOCAL_EMULATOR'
+  | 'DEVELOPMENT_MEMORY'
+  | 'PERSISTENCE_UNAVAILABLE';
+
 export interface SystemConfig {
   pilotAirport: AirportIdentity;
   multiAirportEnabled: boolean;
@@ -221,6 +263,7 @@ export interface SystemConfig {
   malwareScanningEnabled: boolean;
   smtpDeliveryEnabled: boolean;
   persistenceMode: 'in-memory-local-adapter' | 'firebase';
+  persistenceState?: PersistenceState;
   updatedAt: string;
   updatedBy: string;
 }

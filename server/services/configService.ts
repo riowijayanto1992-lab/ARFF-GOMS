@@ -95,6 +95,7 @@ export class ConfigService {
       throw err;
     }
 
+    this.store.persistence?.saveSystemConfig(next);
     return this.getConfig();
   }
 }

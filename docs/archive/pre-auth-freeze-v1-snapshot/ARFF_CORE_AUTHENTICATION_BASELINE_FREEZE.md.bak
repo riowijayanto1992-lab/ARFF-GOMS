@@ -1,0 +1,28 @@
+# ARFF CORE — Authentication Baseline Freeze (`CR-AUTH-002C`)
+
+**Organisasi:** PT Angkasa Pura Indonesia  
+**Bandar Udara:** Bandara Internasional Soekarno-Hatta (`CGK / WIII`)  
+**Aplikasi:** ARFF CORE  
+**Status Freeze:** **`READY FOR NON-PRODUCTION BASELINE FREEZE — PENDING PROJECT OWNER APPROVAL`**  
+**Production Readiness:** **`NOT READY`** (*Production Deployment: `NOT AUTHORIZED`*)  
+
+---
+
+## 1. Komponen Baseline yang Dibekukan
+- **Metode Autentikasi:** Google SSO via Firebase Authentication (login password lokal dihapus permanen).
+- **Otorisasi Terpusat:** RBAC **`10 peran × 18 izin`** (`shared/rbac.ts`), allowlist wajib (`requireAllowlist: true`), verifikasi email wajib (`requireEmailVerification: true`), isolasi bandara **`CGK`**.
+- **Provisioning Administrator Awal:** Terkontrol berbasis `INITIAL_ADMIN_UID` (bukan email, bukan *first-user auto-admin*) dengan kunci atomik `system_bootstrap/CGK` dan verifikasi admin aktif.
+- **Persistensi Server-Side:** Named Cloud Firestore **`ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3`** pada proyek **`gen-lang-client-0975147263`** (`PERSISTENT_FIRESTORE`, mode `firebase`), *fail-closed* mutlak di `NODE_ENV=production`.
+- **Manajemen Sesi:** Cookie `arff_session` (`HttpOnly; Secure; SameSite=None; Partitioned`), tanda tangan HMAC-SHA256 (`SESSION_SECRET` terverifikasi valid di runtime), TTL `480` menit, CSRF protection, revokasi & logout.
+- **UX Pesan Kesalahan:** Formal Bahasa Indonesia, *anti-enumeration*, bebas kebocoran informasi internal (`shared/authErrors.ts`).
+- **Kualitas & Regresi:** **`171/171 PASS`**, `tsc --noEmit` **`0 error`**, `vite build` **`PASS`**.
+
+## 2. Syarat Sebelum Production Readiness
+1. Persetujuan Project Owner untuk menjalankan rekonsiliasi sentinel **`system_bootstrap/CGK`** (menggunakan helper *dormant* `reconcileBootstrapSentinel`) pada database aktif.
+2. Pemisahan proyek GCP/Firebase **Produksi** dan penggunaan **dedicated production service account** (tanpa akun layanan *preview* bersama `ais-sandbox@...`) dengan IAM Condition ke database produksi.
+3. Konfirmasi keselarasan koleksi `admins` vs `users` dan review akhir `firestore.rules` / `storage.rules` sebelum publikasi.
+4. Uji end-to-end produksi dengan `NODE_ENV=production` dan `STRICT_SECRET_FAIL_FAST=true` (serta Secret Manager untuk `SESSION_SECRET`).
+5. Uji integrasi **Firestore Emulator** (bila diperlukan di CI dengan Java runtime).
+
+## 3. Aturan Perubahan Setelah Freeze
+Setiap perubahan terhadap alur Google SSO, pengelolaan sesi, RBAC `10 × 18`, `system_bootstrap/CGK`, atau konfigurasi persistensi wajib melalui **Change Request tertulis dan persetujuan Project Owner**.

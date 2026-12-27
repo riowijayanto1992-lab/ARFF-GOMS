@@ -17,6 +17,11 @@ import { ExerciseService } from './services/exerciseService.ts';
 import { NotificationService } from './services/notificationService.ts';
 import { UserService } from './services/userService.ts';
 import { UnconfiguredAiProvider, type AiProvider } from './services/aiProvider.ts';
+import {
+  UnconfiguredMalwareScanner,
+  assertScannerSafeForEnvironment,
+  type MalwareScannerProvider,
+} from './services/malwareScanner.ts';
 import { RegulatoryService } from './services/regulatoryService.ts';
 import { SopService } from './services/sopService.ts';
 import { KnowledgeService } from './services/knowledgeService.ts';
@@ -56,21 +61,28 @@ export interface AppContainer {
 
 export function createApp(
   store: MemoryStore = defaultStore,
-  options: { aiProvider?: AiProvider; verifyIdToken?: IdTokenVerifier } = {}
+  options: {
+    aiProvider?: AiProvider;
+    verifyIdToken?: IdTokenVerifier;
+    malwareScanner?: MalwareScannerProvider;
+  } = {}
 ): AppContainer {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
+  const malwareScanner = options.malwareScanner ?? new UnconfiguredMalwareScanner();
+  assertScannerSafeForEnvironment(malwareScanner);
+
   const firestoreSync = new Stage2FirestoreSync();
   const audit = new AuditService(store);
   const auth = new AuthService(store, audit, { verifyIdToken: options.verifyIdToken });
   const users = new UserService(store, audit);
-  const documents = new DocumentService(store, audit);
+  const documents = new DocumentService(store, audit, malwareScanner);
   const exercises = new ExerciseService(store, audit);
   const aiProvider = options.aiProvider ?? new UnconfiguredAiProvider();
-  const regulatory = new RegulatoryService(store, audit);
-  const sop = new SopService(store, audit);
+  const regulatory = new RegulatoryService(store, audit, malwareScanner);
+  const sop = new SopService(store, audit, malwareScanner);
   const knowledge = new KnowledgeService(store, audit, aiProvider);
   const comparison = new ComparisonService(store, audit);
   const config = new ConfigService(store, audit);
@@ -82,13 +94,15 @@ export function createApp(
   app.use(requestContextMiddleware);
   app.use(express.json({ limit: '1mb' }));
 
+  const USER_SAFE_PERSISTENCE_ERROR =
+    'Sistem sementara belum dapat mengakses data. Silakan coba beberapa saat lagi.';
+
   const requireStrictPersistence = (req: Request, res: Response, next: NextFunction) => {
     if (firestoreSync.isStrictPersistenceMode() && !firestoreSync.isActive()) {
       const payload: ApiErrorPayload = {
         error: {
           code: 'PERSISTENCE_UNAVAILABLE',
-          message:
-            'Cloud Firestore tidak tersedia pada mode produksi. Fallback diam-diam ke memori lokal dinonaktifkan (G1-REV-02).',
+          message: USER_SAFE_PERSISTENCE_ERROR,
           correlationId: req.correlationId || 'unknown',
         },
       };
@@ -105,14 +119,13 @@ export function createApp(
   ) => {
     if (
       req.method === 'POST' &&
-      ['/bootstrap', '/firebase-session', '/session', '/login'].includes(req.path)
+      ['/bootstrap', '/firebase-session', '/session'].includes(req.path)
     ) {
       if (process.env.NODE_ENV === 'production' && !getSessionSecretStatus().valid) {
         const payload: ApiErrorPayload = {
           error: {
             code: 'SESSION_SECRET_NOT_CONFIGURED',
-            message:
-              'SESSION_SECRET 256-bit belum dikonfigurasi pada mode produksi. Penerbitan sesi dinonaktifkan (fail-closed).',
+            message: USER_SAFE_PERSISTENCE_ERROR,
             correlationId: req.correlationId || 'unknown',
           },
         };
@@ -124,25 +137,6 @@ export function createApp(
     }
     next();
   };
-
-  app.use(
-    '/api/auth',
-    requireStrictPersistenceForAuthMutation,
-    createAuthRoutes(auth, config, authenticate, firestoreSync, store)
-  );
-  app.use('/api/users', requireStrictPersistence, createUserRoutes(users, authenticate, requirePermission));
-  app.use('/api/rbac', createRbacRoutes(authenticate, requirePermission));
-  app.use('/api/audit', requireStrictPersistence, createAuditRoutes(audit, authenticate, requirePermission));
-  app.use(
-    '/api/documents',
-    requireStrictPersistence,
-    createDocumentRoutes(documents, authenticate, requirePermission)
-  );
-  app.use(
-    '/api/exercises',
-    requireStrictPersistence,
-    createExerciseRoutes(exercises, authenticate, requirePermission)
-  );
 
   const flushStage2Writes = (req: Request, res: Response, next: NextFunction) => {
     if (!firestoreSync.isActive() || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
@@ -170,7 +164,7 @@ export function createApp(
               const payload: ApiErrorPayload = {
                 error: {
                   code: 'PERSISTENCE_WRITE_FAILED',
-                  message: 'Gagal menyimpan perubahan ke Cloud Firestore. Perubahan dibatalkan dan tidak dikonfirmasi.',
+                  message: USER_SAFE_PERSISTENCE_ERROR,
                   correlationId: req.correlationId || 'unknown',
                 },
               };
@@ -185,6 +179,32 @@ export function createApp(
       next();
     });
   };
+
+  app.use(
+    '/api/auth',
+    requireStrictPersistenceForAuthMutation,
+    createAuthRoutes(auth, config, authenticate, firestoreSync, store)
+  );
+  app.use(
+    '/api/users',
+    requireStrictPersistence,
+    flushStage2Writes,
+    createUserRoutes(users, authenticate, requirePermission)
+  );
+  app.use('/api/rbac', createRbacRoutes(authenticate, requirePermission));
+  app.use('/api/audit', requireStrictPersistence, createAuditRoutes(audit, authenticate, requirePermission));
+  app.use(
+    '/api/documents',
+    requireStrictPersistence,
+    flushStage2Writes,
+    createDocumentRoutes(documents, authenticate, requirePermission)
+  );
+  app.use(
+    '/api/exercises',
+    requireStrictPersistence,
+    flushStage2Writes,
+    createExerciseRoutes(exercises, authenticate, requirePermission)
+  );
 
   app.use(
     '/api/regulatory',
@@ -206,6 +226,7 @@ export function createApp(
   );
   app.use(
     '/api/system',
+    flushStage2Writes,
     createSystemRoutes(
       store,
       config,
@@ -237,7 +258,7 @@ export function createApp(
       const payload: ApiErrorPayload = {
         error: {
           code: 'PERSISTENCE_WRITE_FAILED',
-          message: 'Gagal menyimpan perubahan ke Cloud Firestore.',
+          message: USER_SAFE_PERSISTENCE_ERROR,
           correlationId,
         },
       };

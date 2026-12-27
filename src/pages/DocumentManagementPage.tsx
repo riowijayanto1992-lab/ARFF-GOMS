@@ -9,7 +9,16 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { DeletionDecision, DocumentRecord, DocumentVersion } from '../../shared/types.ts';
+import type { AuditEvent, DeletionDecision, DocumentRecord, DocumentVersion } from '../../shared/types.ts';
+import {
+  documentApprovalStatusLabel,
+  documentProcessingStatusLabel,
+  fileSecurityStatusLabel,
+  knowledgePublicationStatusLabel,
+  QUARANTINE_NOTICE_TEXT,
+  regulatoryValidityStatusLabel,
+  resolveStage1FiveDimensions,
+} from '../../shared/documentLifecycle.ts';
 import { api, ApiClientError } from '../api/client.ts';
 import { firebaseData } from '../firebase/dataService.ts';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -22,6 +31,7 @@ import { TableSkeleton } from '../components/LoadingSkeleton.tsx';
 import {
   documentStatusLabel,
   documentStatusTone,
+  fiveDimensionTone,
   StatusText,
 } from '../components/StatusText.tsx';
 
@@ -104,6 +114,7 @@ export function DocumentManagementPage() {
   const [historyDoc, setHistoryDoc] = useState<DocumentRecord | null>(null);
   const [versions, setVersions] = useState<DocumentVersion[]>([]);
   const [versionsLoading, setVersionsLoading] = useState(false);
+  const [docAudits, setDocAudits] = useState<AuditEvent[]>([]);
   const [revFile, setRevFile] = useState<File | null>(null);
   const [revVersion, setRevVersion] = useState('');
   const [revNote, setRevNote] = useState('');
@@ -312,6 +323,7 @@ export function DocumentManagementPage() {
     setRevFile(null);
     setRevVersion('');
     setRevNote('');
+    setDocAudits([]);
     setVersionsLoading(true);
     try {
       if (isFirebase) {
@@ -319,6 +331,14 @@ export function DocumentManagementPage() {
       } else {
         const res = await api.documents.listVersions(doc.documentId);
         setVersions(res.items);
+      }
+      if (!isFirebase && can('audit.read')) {
+        try {
+          const auditRes = await api.audit.list({ resourceType: 'document', pageSize: 30 });
+          setDocAudits(auditRes.items.filter((ev) => ev.resourceId === doc.documentId));
+        } catch {
+          setDocAudits([]);
+        }
       }
     } catch (err) {
       notify('error', 'Gagal memuat riwayat versi', getErrorMessage(err, 'Terjadi kesalahan.'));
@@ -447,8 +467,9 @@ export function DocumentManagementPage() {
             Manajemen Dokumen CGK
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Penyimpanan privat berbasis otorisasi CGK dengan riwayat multi-versi dan alur
-            persetujuan penghapusan (tanpa menghapus file historis). Pemindaian malware belum aktif.
+            Penyimpanan privat berbasis otorisasi CGK dengan riwayat multi-versi, karantina
+            fail-closed otomatis, dan alur persetujuan penghapusan (tanpa menghapus file historis).
+            Pemindaian malware otomatis belum terintegrasi.
           </p>
         </div>
         {can('documents.upload') && (
@@ -505,6 +526,7 @@ export function DocumentManagementPage() {
             className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
           >
             <option value="">Semua Status</option>
+            <option value="quarantined">Dikarantina</option>
             <option value="active">Aktif</option>
             <option value="deletion_requested">Menunggu Persetujuan Hapus</option>
             <option value="archived">Diarsipkan</option>
@@ -579,44 +601,65 @@ export function DocumentManagementPage() {
                     </p>
                   </td>
                   <td className="px-4 py-3">
-                    <StatusText
-                      label={documentStatusLabel(doc.status)}
-                      tone={documentStatusTone(doc.status)}
-                    />
+                    <div className="flex flex-col gap-0.5">
+                      <StatusText
+                        label={documentStatusLabel(doc.status)}
+                        tone={documentStatusTone(doc.status)}
+                      />
+                      <span className="text-[11px] text-slate-500">
+                        Keamanan:{' '}
+                        <StatusText
+                          label={fileSecurityStatusLabel(resolveStage1FiveDimensions(doc).fileSecurityStatus)}
+                          tone={fiveDimensionTone(resolveStage1FiveDimensions(doc).fileSecurityStatus)}
+                          className="text-[11px]"
+                        />
+                      </span>
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-3 text-xs">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handlePreview({
-                            title: doc.documentName,
-                            subtitle: `${doc.originalFileName} · v${doc.version} · ${doc.mimeType} · ${formatBytes(doc.fileSize)}`,
-                            mimeType: doc.mimeType,
-                            originalFileName: doc.originalFileName,
-                            storagePath: doc.storagePath,
-                            documentId: doc.documentId,
-                          })
-                        }
-                        aria-label={`Pratinjau ${doc.documentName}`}
-                        className="text-slate-600 hover:text-slate-900"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleDownload({
-                            documentId: doc.documentId,
-                            storagePath: doc.storagePath,
-                            originalFileName: doc.originalFileName,
-                          })
-                        }
-                        aria-label={`Unduh ${doc.documentName}`}
-                        className="text-slate-600 hover:text-slate-900"
-                      >
-                        <Download className="h-4 w-4" />
-                      </button>
+                      {resolveStage1FiveDimensions(doc).fileSecurityStatus === 'CLEAN' ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handlePreview({
+                                title: doc.documentName,
+                                subtitle: `${doc.originalFileName} · v${doc.version} · ${doc.mimeType} · ${formatBytes(doc.fileSize)}`,
+                                mimeType: doc.mimeType,
+                                originalFileName: doc.originalFileName,
+                                storagePath: doc.storagePath,
+                                documentId: doc.documentId,
+                              })
+                            }
+                            aria-label={`Pratinjau ${doc.documentName}`}
+                            className="text-slate-600 hover:text-slate-900"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleDownload({
+                                documentId: doc.documentId,
+                                storagePath: doc.storagePath,
+                                originalFileName: doc.originalFileName,
+                              })
+                            }
+                            aria-label={`Unduh ${doc.documentName}`}
+                            className="text-slate-600 hover:text-slate-900"
+                          >
+                            <Download className="h-4 w-4" />
+                          </button>
+                        </>
+                      ) : (
+                        <span
+                          title={QUARANTINE_NOTICE_TEXT}
+                          className="text-[11px] font-medium text-amber-700"
+                        >
+                          Diblokir
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => void openHistory(doc)}
@@ -687,7 +730,7 @@ export function DocumentManagementPage() {
             <form onSubmit={handleUpload} className="mt-4 space-y-4">
               <div>
                 <label htmlFor="doc-file" className="block text-xs font-medium text-slate-700">
-                  Pilih File (.pdf, .png, .jpg, .txt, .csv, .docx, .xlsx — maks. 10 MB)
+                  Pilih File (.pdf, .png, .jpg, .txt, .csv, .docx, .xlsx — maks. 50 MB)
                 </label>
                 <input
                   id="doc-file"
@@ -920,7 +963,57 @@ export function DocumentManagementPage() {
             </div>
 
             <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
-              {can('documents.upload') && historyDoc.status === 'active' && (
+              {(() => {
+                const dims = resolveStage1FiveDimensions(historyDoc);
+                return (
+                  <div className="space-y-3">
+                    {dims.fileSecurityStatus !== 'CLEAN' && (
+                      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+                        {QUARANTINE_NOTICE_TEXT}
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs sm:grid-cols-2">
+                      <div>
+                        <p className="text-[11px] text-slate-500">Keamanan File</p>
+                        <StatusText
+                          label={fileSecurityStatusLabel(dims.fileSecurityStatus)}
+                          tone={fiveDimensionTone(dims.fileSecurityStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-slate-500">Pemrosesan Dokumen</p>
+                        <StatusText
+                          label={documentProcessingStatusLabel(dims.processingStatus)}
+                          tone={fiveDimensionTone(dims.processingStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-slate-500">Persetujuan</p>
+                        <StatusText
+                          label={documentApprovalStatusLabel(dims.approvalStatus)}
+                          tone={fiveDimensionTone(dims.approvalStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-slate-500">Keberlakuan</p>
+                        <StatusText
+                          label={regulatoryValidityStatusLabel(dims.validityStatus)}
+                          tone={fiveDimensionTone(dims.validityStatus)}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <p className="text-[11px] text-slate-500">Publikasi Pengetahuan</p>
+                        <StatusText
+                          label={knowledgePublicationStatusLabel(dims.publicationStatus)}
+                          tone={fiveDimensionTone(dims.publicationStatus)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {can('documents.upload') && (historyDoc.status === 'active' || historyDoc.status === 'quarantined') && (
                 <form
                   onSubmit={handleUploadVersion}
                   className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4"
@@ -1009,39 +1102,50 @@ export function DocumentManagementPage() {
                               </p>
                             </div>
                             <div className="flex items-center gap-3 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handlePreview({
-                                    title: `${historyDoc.documentName} (v${ver.version})`,
-                                    subtitle: `${ver.originalFileName} · ${ver.mimeType} · ${formatBytes(ver.fileSize)}`,
-                                    mimeType: ver.mimeType,
-                                    originalFileName: ver.originalFileName,
-                                    storagePath: ver.storagePath,
-                                    documentId: historyDoc.documentId,
-                                    versionId: ver.versionId,
-                                  })
-                                }
-                                aria-label={`Pratinjau versi ${ver.version}`}
-                                className="text-slate-600 hover:text-slate-900"
-                              >
-                                <Eye className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleDownload({
-                                    documentId: historyDoc.documentId,
-                                    versionId: ver.versionId,
-                                    storagePath: ver.storagePath,
-                                    originalFileName: ver.originalFileName,
-                                  })
-                                }
-                                aria-label={`Unduh versi ${ver.version}`}
-                                className="text-slate-600 hover:text-slate-900"
-                              >
-                                <Download className="h-4 w-4" />
-                              </button>
+                              {(ver.fileSecurityStatus ?? resolveStage1FiveDimensions(historyDoc).fileSecurityStatus) === 'CLEAN' ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void handlePreview({
+                                        title: `${historyDoc.documentName} (v${ver.version})`,
+                                        subtitle: `${ver.originalFileName} · ${ver.mimeType} · ${formatBytes(ver.fileSize)}`,
+                                        mimeType: ver.mimeType,
+                                        originalFileName: ver.originalFileName,
+                                        storagePath: ver.storagePath,
+                                        documentId: historyDoc.documentId,
+                                        versionId: ver.versionId,
+                                      })
+                                    }
+                                    aria-label={`Pratinjau versi ${ver.version}`}
+                                    className="text-slate-600 hover:text-slate-900"
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void handleDownload({
+                                        documentId: historyDoc.documentId,
+                                        versionId: ver.versionId,
+                                        storagePath: ver.storagePath,
+                                        originalFileName: ver.originalFileName,
+                                      })
+                                    }
+                                    aria-label={`Unduh versi ${ver.version}`}
+                                    className="text-slate-600 hover:text-slate-900"
+                                  >
+                                    <Download className="h-4 w-4" />
+                                  </button>
+                                </>
+                              ) : (
+                                <span
+                                  title={QUARANTINE_NOTICE_TEXT}
+                                  className="text-[11px] font-medium text-amber-700"
+                                >
+                                  Dikarantina
+                                </span>
+                              )}
                             </div>
                           </div>
                           <p className="text-xs text-slate-700">{ver.changeNote}</p>
@@ -1054,6 +1158,27 @@ export function DocumentManagementPage() {
                   </ul>
                 )}
               </div>
+
+              {can('audit.read') && docAudits.length > 0 && (
+                <div>
+                  <h4 className="mb-3 text-sm font-semibold text-slate-900">Riwayat Perubahan Status (Audit Trail)</h4>
+                  <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-xs">
+                    {docAudits.map((ev) => (
+                      <li key={ev.eventId} className="space-y-1 p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-semibold text-slate-900">{ev.action}</span>
+                          <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                            {formatDateTime(ev.timestamp)}
+                          </span>
+                        </div>
+                        <p className="text-slate-600">
+                          {ev.actorEmail} ({ev.actorRole}) · Hasil: {ev.result}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
         </div>

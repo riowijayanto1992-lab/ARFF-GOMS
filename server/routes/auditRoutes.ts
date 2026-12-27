@@ -44,7 +44,7 @@ export function createAuditRoutes(
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader(
         'Content-Disposition',
-        `attachment; filename="arff-goms-cgk-audit-${new Date().toISOString().slice(0, 10)}.csv"`
+        `attachment; filename="arff-core-cgk-audit-${new Date().toISOString().slice(0, 10)}.csv"`
       );
       res.send(csv);
     } catch (err) {

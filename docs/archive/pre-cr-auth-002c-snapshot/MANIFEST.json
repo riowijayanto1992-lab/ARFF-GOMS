@@ -1,0 +1,30 @@
+{
+  "changeRequest": "CR-AUTH-002C",
+  "createdAt": "2026-12-26T11:05:05.403Z",
+  "excludesSecrets": true,
+  "excludesActualData": true,
+  "filesBackedUp": [
+    {
+      "path": "server/store/stage2FirestoreSync.ts",
+      "bytes": 79465,
+      "sha256": "ec513ab20f3a8fc773a430e7744d51e2b6a09d5b015660e13b6fd0f8c961676f",
+      "backupFile": "server__store__stage2FirestoreSync.ts.bak"
+    },
+    {
+      "path": "src/context/AuthContext.tsx",
+      "bytes": 11784,
+      "sha256": "8623de2975cbaf2cee2cd793658d70bae1243d8b6726c8c5d44dda544f187721",
+      "backupFile": "src__context__AuthContext.tsx.bak"
+    },
+    {
+      "path": "package.json",
+      "bytes": 1433,
+      "sha256": "80c19cc23d06230633d2529646b6d2a3eb49928fcb729a00eaa4284dd9e8cbeb",
+      "backupFile": "package.json.bak"
+    }
+  ],
+  "newFilesToRemoveOnRollback": [
+    "shared/authErrors.ts",
+    "tests/crAuth002c.hardening.test.ts"
+  ]
+}

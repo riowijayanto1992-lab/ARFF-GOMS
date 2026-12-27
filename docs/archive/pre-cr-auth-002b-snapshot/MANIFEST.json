@@ -1,0 +1,119 @@
+{
+  "changeRequest": "CR-AUTH-002B",
+  "createdAt": "2026-12-25T09:29:14.108Z",
+  "baselineTests": "141/141 PASS",
+  "snapshotDir": "docs/archive/pre-cr-auth-002b-snapshot",
+  "excludesSecrets": true,
+  "excludesActualData": true,
+  "files": [
+    {
+      "originalPath": "server.ts",
+      "backupFile": "server.ts.bak",
+      "sizeBytes": 2409,
+      "sha256": "11c3e4233ac3d63e71f8317e2d471ce687d36efdc38112d578a46ae17724b3ef",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "package.json",
+      "backupFile": "package.json.bak",
+      "sizeBytes": 1396,
+      "sha256": "04a522893ec00df774e0eb6e18b24acbd552219ab554f73616d7a507a02a007b",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "shared/types.ts",
+      "backupFile": "shared__types.ts.bak",
+      "sizeBytes": 9687,
+      "sha256": "381b94213d79abf9751edeeddafdd2fdb73ff542d317ff547c0d199c1f1c5ec4",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/app.ts",
+      "backupFile": "server__app.ts.bak",
+      "sizeBytes": 11211,
+      "sha256": "fd376a9f9e5504ce9a7690941fc8a4a50f3e29c6e9147e0585d9700bd810d947",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/firebase/admin.ts",
+      "backupFile": "server__firebase__admin.ts.bak",
+      "sizeBytes": 5266,
+      "sha256": "77bb930cabfd5092d1be3a609a2ad29640eed600747899b61567a983a35c3de7",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/security/password.ts",
+      "backupFile": "server__security__password.ts.bak",
+      "sizeBytes": 1033,
+      "sha256": "c2a10d74a0560102380ccb053e09e80b8fefa8a3a26b49cf50aa01818b4fadc2",
+      "action": "DELETE"
+    },
+    {
+      "originalPath": "server/store/memoryStore.ts",
+      "backupFile": "server__store__memoryStore.ts.bak",
+      "sizeBytes": 5733,
+      "sha256": "808db4637c9c038bbcf0a626a34b4874f9ebca374f19cdef6d6fe0f1b56c4764",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/store/stage2FirestoreSync.ts",
+      "backupFile": "server__store__stage2FirestoreSync.ts.bak",
+      "sizeBytes": 54489,
+      "sha256": "5d333baf69aa65efab22a660db989436abde67161a03f08308b6e5455a3a6bac",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/services/authService.ts",
+      "backupFile": "server__services__authService.ts.bak",
+      "sizeBytes": 18608,
+      "sha256": "64577047e04f1407f4f9b4d160039474e13207dcafb84ffad93ff25f0704c701",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/services/userService.ts",
+      "backupFile": "server__services__userService.ts.bak",
+      "sizeBytes": 11903,
+      "sha256": "7690a7fd65aa6e9058ece332825d065ff20a05415b35988fb581fdc557761f8d",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/services/configService.ts",
+      "backupFile": "server__services__configService.ts.bak",
+      "sizeBytes": 3356,
+      "sha256": "87f8bd6f0e982efbc8b438a16b16fb86bc16840a53c45b1121ff3415168fa811",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/services/documentService.ts",
+      "backupFile": "server__services__documentService.ts.bak",
+      "sizeBytes": 31528,
+      "sha256": "1a25e55c70e17af3b806d53cba17c887cd56a3c71c500225b232d62bea9293be",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/services/exerciseService.ts",
+      "backupFile": "server__services__exerciseService.ts.bak",
+      "sizeBytes": 23716,
+      "sha256": "4e9d648e20a4cf18c9e1fc7986f49167dca3a43b6e5685cae2cfdf2086fdf350",
+      "action": "MODIFY"
+    },
+    {
+      "originalPath": "server/routes/systemRoutes.ts",
+      "backupFile": "server__routes__systemRoutes.ts.bak",
+      "sizeBytes": 5300,
+      "sha256": "865f5bd4cebde7c1483998de1ce0f06e555c04edaca3e340bb6ed787390dd33d",
+      "action": "MODIFY"
+    }
+  ],
+  "newFilesToRemoveOnRollback": [
+    "tests/crAuth002b.persistence.test.ts",
+    "CR_AUTH_002B_IMPLEMENTATION_REPORT.md",
+    "CR_AUTH_002B_PERSISTENCE_MATRIX.md",
+    "CR_AUTH_002B_TEST_REPORT.md",
+    "CR_AUTH_002B_ROLLBACK_PLAN.md",
+    "CR_AUTH_002B_COST_ASSESSMENT.md"
+  ],
+  "deletedFilesToRestoreOnRollback": [
+    "server/security/password.ts"
+  ]
+}

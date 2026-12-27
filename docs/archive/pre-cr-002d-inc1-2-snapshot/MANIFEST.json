@@ -1,0 +1,37 @@
+{
+  "changeRequest": "CR-002D-INC1-2",
+  "createdAt": "2026-12-26T12:27:41.269Z",
+  "excludesSecrets": true,
+  "excludesActualData": true,
+  "filesBackedUp": [
+    {
+      "path": "shared/documentLifecycle.ts",
+      "backupFile": "shared__documentLifecycle.ts.bak",
+      "bytes": 14619,
+      "sha256": "f7a707eaffb0180bbd7dd992bde3682144f4ef4f358d1c23237c94da8b60102a"
+    },
+    {
+      "path": "server/services/malwareScanner.ts",
+      "backupFile": "server__services__malwareScanner.ts.bak",
+      "bytes": 6378,
+      "sha256": "531d4c35c0a6fd530f5a6fdfa42bd5a8c6130c891ba0a1fdd923c95125fe71e3"
+    },
+    {
+      "path": "server/services/documentService.ts",
+      "backupFile": "server__services__documentService.ts.bak",
+      "bytes": 32028,
+      "sha256": "02da30340c1e8ee4c9efc2aa4439ae6071d5c6f04a55697c91b7043f40ee09b0"
+    },
+    {
+      "path": "package.json",
+      "backupFile": "package.json.bak",
+      "bytes": 1506,
+      "sha256": "d686186a7d24ab3ced05684c1d314a5f9135aad20b2b8db8ded0fee628bd6aa0"
+    }
+  ],
+  "newFilesToRemoveOnRollback": [
+    "shared/scannerContract.ts",
+    "server/services/syntheticMalwareScanner.ts",
+    "tests/cr002d.malwareFoundation.test.ts"
+  ]
+}

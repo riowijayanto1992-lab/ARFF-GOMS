@@ -148,5 +148,27 @@ export function createSopRoutes(
     }
   });
 
+  router.post(
+    '/:id/scan',
+    requirePermission('documents.update'),
+    async (req, res, next) => {
+      try {
+        const versionId =
+          typeof req.body?.versionId === 'string' && req.body.versionId.trim()
+            ? req.body.versionId.trim()
+            : undefined;
+        const result = await sopService.scanVersion(
+          req.principal!,
+          String(req.params.id),
+          versionId,
+          req.correlationId
+        );
+        res.json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   return router;
 }

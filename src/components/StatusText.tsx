@@ -65,14 +65,40 @@ export function auditResultLabel(result: string): string {
 
 export function documentStatusTone(status: string): Tone {
   if (status === 'active') return 'positive';
-  if (status === 'deletion_requested') return 'warning';
+  if (status === 'quarantined' || status === 'deletion_requested') return 'warning';
   return 'neutral';
 }
 
 export function documentStatusLabel(status: string): string {
   if (status === 'active') return 'Aktif';
+  if (status === 'quarantined') return 'Dikarantina';
   if (status === 'deletion_requested') return 'Menunggu Persetujuan Hapus';
   return 'Diarsipkan';
+}
+
+export function fiveDimensionTone(status: string): Tone {
+  if (status === 'CLEAN' || status === 'PROCESSED' || status === 'APPROVED' || status === 'ACTIVE' || status === 'PUBLISHED') {
+    return 'positive';
+  }
+  if (status === 'INFECTED' || status === 'BLOCKED' || status === 'SCAN_FAILED' || status === 'PROCESSING_FAILED' || status === 'REJECTED' || status === 'REVOKED') {
+    return 'danger';
+  }
+  if (
+    status === 'QUARANTINED' ||
+    status === 'PENDING_SCAN' ||
+    status === 'SCANNING' ||
+    status === 'OCR_REQUIRED' ||
+    status === 'SUBMITTED' ||
+    status === 'UNDER_REVIEW' ||
+    status === 'RETURNED_FOR_REVISION' ||
+    status === 'SUPERSEDED' ||
+    status === 'SUSPENDED' ||
+    status === 'PENDING_VALIDATION' ||
+    status === 'READY_FOR_PUBLICATION'
+  ) {
+    return 'warning';
+  }
+  return 'neutral';
 }
 
 export function scenarioStatusTone(status: string): Tone {

@@ -3,7 +3,7 @@ import type { OperationalModule } from '../shared/types.ts';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { ToastProvider } from './context/ToastContext.tsx';
 import { AppShell } from './components/AppShell.tsx';
-import { BrandMark } from './components/BrandMark.tsx';
+import { ARFFLogo } from './components/ARFFLogo.tsx';
 import { EmptyState } from './components/EmptyState.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
@@ -12,6 +12,8 @@ import { UserManagementPage } from './pages/UserManagementPage.tsx';
 import { AuditTrailPage } from './pages/AuditTrailPage.tsx';
 import { DocumentManagementPage } from './pages/DocumentManagementPage.tsx';
 import { SystemSettingsPage } from './pages/SystemSettingsPage.tsx';
+import { ProfilePage } from './pages/ProfilePage.tsx';
+import { RoleManagementPage } from './pages/RoleManagementPage.tsx';
 import { OperationalModulePage } from './pages/OperationalModulePage.tsx';
 import { ExerciseManagementPage } from './pages/ExerciseManagementPage.tsx';
 import { KnowledgePlatformPage, type KnowledgeTabKey } from './pages/KnowledgePlatformPage.tsx';
@@ -79,7 +81,7 @@ function AppRouter() {
   if (initializing) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F5F7FA] px-6 text-center">
-        <BrandMark className="h-12 w-12 shrink-0" />
+        <ARFFLogo className="h-[88px] sm:h-[96px]" />
         <h1 className="mt-4 font-display text-2xl font-extrabold tracking-[0.06em] text-[#0B1F3A]">
           ARFF <span className="text-[#008B8B]">CORE</span>
         </h1>
@@ -148,6 +150,16 @@ function AppRouter() {
     if (route === '/documents') {
       return can('documents.read') ? (
         <DocumentManagementPage />
+      ) : (
+        <AccessDenied onBack={() => navigate('/dashboard')} />
+      );
+    }
+    if (route === '/profile') {
+      return <ProfilePage onNavigate={navigate} />;
+    }
+    if (route === '/roles') {
+      return can('roles.read') ? (
+        <RoleManagementPage onNavigate={navigate} />
       ) : (
         <AccessDenied onBack={() => navigate('/dashboard')} />
       );

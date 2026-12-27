@@ -1,0 +1,50 @@
+{
+  "snapshotId": "pre-cr-002e-inc4a-snapshot",
+  "changeRequest": "ARFF CORE — CR-002E Increment 4A (Parser Isolation & Resource Hardening)",
+  "createdAt": "2026-12-26T07:26:16-08:00",
+  "environment": "NON_PRODUCTION",
+  "baselineTests": "302/302 PASS (sequential); ISS-EXT-001 PERSIST-019 parallel timing flake OPEN",
+  "newDependenciesAuthorized": false,
+  "files": [
+    {
+      "path": "package.json",
+      "backup": "docs/archive/pre-cr-002e-inc4a-snapshot/package.json.bak",
+      "sha256": "f31c53d7f3f564a485bbcc64db7959936c72cc5eda9ae9e13a852e38a56afdeb"
+    },
+    {
+      "path": "bun.lock",
+      "backup": "docs/archive/pre-cr-002e-inc4a-snapshot/bun.lock.bak",
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290"
+    }
+  ],
+  "newFilesToRemoveOnRollback": [
+    "server/services/parserIsolationContracts.ts",
+    "server/services/parserOutputValidator.ts",
+    "server/services/parserIsolationWorker.ts",
+    "server/services/parserIsolationService.ts",
+    "tests/cr002e.parserIsolation.test.ts",
+    "CR_002E_INC4A_RUNTIME_CAPABILITY_ASSESSMENT.md",
+    "CR_002E_INC4A_ISOLATION_ARCHITECTURE.md",
+    "CR_002E_INC4A_SUBPROCESS_IMPLEMENTATION.md",
+    "CR_002E_INC4A_EXECUTION_LIFECYCLE.md",
+    "CR_002E_INC4A_CPU_PROTECTION.md",
+    "CR_002E_INC4A_MEMORY_PROTECTION.md",
+    "CR_002E_INC4A_NETWORK_ISOLATION.md",
+    "CR_002E_INC4A_FILESYSTEM_PROTECTION.md",
+    "CR_002E_INC4A_INPUT_OUTPUT_INTEGRITY.md",
+    "CR_002E_INC4A_PARSER_INTEGRATION.md",
+    "CR_002E_INC4A_TEST_MATRIX.md",
+    "CR_002E_INC4A_REGRESSION_REPORT.md",
+    "CR_002E_INC4A_SECURITY_LIMITATIONS.md",
+    "CR_002E_INC4A_CHANGE_LOG.md",
+    "CR_002E_INC4A_ROLLBACK_PLAN.md",
+    "CR_002E_INC4_READINESS_UPDATE.md"
+  ],
+  "rollbackInstructions": [
+    "1. Copy docs/archive/pre-cr-002e-inc4a-snapshot/package.json.bak to package.json",
+    "2. Copy docs/archive/pre-cr-002e-inc4a-snapshot/bun.lock.bak to bun.lock",
+    "3. Remove all files listed in newFilesToRemoveOnRollback",
+    "4. Verify SHA-256 checksums match this manifest (no npm dependencies were changed)",
+    "5. Run NODE_ENV=test npm test -- --test-concurrency=1 to confirm 302/302 PASS"
+  ]
+}

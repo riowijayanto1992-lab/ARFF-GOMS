@@ -1,0 +1,44 @@
+{
+  "snapshotId": "pre-cr-002e-inc2-snapshot",
+  "changeRequest": "ARFF CORE — CR-002E Increment 2 (PDF Parser Integration)",
+  "createdAt": "2026-12-26T05:59:17-08:00",
+  "environment": "NON_PRODUCTION",
+  "baselineTests": "236/236 PASS (sequential), 235/236 (parallel flake ISS-EXT-001)",
+  "files": [
+    {
+      "path": "package.json",
+      "backup": "docs/archive/pre-cr-002e-inc2-snapshot/package.json.bak",
+      "sha256": "4a90fcd86e18515d1c25d172011f58db6510b45349cd49b2604cb4edb8793a93"
+    },
+    {
+      "path": "bun.lock",
+      "backup": "docs/archive/pre-cr-002e-inc2-snapshot/bun.lock.bak",
+      "sha256": "b7a8201ed7ec6a39d8595f3f2375ca07fd1f34060bc7a6c52f0446cf8131321e"
+    }
+  ],
+  "newFilesToRemoveOnRollback": [
+    "server/services/pdfExtractionAdapter.ts",
+    "tests/fixtures/syntheticPdfBuilder.ts",
+    "tests/cr002e.pdfAdapter.test.ts",
+    "CR_002E_INC2_DEPENDENCY_SECURITY_ASSESSMENT.md",
+    "CR_002E_INC2_PDF_ADAPTER_IMPLEMENTATION.md",
+    "CR_002E_INC2_PDF_SOURCE_REFERENCE.md",
+    "CR_002E_INC2_PARSER_SECURITY.md",
+    "CR_002E_INC2_RESOURCE_PROTECTION.md",
+    "CR_002E_INC2_OCR_READINESS.md",
+    "CR_002E_INC2_EXTRACTION_QUALITY.md",
+    "CR_002E_INC2_TEST_MATRIX.md",
+    "CR_002E_INC2_REGRESSION_REPORT.md",
+    "CR_002E_INC2_CHANGE_LOG.md",
+    "CR_002E_INC2_ROLLBACK_PLAN.md",
+    "CR_002E_INC3_READINESS.md"
+  ],
+  "rollbackInstructions": [
+    "1. Copy docs/archive/pre-cr-002e-inc2-snapshot/package.json.bak to package.json",
+    "2. Copy docs/archive/pre-cr-002e-inc2-snapshot/bun.lock.bak to bun.lock",
+    "3. Remove all files listed in newFilesToRemoveOnRollback",
+    "4. Run bun install --frozen-lockfile to restore node_modules to pre-Increment-2 state",
+    "5. Verify SHA-256 checksums match this manifest",
+    "6. Run NODE_ENV=test npm test -- --test-concurrency=1 to confirm 236/236 PASS"
+  ]
+}

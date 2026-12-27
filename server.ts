@@ -10,22 +10,26 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer(): Promise<void> {
-  const { app, store, firestoreSync, services } = createApp();
-  await services.auth.ensureEnvAdmin();
+  const { app, store, firestoreSync } = createApp();
 
   try {
     const syncStatus = await firestoreSync.connectAndHydrate(store);
     if (syncStatus.firestoreConnected) {
-      console.log('Persistensi Cloud Firestore server-side aktif untuk Tahap 2.');
-    } else if (syncStatus.reason === 'iam_permission_denied') {
+      console.log(
+        `Persistensi server-side aktif (${syncStatus.persistenceState}, hidrasi: ${syncStatus.hydrationStatus}).`
+      );
+    } else if (syncStatus.persistenceState === 'PERSISTENCE_UNAVAILABLE') {
+      console.error(
+        'PERINGATAN: Persistensi server-side tidak tersedia (PERSISTENCE_UNAVAILABLE). Permintaan data dilindungi secara fail-closed.'
+      );
+    } else {
       console.warn(
-        'INFO: Izin IAM Firestore belum aktif untuk sinkronisasi Tahap 2. Berjalan sementara dengan adaptor memori.'
+        `INFO: Berjalan dalam mode non-produksi eksplisit (${syncStatus.persistenceState}).`
       );
     }
-  } catch (err) {
+  } catch {
     console.warn(
-      'INFO: Sinkronisasi awal Firestore dilewati karena kesalahan sementara. Berjalan dengan adaptor memori.',
-      err instanceof Error ? err.message : err
+      'INFO: Sinkronisasi awal persistensi dilewati karena kesalahan sementara.'
     );
   }
 
@@ -51,11 +55,7 @@ async function startServer(): Promise<void> {
     });
   }
 
-  if (services.auth.isBootstrapRequired()) {
-    console.warn(
-      'PERINGATAN: Akun System Administrator awal belum dikonfigurasi. Setel ARFF_ADMIN_PASSWORD di environment server sebelum publikasi.'
-    );
-  }
+  // ARFF CORE uses Google SSO + RBAC exclusively; no static admin password env var is required.
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`ARFF-GOMS CGK server listening on http://0.0.0.0:${PORT}`);

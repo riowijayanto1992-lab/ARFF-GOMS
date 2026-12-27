@@ -1,0 +1,18 @@
+{
+  "changeRequest": "CR-002E-INC1",
+  "createdAt": "2026-12-26T12:49:07.242Z",
+  "excludesSecrets": true,
+  "excludesActualData": true,
+  "filesBackedUp": [
+    {
+      "path": "package.json",
+      "backupFile": "package.json.bak",
+      "bytes": 1545,
+      "sha256": "f546c8da48c56ec980a3d0d81ab6eba084f3afa4d6b39e4a6d71a2e5483fb991"
+    }
+  ],
+  "newFilesToRemoveOnRollback": [
+    "shared/extractionContract.ts",
+    "tests/cr002e.extractionContract.test.ts"
+  ]
+}

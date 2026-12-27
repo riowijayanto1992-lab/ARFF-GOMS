@@ -4,9 +4,11 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { createApp, type AppContainer } from '../server/app.ts';
 import { MemoryStore } from '../server/store/memoryStore.ts';
-import { hashPassword } from '../server/security/password.ts';
 import { issueSessionToken } from '../server/security/tokens.ts';
 import type { RoleCode } from '../shared/types.ts';
+
+import { TestOnlyMalwareScanner } from './helpers/testMalwareScanner.ts';
+import { createTestSsoVerifier } from './helpers/testSsoVerifier.ts';
 
 interface HttpResult {
   status: number;
@@ -20,8 +22,13 @@ class TestHarness {
   public server!: http.Server;
   public baseUrl = '';
 
+  public sso = createTestSsoVerifier();
+
   constructor() {
-    this.container = createApp(new MemoryStore());
+    this.container = createApp(new MemoryStore(), {
+      malwareScanner: new TestOnlyMalwareScanner('CLEAN'),
+      verifyIdToken: this.sso.verifyIdToken,
+    });
   }
 
   async start(): Promise<void> {
@@ -42,6 +49,7 @@ class TestHarness {
 
   reset(): void {
     this.container.store.reset();
+    this.sso.tokenMap.clear();
   }
 
   async req(
@@ -80,7 +88,7 @@ class TestHarness {
 
   async seedUser(params: {
     email: string;
-    password: string;
+    password?: string;
     role: RoleCode;
     displayName?: string;
     emailVerified?: boolean;
@@ -90,7 +98,6 @@ class TestHarness {
   }): Promise<string> {
     const uid = `usr_${crypto.randomUUID()}`;
     const now = new Date().toISOString();
-    const passwordHash = await hashPassword(params.password);
     this.container.store.users.set(uid, {
       uid,
       displayName: params.displayName ?? params.email.split('@')[0],
@@ -102,7 +109,7 @@ class TestHarness {
       accountStatus: params.accountStatus ?? 'active',
       emailVerified: params.emailVerified ?? true,
       allowlisted: params.allowlisted ?? true,
-      passwordHash,
+      passwordHash: '',
       createdAt: now,
       updatedAt: now,
       createdBy: 'test-fixture',
@@ -113,10 +120,26 @@ class TestHarness {
     return uid;
   }
 
-  async login(email: string, password: string): Promise<{ token: string; user: any; res: HttpResult }> {
-    const res = await this.req('POST', '/api/auth/login', {
-      headers: { 'X-Requested-With': 'ARFF-GOMS-Web' },
-      body: { email, password },
+  async login(
+    email: string,
+    _password?: string,
+    overrides: { uid?: string; emailVerified?: boolean; idToken?: string } = {}
+  ): Promise<{ token: string; user: any; res: HttpResult }> {
+    const existing = this.container.store.findUserByEmail(email.toLowerCase());
+    const idToken =
+      overrides.idToken ??
+      this.sso.register({
+        uid: overrides.uid ?? existing?.uid ?? `fb_${crypto.randomUUID()}`,
+        email: email.toLowerCase(),
+        email_verified: overrides.emailVerified ?? existing?.emailVerified ?? true,
+        name: existing?.displayName ?? email.split('@')[0],
+      });
+    const res = await this.req('POST', '/api/auth/firebase-session', {
+      headers: {
+        'X-Requested-With': 'ARFF-GOMS-Web',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: {},
     });
     const setCookie = res.headers.get('set-cookie') ?? '';
     const match = setCookie.match(/arff_session=([^;]+)/);
@@ -157,19 +180,28 @@ test('AUTH-T01: Login dengan akun valid (pure HttpOnly cookie tanpa raw token di
   assert.equal(user.activeAirportCode, 'CGK');
 });
 
-test('AUTH-T02: Login dengan password salah', async () => {
-  await h.seedUser({ email: 'admin@cgk.test', password: mkPwd('T02'), role: 'system_administrator' });
-  const { res } = await h.login('admin@cgk.test', mkPwd('WRONG'));
+test('AUTH-T02: Login dengan Firebase ID token tidak valid ditolak', async () => {
+  await h.seedUser({ email: 'admin@cgk.test', role: 'system_administrator' });
+  const { res } = await h.login('admin@cgk.test', undefined, {
+    idToken: 'invalid-firebase-id-token-0123456789',
+  });
   assert.equal(res.status, 401);
-  assert.equal(res.json.error.code, 'INVALID_CREDENTIALS');
+  assert.equal(res.json.error.code, 'INVALID_FIREBASE_TOKEN');
 });
 
-test('AUTH-T03: Login menggunakan email yang tidak terdaftar (pesan identik tanpa enumerasi)', async () => {
-  await h.seedUser({ email: 'admin@cgk.test', password: mkPwd('T03'), role: 'system_administrator' });
-  const wrongPwd = await h.login('admin@cgk.test', mkPwd('WRONG'));
-  const unknown = await h.login('ghost@cgk.test', mkPwd('WRONG'));
-  assert.equal(unknown.res.status, 401);
-  assert.equal(unknown.res.json.error.message, wrongPwd.res.json.error.message);
+test('AUTH-T03: Login menggunakan email Google yang tidak terdaftar ditolak tanpa enumerasi', async () => {
+  await h.seedUser({ email: 'admin@cgk.test', role: 'system_administrator' });
+  const notAllowlisted = await h.seedUser({
+    email: 'blocked@cgk.test',
+    role: 'operational_officer',
+    allowlisted: false,
+  });
+  assert.ok(notAllowlisted);
+  const blockedRes = await h.login('blocked@cgk.test');
+  const unknownRes = await h.login('ghost@cgk.test');
+  assert.equal(unknownRes.res.status, 403);
+  assert.equal(unknownRes.res.json.error.code, 'NOT_ALLOWLISTED');
+  assert.equal(unknownRes.res.json.error.message, blockedRes.res.json.error.message);
 });
 
 test('AUTH-T04: Login menggunakan email yang belum diverifikasi', async () => {
@@ -302,10 +334,9 @@ test('USER-T01: Administrator melihat daftar pengguna', async () => {
   assert.equal(res.json.total, 2);
 });
 
-test('USER-T02: Administrator mengotorisasi pengguna baru', async () => {
-  const pwd = mkPwd('UT02');
-  await h.seedUser({ email: 'admin@cgk.test', password: pwd, role: 'system_administrator' });
-  const { token } = await h.login('admin@cgk.test', pwd);
+test('USER-T02: Administrator mengotorisasi pengguna baru (tanpa password lokal)', async () => {
+  await h.seedUser({ email: 'admin@cgk.test', role: 'system_administrator' });
+  const { token } = await h.login('admin@cgk.test');
   const res = await h.req('POST', '/api/users', {
     token,
     body: {
@@ -314,7 +345,6 @@ test('USER-T02: Administrator mengotorisasi pengguna baru', async () => {
       department: 'ARFF Safety',
       position: 'Safety Officer',
       role: 'safety_risk_officer',
-      password: mkPwd('SITI'),
       emailVerified: true,
       allowlisted: true,
     },
@@ -851,6 +881,17 @@ test('DOC-T09: Unggah revisi multi-versi mempertahankan versi awal untuk diunduh
   assert.equal(listRes.status, 200);
   assert.equal(listRes.json.total, 2);
 
+  // CR-002C: authorized supervisor scans v1 via isolated test scanner before download verification
+  const supPwd = mkPwd('DT09S');
+  await h.seedUser({ email: 'sup09@cgk.test', password: supPwd, role: 'arff_supervisor' });
+  const { token: supToken } = await h.login('sup09@cgk.test', supPwd);
+  const scanV1 = await h.req('POST', `/api/documents/${docId}/scan`, {
+    token: supToken,
+    body: { versionId: v1Id },
+  });
+  assert.equal(scanV1.status, 200);
+  assert.equal(scanV1.json.verifiedClean, true);
+
   const dlV1 = await h.req('GET', `/api/documents/${docId}/versions/${v1Id}/download`, { token });
   assert.equal(dlV1.status, 200);
   assert.equal(dlV1.text, 'Isi SOP Versi 1.0');
@@ -899,6 +940,11 @@ test('DOC-T11: Penolakan hapus memulihkan dokumen ke status active dan mencatat 
   fd.append('file', new Blob(['masih-berlaku'], { type: 'text/plain' }), 'aktif.txt');
   const up = await h.req('POST', '/api/documents', { token, formData: fd });
   const docId = up.json.document.documentId;
+
+  // CR-002C: scan doc so its baseline status before deletion request is 'active'
+  const scanRes = await h.req('POST', `/api/documents/${docId}/scan`, { token });
+  assert.equal(scanRes.status, 200);
+  assert.equal(scanRes.json.document.status, 'active');
 
   await h.req('POST', `/api/documents/${docId}/deletion-request`, {
     token,

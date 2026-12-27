@@ -1,0 +1,12 @@
+{
+  "snapshot": "cr-002e-baseline-freeze-v1-snapshot",
+  "freezeDate": "2026-12-27",
+  "determination": "CR-002E — COMPLETED WITH CONDITIONS",
+  "baselineStatus": "DOCUMENT EXTRACTION BASELINE V1.0 — FROZEN, NON-PRODUCTION SYNTHETIC ONLY",
+  "productionReadiness": "BLOCKED",
+  "manifestReference": "CR_002E_BASELINE_MANIFEST.json",
+  "sha256": {
+    "package.json.bak": "a5b075d1cbf47bd0a6bfad455dcebb76663e6303c9e52f09cdcf32e4bb8c4f2a",
+    "bun.lock.bak": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290"
+  }
+}

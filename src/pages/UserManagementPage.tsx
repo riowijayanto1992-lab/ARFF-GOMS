@@ -50,9 +50,8 @@ export function UserManagementPage({
   const [newDept, setNewDept] = useState('Divisi ARFF / PKP-PK');
   const [newPos, setNewPos] = useState('');
   const [newRole, setNewRole] = useState<RoleCode>('operational_officer');
-  const [newPassword, setNewPassword] = useState('');
-  const [newVerified, setNewVerified] = useState(true);
-  const [newAllowlisted, setNewAllowlisted] = useState(true);
+  const [newVerified, setNewVerified] = useState(false);
+  const [newAllowlisted, setNewAllowlisted] = useState(false);
 
   // Panel detail pengguna
   const [selected, setSelected] = useState<UserRecord | null>(null);
@@ -63,7 +62,6 @@ export function UserManagementPage({
   const [editVerified, setEditVerified] = useState(true);
   const [editAllowlisted, setEditAllowlisted] = useState(true);
   const [editRole, setEditRole] = useState<RoleCode>('operational_officer');
-  const [resetPwd, setResetPwd] = useState('');
   const [savingDetail, setSavingDetail] = useState(false);
 
   // Dialog konfirmasi status
@@ -115,7 +113,6 @@ export function UserManagementPage({
     setEditVerified(record.emailVerified);
     setEditAllowlisted(record.allowlisted);
     setEditRole(record.role);
-    setResetPwd('');
     try {
       const detail = isFirebase
         ? await firebaseData.getUser(record.uid)
@@ -145,26 +142,26 @@ export function UserManagementPage({
         });
       } else {
         await api.users.create({
+          ...(newUid.trim() ? { uid: newUid.trim() } : {}),
           displayName: newName.trim(),
           email: newEmail.trim(),
           department: newDept.trim(),
           position: newPos.trim(),
           role: newRole,
-          password: newPassword,
           emailVerified: newVerified,
           allowlisted: newAllowlisted,
+          accountStatus: newAllowlisted ? 'active' : 'pending',
         });
       }
-      notify('success', 'Pengguna berhasil diotorisasi', `${newEmail.trim()} ditambahkan ke CGK.`);
+      notify('success', 'Pengguna berhasil didaftarkan', `${newEmail.trim()} tersimpan untuk akses Google SSO CGK.`);
       setCreateOpen(false);
       setNewUid('');
       setNewName('');
       setNewEmail('');
       setNewPos('');
-      setNewPassword('');
       setNewRole('operational_officer');
-      setNewVerified(true);
-      setNewAllowlisted(true);
+      setNewVerified(false);
+      setNewAllowlisted(false);
       await loadUsers();
     } catch (err) {
       notify('error', 'Gagal menambahkan pengguna', getErrorMessage(err, 'Terjadi kesalahan.'));
@@ -226,25 +223,6 @@ export function UserManagementPage({
       await loadUsers();
     } catch (err) {
       notify('error', 'Gagal mengubah peran', getErrorMessage(err, 'Terjadi kesalahan.'));
-    } finally {
-      setSavingDetail(false);
-    }
-  };
-
-  const handleAdminResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selected || resetPwd.length < 8) return;
-    setSavingDetail(true);
-    try {
-      await api.users.resetPassword(selected.uid, resetPwd);
-      setResetPwd('');
-      notify(
-        'success',
-        'Kata sandi diperbarui',
-        'Sesi aktif pengguna telah dicabut. Sampaikan kata sandi baru melalui kanal internal aman.'
-      );
-    } catch (err) {
-      notify('error', 'Gagal menetapkan ulang kata sandi', getErrorMessage(err, 'Terjadi kesalahan.'));
     } finally {
       setSavingDetail(false);
     }
@@ -455,26 +433,25 @@ export function UserManagementPage({
             </div>
 
             <form onSubmit={handleCreate} className="mt-4 space-y-4">
-              {isFirebase && (
-                <div>
-                  <label htmlFor="cu-uid" className="block text-xs font-medium text-slate-700">
-                    UID Firebase Authentication
-                  </label>
-                  <input
-                    id="cu-uid"
-                    type="text"
-                    required
-                    value={newUid}
-                    onChange={(e) => setNewUid(e.target.value)}
-                    placeholder="Salin UID pengguna dari Firebase Console → Authentication"
-                    className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-slate-900 focus:outline-none"
-                  />
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    Pada mode Firebase, pengguna masuk menggunakan akun Google. Masukkan UID mereka
-                    agar diizinkan mengakses sistem CGK.
-                  </p>
-                </div>
-              )}
+              <div>
+                <label htmlFor="cu-uid" className="block text-xs font-medium text-slate-700">
+                  UID Firebase Authentication {isFirebase ? '' : '(Opsional)'}
+                </label>
+                <input
+                  id="cu-uid"
+                  type="text"
+                  required={isFirebase}
+                  value={newUid}
+                  onChange={(e) => setNewUid(e.target.value)}
+                  placeholder="Salin UID dari Firebase Authentication (jika sudah tersedia)"
+                  className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-slate-900 focus:outline-none"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {isFirebase
+                    ? 'Masukkan UID Google pengguna agar diizinkan mengakses sistem CGK.'
+                    : 'Opsional. Jika dikosongkan, akun akan terhubung otomatis saat personel pertama kali masuk menggunakan email Google yang terdaftar.'}
+                </p>
+              </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
@@ -534,40 +511,25 @@ export function UserManagementPage({
                 </div>
               </div>
 
-              <div className={`grid grid-cols-1 gap-4 ${isFirebase ? '' : 'sm:grid-cols-2'}`}>
-                <div>
-                  <label htmlFor="cu-role" className="block text-xs font-medium text-slate-700">
-                    Peran Awal
-                  </label>
-                  <select
-                    id="cu-role"
-                    value={newRole}
-                    onChange={(e) => setNewRole(e.target.value as RoleCode)}
-                    className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-                  >
-                    {ROLE_LIST.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {!isFirebase && (
-                  <div>
-                    <label htmlFor="cu-password" className="block text-xs font-medium text-slate-700">
-                      Kata Sandi Awal (min. 8 karakter)
-                    </label>
-                    <input
-                      id="cu-password"
-                      type="password"
-                      required
-                      minLength={8}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-                    />
-                  </div>
-                )}
+              <div>
+                <label htmlFor="cu-role" className="block text-xs font-medium text-slate-700">
+                  Peran (RBAC)
+                </label>
+                <select
+                  id="cu-role"
+                  value={newRole}
+                  onChange={(e) => setNewRole(e.target.value as RoleCode)}
+                  className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                >
+                  {ROLE_LIST.map((r) => (
+                    <option key={r.code} value={r.code}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Akses masuk menggunakan Google SSO. Tidak ada kata sandi lokal yang perlu dibuat.
+                </p>
               </div>
 
               <div className="flex flex-wrap gap-6 pt-1 text-sm">
@@ -798,42 +760,14 @@ export function UserManagementPage({
                 </div>
               )}
 
-              {/* Reset kata sandi (khusus mode server lokal) */}
-              {can('users.update') && (
-                isFirebase ? (
-                  <div className="space-y-1.5 border-b border-slate-200 pb-5">
-                    <h4 className="text-sm font-semibold text-slate-900">Kredensial Masuk</h4>
-                    <p className="text-xs text-slate-600">
-                      Akun ini terhubung ke autentikasi Google / Firebase. Pemulihan kata sandi
-                      dikelola langsung melalui penyedia akun Google pengguna.
-                    </p>
-                  </div>
-                ) : (
-                  <form onSubmit={handleAdminResetPassword} className="space-y-3 border-b border-slate-200 pb-5">
-                    <h4 className="text-sm font-semibold text-slate-900">
-                      Penetapan Ulang Kata Sandi
-                    </h4>
-                    <div className="flex gap-2">
-                      <input
-                        type="password"
-                        minLength={8}
-                        value={resetPwd}
-                        onChange={(e) => setResetPwd(e.target.value)}
-                        placeholder="Kata sandi baru (min. 8 karakter)"
-                        aria-label="Kata sandi baru"
-                        className="block flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
-                      />
-                      <button
-                        type="submit"
-                        disabled={savingDetail || resetPwd.length < 8}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap"
-                      >
-                        Atur Ulang
-                      </button>
-                    </div>
-                  </form>
-                )
-              )}
+              {/* Informasi Autentikasi Google SSO */}
+              <div className="space-y-1.5 border-b border-slate-200 pb-5">
+                <h4 className="text-sm font-semibold text-slate-900">Metode Autentikasi</h4>
+                <p className="text-xs text-slate-600">
+                  Akun ini masuk menggunakan Google Single Sign-On (SSO). ARFF CORE tidak menyimpan
+                  kata sandi lokal; pemulihan akun dikelola melalui penyedia Google pengguna.
+                </p>
+              </div>
 
               {/* Penangguhan / aktivasi akun */}
               {can('users.suspend') && currentUser?.uid !== selected.uid && (

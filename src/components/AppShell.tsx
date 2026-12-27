@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Settings,
   ShieldAlert,
+  User,
   Users,
   Wallet,
   X,
@@ -24,7 +25,7 @@ import { api, ApiClientError } from '../api/client.ts';
 import { firebaseData } from '../firebase/dataService.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { formatDateTime } from '../utils/format.ts';
-import { BrandMark } from './BrandMark.tsx';
+import { ARFFLogo } from './ARFFLogo.tsx';
 import { StatusText } from './StatusText.tsx';
 
 export interface NavItem {
@@ -65,6 +66,8 @@ const ROUTE_TITLES: Record<string, string> = {
   '/modules/budget-planning': 'Anggaran & Perencanaan Operasional',
   '/modules/readiness-compliance': 'Audit Kesiapsiagaan & Kepatuhan',
   '/users': 'Manajemen Pengguna',
+  '/roles': 'Peran & Hak Akses',
+  '/profile': 'Profil Saya',
   '/audit-trail': 'Jejak Audit',
   '/documents': 'Manajemen Dokumen',
   '/settings': 'Pengaturan Sistem',
@@ -262,8 +265,8 @@ export function AppShell({
       <div className="flex h-full flex-col bg-white text-[#101828]">
         {isMobile ? (
           <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3.5">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <BrandMark className="h-8 w-8 shrink-0" />
+            <div className="flex min-w-0 items-center gap-3">
+              <ARFFLogo className="h-[40px]" />
               <div className="min-w-0">
                 <p className="font-display text-sm font-extrabold leading-none tracking-[0.06em] text-[#0B1F3A]">
                   ARFF <span className="text-[#008B8B]">CORE</span>
@@ -390,7 +393,7 @@ export function AppShell({
     <div className="flex min-h-screen w-full max-w-full flex-col bg-[#F5F7FA] text-[#101828]">
       {/* Top Navigation Header — Midnight Navy */}
       <header className="sticky top-0 z-30 shrink-0 bg-[#0B1F3A] text-white border-b border-[#164E78]/40">
-        <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6 lg:h-[92px] lg:px-6">
+        <div className="flex h-[68px] items-center justify-between gap-4 px-4 sm:h-[76px] sm:px-6 lg:h-[92px] lg:px-6">
           {/* Left: Official ARFF Logo + ARFF CORE identity */}
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -404,17 +407,17 @@ export function AppShell({
             <button
               type="button"
               onClick={() => handleSelect('/dashboard')}
-              className="flex min-w-0 items-center gap-3 text-left rounded-lg focus-visible:outline-[#00C8C8]"
+              className="flex min-w-0 items-center gap-3.5 text-left rounded-lg focus-visible:outline-[#00C8C8] sm:gap-4"
             >
-              <BrandMark className="h-9 w-9 shrink-0 sm:h-10 sm:w-10 lg:h-11 lg:w-11" />
+              <ARFFLogo className="h-[40px] sm:h-[52px] lg:h-[60px] xl:h-[68px]" />
               <div className="min-w-0">
                 <p className="font-display text-lg font-extrabold leading-none tracking-[0.06em] text-white sm:text-xl lg:text-[22px] whitespace-nowrap">
                   ARFF <span className="text-[#00C8C8]">CORE</span>
                 </p>
-                <p className="mt-1 hidden truncate text-[10px] font-semibold tracking-[0.14em] text-slate-200 sm:block lg:text-[10.5px]">
+                <p className="mt-1 hidden truncate text-[10px] font-semibold tracking-[0.14em] text-white sm:block lg:text-[10.5px]">
                   COMMAND • OPERATIONS • RESPONSE • EMERGENCY
                 </p>
-                <p className="mt-0.5 hidden truncate text-[11px] text-slate-300 lg:block">
+                <p className="mt-0.5 hidden truncate text-[11px] text-slate-200/90 lg:block">
                   Integrated Governance &amp; Operational Management Platform
                 </p>
               </div>
@@ -598,6 +601,15 @@ export function AppShell({
                     </div>
 
                     <div className="px-2 py-1.5 space-y-0.5">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => handleSelect('/profile')}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#475467] hover:bg-[#F5F7FA] hover:text-[#101828] transition-colors duration-150"
+                      >
+                        <User className="h-4 w-4 text-[#667085]" aria-hidden="true" />
+                        <span>Profil Saya</span>
+                      </button>
                       {can('settings.read') && (
                         <button
                           type="button"

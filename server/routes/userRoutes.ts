@@ -4,13 +4,13 @@ import type { Permission, RoleCode } from '../../shared/types.ts';
 import type { UserService } from '../services/userService.ts';
 
 const createUserSchema = z.object({
+  uid: z.string().min(4).max(128).optional(),
   displayName: z.string().min(2).max(100),
   email: z.string().email(),
   department: z.string().min(2).max(100),
   position: z.string().min(2).max(100),
   role: z.string().min(2),
   airportScope: z.array(z.string()).optional(),
-  password: z.string().min(8).max(128),
   emailVerified: z.boolean().optional(),
   allowlisted: z.boolean().optional(),
   accountStatus: z.enum(['active', 'suspended', 'pending']).optional(),
@@ -32,10 +32,6 @@ const assignRoleSchema = z.object({
 const statusSchema = z.object({
   accountStatus: z.enum(['active', 'suspended']),
   reason: z.string().max(300).optional(),
-});
-
-const adminResetPasswordSchema = z.object({
-  newPassword: z.string().min(8).max(128),
 });
 
 export function createUserRoutes(
@@ -124,21 +120,6 @@ export function createUserRoutes(
         req.correlationId
       );
       res.json({ user });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  router.post('/:uid/reset-password', requirePermission('users.update'), async (req, res, next) => {
-    try {
-      const parsed = adminResetPasswordSchema.parse(req.body);
-      await userService.resetPasswordByAdmin(
-        req.principal!,
-        String(req.params.uid),
-        parsed.newPassword,
-        req.correlationId
-      );
-      res.json({ success: true });
     } catch (err) {
       next(err);
     }

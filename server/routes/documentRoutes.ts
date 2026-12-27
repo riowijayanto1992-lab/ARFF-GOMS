@@ -259,5 +259,27 @@ export function createDocumentRoutes(
     }
   );
 
+  router.post(
+    '/:documentId/scan',
+    requirePermission('documents.update'),
+    async (req, res, next) => {
+      try {
+        const versionId =
+          typeof req.body?.versionId === 'string' && req.body.versionId.trim()
+            ? req.body.versionId.trim()
+            : undefined;
+        const result = await documentService.scanVersion(
+          req.principal!,
+          String(req.params.documentId),
+          versionId,
+          req.correlationId
+        );
+        res.json(result);
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
   return router;
 }

@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_FILE_BYTES } from '../shared/storagePolicy.ts';
 import type { AirportIdentity, OperationalModule } from '../shared/types.ts';
 
 export const PILOT_AIRPORT: AirportIdentity = {
@@ -14,7 +15,7 @@ export const PILOT_AIRPORT: AirportIdentity = {
 
 export const ACTIVE_AIRPORT_CODES: readonly string[] = [PILOT_AIRPORT.airportCode];
 
-export const DEFAULT_MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+export const DEFAULT_MAX_UPLOAD_BYTES = MAX_UPLOAD_FILE_BYTES; // 50 * 1024 * 1024 bytes (CR-002A)
 
 export const ALLOWED_EXTENSIONS: readonly string[] = [
   '.pdf',

@@ -18,6 +18,11 @@ import {
 } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import {
+  MAX_UPLOAD_FILE_BYTES,
+  MAX_UPLOAD_FILE_MB,
+  normalizeModuleCode,
+} from '../../shared/storagePolicy.ts';
+import {
   getRoleName,
   getRolePermissions,
   hasPermission,
@@ -52,7 +57,6 @@ import type {
   UserRecord,
 } from '../../shared/types.ts';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
   db,
   handleFirestoreError,
   OperationType,
@@ -461,9 +465,7 @@ async function syncFirebasePrincipalInternal(
   recordLoginEvent: boolean
 ): Promise<AuthenticatedPrincipal> {
   const uid = fbUser.uid;
-  const normalizedEmail = (fbUser.email ?? '').toLowerCase();
   const userPath = `users/${uid}`;
-  const isOwnerEmail = normalizedEmail === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
 
   let snap;
   try {
@@ -472,95 +474,23 @@ async function syncFirebasePrincipalInternal(
     handleFirestoreError(err, OperationType.GET, userPath);
   }
 
+  // Deny by default: never auto-provision administrators or unregistered accounts from client
   if (!snap.exists()) {
-    if (!isOwnerEmail) {
-      throw new Error(
-        'Akun Google Anda belum terdaftar dalam daftar izin (allowlist) ARFF CORE. Hubungi Administrator Sistem.'
-      );
-    }
-
-    // Bootstrap admin marker & initial admin profile + CGK config
-    const displayName = (fbUser.displayName || 'Administrator Sistem CGK').slice(0, 120);
-    try {
-      await setDoc(doc(db, 'admins', uid), {
-        uid,
-        email: normalizedEmail,
-        createdAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `admins/${uid}`);
-    }
-
-    try {
-      await setDoc(doc(db, 'users', uid), {
-        uid,
-        displayName,
-        email: normalizedEmail,
-        department: 'Divisi ARFF / PKP-PK',
-        position: 'Administrator Sistem',
-        role: 'system_administrator',
-        airportScope: ['CGK'],
-        accountStatus: 'active',
-        emailVerified: true,
-        allowlisted: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        createdBy: uid,
-        updatedBy: uid,
-        lastLoginAt: serverTimestamp(),
-      });
-    } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, userPath);
-    }
-
-    // Initialize default system_config/CGK if missing
-    try {
-      const cfgSnap = await getDoc(doc(db, 'system_config', 'CGK'));
-      if (!cfgSnap.exists()) {
-        await setDoc(doc(db, 'system_config', 'CGK'), {
-          airportCode: 'CGK',
-          maxUploadSizeBytes: 10 * 1024 * 1024,
-          sessionTtlMinutes: 480,
-          requireEmailVerification: true,
-          requireAllowlist: true,
-          malwareScanningEnabled: false,
-          smtpDeliveryEnabled: false,
-          multiAirportEnabled: false,
-          allowedExtensions: DEFAULT_ALLOWED_EXTS,
-          allowedMimeTypes: DEFAULT_ALLOWED_MIMES,
-          updatedAt: serverTimestamp(),
-          updatedBy: uid,
-        });
-      }
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'system_config/CGK');
-    }
-
-    const freshSnap = await getDoc(doc(db, 'users', uid));
-    const principal = toPrincipal(mapUserDoc(freshSnap.data()!));
-    await recordAuditLog({
-      actor: principal,
-      action: 'auth.bootstrap',
-      resourceType: 'user',
-      resourceId: uid,
-      result: 'SUCCESS',
-      metadata: { provider: 'google.com' },
-    });
-    return principal;
+    throw new Error('Akun Anda belum memiliki akses ke ARFF CORE. Silakan hubungi administrator.');
   }
 
   const record = mapUserDoc(snap.data());
   if (!record.allowlisted) {
-    throw new Error('Akun Anda tidak berada dalam daftar izin (allowlist) ARFF CORE.');
+    throw new Error('Akun Anda belum memiliki akses ke ARFF CORE. Silakan hubungi administrator.');
   }
   if (record.accountStatus === 'suspended') {
-    throw new Error('Akun Anda sedang ditangguhkan. Hubungi Administrator Sistem CGK.');
+    throw new Error('Akses akun Anda sedang dinonaktifkan. Silakan hubungi administrator.');
   }
   if (record.accountStatus !== 'active') {
-    throw new Error('Akun Anda belum aktif.');
+    throw new Error('Akun Anda belum memiliki akses ke ARFF CORE. Silakan hubungi administrator.');
   }
   if (!record.airportScope.includes('CGK')) {
-    throw new Error('Akun Anda tidak memiliki ruang lingkup bandara CGK.');
+    throw new Error('Akun Anda belum memiliki akses ke ARFF CORE. Silakan hubungi administrator.');
   }
 
   const principal = toPrincipal(record);
@@ -1061,12 +991,12 @@ export const firebaseData = {
       changeNote?: string;
     }
   ): Promise<DocumentRecord> {
-    const maxUploadBytes = 10 * 1024 * 1024;
+    const maxUploadBytes = MAX_UPLOAD_FILE_BYTES;
     if (!input.file || input.file.size <= 0) {
       throw new Error('File dokumen wajib dipilih dan tidak boleh kosong.');
     }
     if (input.file.size > maxUploadBytes) {
-      throw new Error('Ukuran file melebihi batas maksimum 10 MB.');
+      throw new Error(`Ukuran file melebihi batas maksimum ${MAX_UPLOAD_FILE_MB} MB.`);
     }
     const safeName = sanitizeFileName(input.file.name);
     const extIdx = safeName.lastIndexOf('.');
@@ -1119,7 +1049,7 @@ export const firebaseData = {
 
     const documentId = makeId('doc');
     const versionId = makeId('ver');
-    const moduleCode = input.moduleCode.trim().toUpperCase();
+    const moduleCode = normalizeModuleCode(input.moduleCode, 'TATA_KELOLA');
     const storagePath = `airports/CGK/documents/${moduleCode}/${documentId}/${versionId}_${safeName}`;
 
     // Upload file binary to Firebase Storage first
@@ -1221,7 +1151,7 @@ export const firebaseData = {
 
     const versionId = makeId('ver');
     const safeName = sanitizeFileName(input.file.name);
-    const storagePath = `airports/CGK/documents/${parent.moduleCode}/${documentId}/${versionId}_${safeName}`;
+    const storagePath = `airports/CGK/documents/${normalizeModuleCode(parent.moduleCode, 'TATA_KELOLA')}/${documentId}/${versionId}_${safeName}`;
     await uploadBytes(ref(storage, storagePath), input.file, { contentType: input.file.type });
 
     const batch = writeBatch(db);
@@ -1392,7 +1322,7 @@ export const firebaseData = {
         config: {
           pilotAirport: PILOT_AIRPORT,
           multiAirportEnabled: Boolean(d.multiAirportEnabled ?? false),
-          maxUploadSizeBytes: Number(d.maxUploadSizeBytes ?? 10 * 1024 * 1024),
+          maxUploadSizeBytes: Number(d.maxUploadSizeBytes ?? MAX_UPLOAD_FILE_BYTES),
           allowedExtensions: Array.isArray(d.allowedExtensions) ? d.allowedExtensions : DEFAULT_ALLOWED_EXTS,
           allowedMimeTypes: Array.isArray(d.allowedMimeTypes) ? d.allowedMimeTypes : DEFAULT_ALLOWED_MIMES,
           sessionTtlMinutes: Number(d.sessionTtlMinutes ?? 480),

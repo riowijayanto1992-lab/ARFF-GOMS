@@ -225,6 +225,7 @@ export class ExerciseService {
       throw err;
     }
 
+    this.store.persistence?.saveAepScenario(record);
     return { ...record, requiredUnits: [...record.requiredUnits] };
   }
 
@@ -277,6 +278,7 @@ export class ExerciseService {
       throw err;
     }
 
+    this.store.persistence?.saveAepScenario(existing);
     return { ...existing, requiredUnits: [...existing.requiredUnits] };
   }
 
@@ -396,6 +398,7 @@ export class ExerciseService {
       throw err;
     }
 
+    this.store.persistence?.saveExercise(record);
     return { ...record };
   }
 
@@ -477,6 +480,7 @@ export class ExerciseService {
       throw err;
     }
 
+    this.store.persistence?.saveExercise(existing);
     return { ...existing };
   }
 
@@ -572,6 +576,8 @@ export class ExerciseService {
       throw err;
     }
 
+    this.store.persistence?.saveExercise(exercise);
+    this.store.persistence?.saveExerciseAttendance(attendance);
     return { exercise: { ...exercise }, attendance: { ...attendance } };
   }
 
@@ -641,6 +647,8 @@ export class ExerciseService {
       throw err;
     }
 
+    this.store.persistence?.saveExercise(exercise);
+    this.store.persistence?.saveExerciseAttendance(target);
     return { exercise: { ...exercise }, attendance: { ...target } };
   }
 

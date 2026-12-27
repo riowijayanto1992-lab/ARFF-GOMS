@@ -35,6 +35,11 @@ export function createSystemRoutes(
     const secretStatus = getSessionSecretStatus();
     const secretReady = !isProd || secretStatus.valid;
     const serviceAvailable = (!strictRequired || firestoreConnected) && secretReady;
+    const persistenceState = firestoreSync
+      ? firestoreSync.resolvePersistenceState()
+      : strictRequired
+        ? 'PERSISTENCE_UNAVAILABLE'
+        : 'DEVELOPMENT_MEMORY';
     res.json({
       status: serviceAvailable ? 'ok' : 'degraded',
       airportCode: PILOT_AIRPORT.airportCode,
@@ -46,6 +51,7 @@ export function createSystemRoutes(
         : strictRequired
           ? 'unavailable'
           : 'in-memory-local-adapter',
+      persistenceState,
     });
   });
 
@@ -138,9 +144,13 @@ export function createSystemRoutes(
     if (!firestoreSync) {
       res.json({
         mode: store.config.persistenceMode,
+        persistenceState:
+          process.env.NODE_ENV === 'production' ? 'PERSISTENCE_UNAVAILABLE' : 'DEVELOPMENT_MEMORY',
         firestoreConnected: false,
         reason: 'config_missing',
         message: 'Adaptor lokal dalam memori aktif.',
+        hydrationStatus: 'idle',
+        partialHydrationErrors: [],
         hydratedCounts: {},
       });
       return;

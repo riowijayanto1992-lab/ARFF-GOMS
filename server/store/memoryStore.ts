@@ -119,6 +119,11 @@ export class MemoryStore {
     failNextMetadataWrite: false,
   };
   public persistence?: PersistenceHooks;
+  /**
+   * True when a critical persistence read (system_bootstrap or users) failed during startup.
+   * Prevents AuthService from treating an unreadable database as empty for bootstrap.
+   */
+  public persistenceHydrationFailed = false;
 
   public reset(): void {
     this.users.clear();
@@ -149,6 +154,7 @@ export class MemoryStore {
     this.regulatoryChangeItems.clear();
     this.knowledgeFeedback = [];
     this.config = createInitialConfig();
+    this.persistenceHydrationFailed = false;
     this.faults = {
       failNextAuditWrite: false,
       failNextStorageWrite: false,

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { EXTENSION_TO_MIMES } from '../config.ts';
 import type { SystemConfig } from '../../shared/types.ts';
+import { normalizeModuleCode } from '../../shared/storagePolicy.ts';
 import { AppError } from './sanitize.ts';
 
 function matchesMagicBytes(ext: string, buffer: Buffer): boolean {
@@ -62,15 +63,24 @@ export function sanitizeFileName(rawName: string): string {
   return cleaned.length > 0 ? cleaned.slice(0, 120) : 'document';
 }
 
+/**
+ * Builds canonical confined Storage path aligned with storage.rules:
+ *   airports/{AIRPORT}/documents/{MODULE_UPPER}/{documentId}/{versionFileName}
+ * When versionFileName is omitted (legacy 4-arg call), emits sanitized 6-segment safe path.
+ */
 export function buildConfinedStoragePath(
   airportCode: string,
   moduleCode: string,
   documentId: string,
-  safeExt: string
+  safeExt: string,
+  versionFileName?: string
 ): string {
   const safeAirport = airportCode.replace(/[^A-Z0-9]/g, '');
-  const safeModule = moduleCode.replace(/[^A-Z0-9_]/g, '').toLowerCase() || 'general';
+  const safeModule = normalizeModuleCode(moduleCode, 'GENERAL');
   const safeId = documentId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const leaf = versionFileName
+    ? sanitizeFileName(versionFileName).slice(0, 160)
+    : `${safeId}${safeExt}`;
   const baseRoot = path.posix.resolve('/storage');
   const candidate = path.posix.resolve(
     baseRoot,
@@ -78,7 +88,8 @@ export function buildConfinedStoragePath(
     safeAirport,
     'documents',
     safeModule,
-    `${safeId}${safeExt}`
+    safeId,
+    leaf
   );
   if (!candidate.startsWith(`${baseRoot}/`)) {
     throw new AppError(400, 'INVALID_STORAGE_PATH', 'Jalur penyimpanan dokumen tidak valid.');

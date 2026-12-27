@@ -14,14 +14,12 @@ import {
   type FirestoreLikeQuerySnap,
   type FirestoreLikeTransaction,
 } from '../server/store/stage2FirestoreSync.ts';
-import { hashPassword } from '../server/security/password.ts';
 import {
   issueSessionToken,
   resolveSigningSecret,
   validateSessionSecret,
 } from '../server/security/tokens.ts';
 import { AppError } from '../server/security/sanitize.ts';
-import { BOOTSTRAPPED_ADMIN_EMAIL } from '../server/firebase/admin.ts';
 
 interface HttpResult {
   status: number;
@@ -330,10 +328,9 @@ async function withEnv(
   }
 }
 
-async function seedAdmin(store: MemoryStore, email = 'admin@cgk.arff.id', password = 'StrongAdminPass!2026') {
+async function seedAdmin(store: MemoryStore, email = 'admin@cgk.arff.id') {
   const now = new Date().toISOString();
   const uid = `usr_${crypto.randomUUID()}`;
-  const passwordHash = await hashPassword(password);
   store.users.set(uid, {
     uid,
     displayName: 'System Administrator CGK',
@@ -345,7 +342,7 @@ async function seedAdmin(store: MemoryStore, email = 'admin@cgk.arff.id', passwo
     accountStatus: 'active',
     emailVerified: true,
     allowlisted: true,
-    passwordHash,
+    passwordHash: '',
     createdAt: now,
     updatedAt: now,
     createdBy: 'seed',
@@ -353,7 +350,7 @@ async function seedAdmin(store: MemoryStore, email = 'admin@cgk.arff.id', passwo
     lastLoginAt: null,
   });
   store.emailIndex.set(email, uid);
-  return { uid, email, password, cookie: issueSessionToken(store, uid).token };
+  return { uid, email, cookie: issueSessionToken(store, uid).token };
 }
 
 test('G2-REV-02 & IND-03: SESSION_SECRET enforces 256-bit entropy and fail-fast in production', () => {
@@ -408,94 +405,98 @@ test('G2-REV-02 & IND-03: SESSION_SECRET enforces 256-bit entropy and fail-fast 
   assert.equal(resolveSigningSecret(validHex, 'production'), validHex);
 });
 
-test('G2-REV-03 & IND-02: concurrent bootstrap race yields exactly 1 winner and locks Path 2 auto-reprovisioning across restart', async () => {
+test('G2-REV-03 & IND-02: concurrent bootstrap race yields exactly 1 winner and never auto-reprovisions across restart', async () => {
   const db = new TransactionalFakeFirestoreDb();
   const token1 = 'owner-token-1-valid-firebase-id-token';
   const token2 = 'owner-token-2-valid-firebase-id-token';
   const verifier = makeFakeVerifier({
-    [token1]: { uid: 'fb-owner-1', email: BOOTSTRAPPED_ADMIN_EMAIL, email_verified: true, name: 'Owner CGK' },
-    [token2]: { uid: 'fb-owner-2', email: BOOTSTRAPPED_ADMIN_EMAIL, email_verified: true, name: 'Owner CGK' },
+    [token1]: { uid: 'fb-owner-1', email: 'initial-owner@cgk.test', email_verified: true, name: 'Owner CGK' },
+    [token2]: { uid: 'fb-owner-2', email: 'initial-owner@cgk.test', email_verified: true, name: 'Owner CGK' },
   });
 
-  await withServer({ firestoreDb: db, verifyIdToken: verifier }, async (baseUrl, container, req) => {
-    const originHeaders = { Origin: baseUrl };
-    const [r1, r2, r3] = await Promise.all([
-      req('/api/auth/bootstrap', { method: 'POST', headers: originHeaders, body: { idToken: token1 } }),
-      req('/api/auth/bootstrap', { method: 'POST', headers: originHeaders, body: { idToken: token1 } }),
-      req('/api/auth/bootstrap', { method: 'POST', headers: originHeaders, body: { idToken: token1 } }),
-    ]);
+  await withEnv({ INITIAL_ADMIN_UID: 'fb-owner-1' }, async () => {
+    await withServer({ firestoreDb: db, verifyIdToken: verifier }, async (baseUrl, container, req) => {
+      const originHeaders = { Origin: baseUrl };
+      const [r1, r2, r3] = await Promise.all([
+        req('/api/auth/bootstrap', { method: 'POST', headers: originHeaders, body: { idToken: token1 } }),
+        req('/api/auth/bootstrap', { method: 'POST', headers: originHeaders, body: { idToken: token1 } }),
+        req('/api/auth/bootstrap', { method: 'POST', headers: originHeaders, body: { idToken: token1 } }),
+      ]);
 
-    const statuses = [r1.status, r2.status, r3.status].sort((a, b) => a - b);
-    assert.deepEqual(statuses, [201, 409, 409]);
-    assert.equal(db.hasDoc('system_bootstrap/CGK'), true);
-    assert.equal(db.getDoc('system_bootstrap/CGK')?.locked, true);
-    assert.equal(db.txCount, 1);
-    assert.equal(container.store.bootstrapLock?.locked, true);
-  });
-
-  // Simulate server restart hydrating from Firestore, then simulate owner user deleted from store
-  const restartedStore = new MemoryStore();
-  await withServer({ store: restartedStore, firestoreDb: db, verifyIdToken: verifier }, async (baseUrl, container, req) => {
-    assert.equal(container.store.bootstrapLock?.locked, true);
-    assert.equal(container.services.auth.isBootstrapRequired(), false);
-
-    // Confirm Path 2 does NOT auto-reprovision BOOTSTRAPPED_ADMIN_EMAIL when lock is set
-    const res = await req('/api/auth/firebase-session', {
-      method: 'POST',
-      headers: { Origin: baseUrl },
-      body: { idToken: token2 },
+      const statuses = [r1.status, r2.status, r3.status].sort((a, b) => a - b);
+      assert.deepEqual(statuses, [201, 409, 409]);
+      assert.equal(db.hasDoc('system_bootstrap/CGK'), true);
+      assert.equal(db.getDoc('system_bootstrap/CGK')?.locked, true);
+      assert.equal(db.txCount, 1);
+      assert.equal(container.store.bootstrapLock?.locked, true);
     });
-    assert.equal(res.status, 403);
-    assert.equal(res.json.error?.code, 'ACCOUNT_NOT_PROVISIONED');
-    assert.equal(container.store.users.has('fb-owner-2'), false);
-    assert.equal(extractSessionCookie(res.headers), '');
+
+    // Simulate server restart hydrating from Firestore, then simulate owner user deleted from store
+    const restartedStore = new MemoryStore();
+    await withServer({ store: restartedStore, firestoreDb: db, verifyIdToken: verifier }, async (baseUrl, container, req) => {
+      assert.equal(container.store.bootstrapLock?.locked, true);
+      assert.equal(container.services.auth.isBootstrapRequired(), false);
+
+      // Confirm Path 2 auto-reprovisioning is completely removed (deny-by-default)
+      const res = await req('/api/auth/firebase-session', {
+        method: 'POST',
+        headers: { Origin: baseUrl },
+        body: { idToken: token2 },
+      });
+      assert.equal(res.status, 403);
+      assert.equal(res.json.error?.code, 'NOT_ALLOWLISTED');
+      assert.equal(container.store.users.has('fb-owner-2'), false);
+      assert.equal(extractSessionCookie(res.headers), '');
+    });
   });
 });
 
-test('G2-REV-04: break-glass /api/auth/login is disabled by default in production and enforces CSRF when enabled', async () => {
+test('G2-REV-04: legacy /api/auth/login is permanently removed (404) and /api/auth/firebase-session enforces secret & CSRF in production', async () => {
   const db = new TransactionalFakeFirestoreDb();
   const store = new MemoryStore();
   const admin = await seedAdmin(store);
   const prodSecret = crypto.randomBytes(32).toString('base64url');
+  const adminToken = 'valid-prod-firebase-id-token-g2rev04';
+  const verifier = makeFakeVerifier({
+    [adminToken]: { uid: admin.uid, email: admin.email, email_verified: true, name: 'Admin' },
+  });
 
-  await withServer({ store, firestoreDb: db }, async (baseUrl, _container, req) => {
-    await withEnv({ NODE_ENV: 'production', SESSION_SECRET: undefined, BREAK_GLASS_ENABLED: undefined }, async () => {
-      const noSecret = await req('/api/auth/login', {
+  await withServer({ store, firestoreDb: db, verifyIdToken: verifier }, async (baseUrl, _container, req) => {
+    await withEnv({ NODE_ENV: 'production', SESSION_SECRET: undefined, BREAK_GLASS_ENABLED: 'true' }, async () => {
+      const noSecret = await req('/api/auth/firebase-session', {
         method: 'POST',
         headers: { Origin: baseUrl },
-        body: { email: admin.email, password: admin.password },
+        body: { idToken: adminToken },
       });
       assert.equal(noSecret.status, 503);
       assert.equal(noSecret.json.error?.code, 'SESSION_SECRET_NOT_CONFIGURED');
       assert.equal(extractSessionCookie(noSecret.headers), '');
     });
 
-    await withEnv({ NODE_ENV: 'production', SESSION_SECRET: prodSecret, BREAK_GLASS_ENABLED: undefined }, async () => {
-      const denied = await req('/api/auth/login', {
+    await withEnv({ NODE_ENV: 'production', SESSION_SECRET: prodSecret, BREAK_GLASS_ENABLED: 'true' }, async () => {
+      // Legacy password login route stays permanently removed even if BREAK_GLASS_ENABLED=true
+      const legacyGone = await req('/api/auth/login', {
         method: 'POST',
         headers: { Origin: baseUrl },
-        body: { email: admin.email, password: admin.password },
+        body: { email: admin.email, password: 'not-supported-in-sso-mode' },
       });
-      assert.equal(denied.status, 403);
-      assert.equal(denied.json.error?.code, 'BREAK_GLASS_DISABLED');
-      assert.equal(extractSessionCookie(denied.headers), '');
-    });
+      assert.equal(legacyGone.status, 404);
+      assert.equal(extractSessionCookie(legacyGone.headers), '');
 
-    await withEnv({ NODE_ENV: 'production', SESSION_SECRET: prodSecret, BREAK_GLASS_ENABLED: 'true' }, async () => {
-      // Cross-origin CSRF attempt rejected even when break-glass is explicitly enabled
-      const csrfDenied = await req('/api/auth/login', {
+      // Cross-origin CSRF attempt rejected on SSO session exchange
+      const csrfDenied = await req('/api/auth/firebase-session', {
         method: 'POST',
         headers: { Origin: 'https://evil.example.com' },
-        body: { email: admin.email, password: admin.password },
+        body: { idToken: adminToken },
       });
       assert.equal(csrfDenied.status, 403);
       assert.equal(csrfDenied.json.error?.code, 'CSRF_REJECTED');
 
-      // Same-origin break-glass login succeeds when explicitly enabled
-      const allowed = await req('/api/auth/login', {
+      // Same-origin SSO session exchange succeeds
+      const allowed = await req('/api/auth/firebase-session', {
         method: 'POST',
         headers: { Origin: baseUrl },
-        body: { email: admin.email, password: admin.password },
+        body: { idToken: adminToken },
       });
       assert.equal(allowed.status, 200);
       assert.ok(extractSessionCookie(allowed.headers).length > 10);
@@ -920,7 +921,7 @@ test('WA-REV-01 CONC-04: overlapping bootstrap A (tx fail 503) leaves regulatory
   const op = await seedAdmin(store, 'ops-b@cgk.arff.id');
   const ownerTok = 'owner-token-conc04-tx-fail-0001';
   const verifier = makeFakeVerifier({
-    [ownerTok]: { uid: 'owner-conc04', email: BOOTSTRAPPED_ADMIN_EMAIL, email_verified: true, name: 'Owner' },
+    [ownerTok]: { uid: 'owner-conc04', email: 'initial-owner@cgk.test', email_verified: true, name: 'Owner' },
   });
 
   // Remove admin role from ops user check? bootstrap requires !hasAnyAdmin(), so create a clean store
@@ -962,43 +963,45 @@ test('WA-REV-01 CONC-04: overlapping bootstrap A (tx fail 503) leaves regulatory
     throw new Error('Simulated bootstrap transaction failure (503)');
   };
 
-  await withServer({ store: cleanStore, firestoreDb: db, verifyIdToken: verifier }, async (baseUrl, container, req) => {
-    const reqAPromise = req('/api/auth/bootstrap', {
-      method: 'POST',
-      headers: { Origin: baseUrl },
-      body: { idToken: ownerTok },
-    });
-    await txEnteredPromise;
-
-    try {
-      const resB = await req('/api/regulatory', {
+  await withEnv({ INITIAL_ADMIN_UID: 'owner-conc04' }, async () => {
+    await withServer({ store: cleanStore, firestoreDb: db, verifyIdToken: verifier }, async (baseUrl, container, req) => {
+      const reqAPromise = req('/api/auth/bootstrap', {
         method: 'POST',
-        cookie: staffBCookie,
-        body: {
-          documentNumber: 'KP-CONC-04-B',
-          documentTitle: 'Dokumen B Saat Bootstrap Gagal',
-          documentType: 'Keputusan',
-          regulatoryCategory: 'regulasi_teknis_penerbangan',
-          issuingAuthority: 'Kemenhub',
-          publicationDate: '2026-01-15',
-          effectiveDate: '2026-02-01',
-          versionNumber: '1.0',
-          operationalDomain: 'ARFF Rescue',
-          sourceReference: 'CONC-04',
-          contentText: 'Pasal 1 Dokumen B tetap utuh meski transaksi bootstrap gagal.',
-        },
+        headers: { Origin: baseUrl },
+        body: { idToken: ownerTok },
       });
-      assert.equal(resB.status, 201);
-    } finally {
-      releaseTx();
-    }
+      await txEnteredPromise;
 
-    const resA = await reqAPromise;
-    assert.equal(resA.status, 503);
-    assert.equal(container.store.bootstrapLock, null);
-    assert.equal(db.hasDoc('system_bootstrap/CGK'), false);
-    assert.equal(container.store.regulatoryDocuments.size, 1);
-    assert.equal(db.countCollection('regulatory_documents'), 1);
+      try {
+        const resB = await req('/api/regulatory', {
+          method: 'POST',
+          cookie: staffBCookie,
+          body: {
+            documentNumber: 'KP-CONC-04-B',
+            documentTitle: 'Dokumen B Saat Bootstrap Gagal',
+            documentType: 'Keputusan',
+            regulatoryCategory: 'regulasi_teknis_penerbangan',
+            issuingAuthority: 'Kemenhub',
+            publicationDate: '2026-01-15',
+            effectiveDate: '2026-02-01',
+            versionNumber: '1.0',
+            operationalDomain: 'ARFF Rescue',
+            sourceReference: 'CONC-04',
+            contentText: 'Pasal 1 Dokumen B tetap utuh meski transaksi bootstrap gagal.',
+          },
+        });
+        assert.equal(resB.status, 201);
+      } finally {
+        releaseTx();
+      }
+
+      const resA = await reqAPromise;
+      assert.equal(resA.status, 503);
+      assert.equal(container.store.bootstrapLock, null);
+      assert.equal(db.hasDoc('system_bootstrap/CGK'), false);
+      assert.equal(container.store.regulatoryDocuments.size, 1);
+      assert.equal(db.countCollection('regulatory_documents'), 1);
+    });
   });
 });
 
@@ -1078,65 +1081,71 @@ test('WA-REV-07: multi-instance bootstrap shares 1 Firestore DB atomically and b
   const tok1 = 'multi-instance-owner-token-1-valid';
   const tok2 = 'multi-instance-owner-token-2-valid';
   const verifier = makeFakeVerifier({
-    [tok1]: { uid: 'owner-inst-1', email: BOOTSTRAPPED_ADMIN_EMAIL, email_verified: true, name: 'Owner 1' },
-    [tok2]: { uid: 'owner-inst-2', email: BOOTSTRAPPED_ADMIN_EMAIL, email_verified: true, name: 'Owner 2' },
+    [tok1]: { uid: 'owner-inst-1', email: 'initial-owner@cgk.test', email_verified: true, name: 'Owner 1' },
+    [tok2]: { uid: 'owner-inst-2', email: 'initial-owner@cgk.test', email_verified: true, name: 'Owner 2' },
   });
 
-  // Two completely separate AppContainer + MemoryStore instances sharing 1 Firestore DB
-  await withServer({ store: new MemoryStore(), firestoreDb: sharedDb, verifyIdToken: verifier }, async (url1, _c1, req1) => {
-    await withServer({ store: new MemoryStore(), firestoreDb: sharedDb, verifyIdToken: verifier }, async (url2, _c2, req2) => {
-      const [p1A, p1B] = await Promise.all([
-        req1('/api/auth/bootstrap', { method: 'POST', headers: { Origin: url1 }, body: { idToken: tok1 } }),
-        req2('/api/auth/bootstrap', { method: 'POST', headers: { Origin: url2 }, body: { idToken: tok2 } }),
-      ]);
-      assert.deepEqual([p1A.status, p1B.status].sort((a, b) => a - b), [201, 409]);
-      assert.equal(sharedDb.getDoc('system_bootstrap/CGK')?.locked, true);
-    });
-  });
-
-  // Path 2 across 2 fresh instances sharing 1 already-locked DB
-  const sharedDb2 = new TransactionalFakeFirestoreDb();
-  await withServer({ store: new MemoryStore(), firestoreDb: sharedDb2, verifyIdToken: verifier }, async (url1, _c1, req1) => {
-    await withServer({ store: new MemoryStore(), firestoreDb: sharedDb2, verifyIdToken: verifier }, async (url2, _c2, req2) => {
-      const [p2A, p2B] = await Promise.all([
-        req1('/api/auth/firebase-session', { method: 'POST', headers: { Origin: url1 }, body: { idToken: tok1 } }),
-        req2('/api/auth/firebase-session', { method: 'POST', headers: { Origin: url2 }, body: { idToken: tok2 } }),
-      ]);
-      assert.deepEqual([p2A.status, p2B.status].sort((a, b) => a - b), [200, 403]);
-    });
-  });
-
-  // Production MUST reject Firestore adapter lacking runTransaction (use fresh unlocked DB!)
-  const prodSecret = crypto.randomBytes(32).toString('base64url');
-  const unlockedDb = new TransactionalFakeFirestoreDb();
-  const noTxDb: FirestoreLikeDb = {
-    collection: (name) => unlockedDb.collection(name),
-    batch: () => unlockedDb.batch(),
-  };
-  await withEnv({ NODE_ENV: 'production', SESSION_SECRET: prodSecret }, async () => {
-    const prodStore = new MemoryStore();
-    const prodContainer = createApp(prodStore, { verifyIdToken: verifier });
-    await prodContainer.firestoreSync.attachAndHydrate(prodStore, noTxDb, {
-      projectId: 'test-prod-no-tx',
-      databaseId: 'test-prod-no-tx-db',
-    });
-    const noTxServer = http.createServer(prodContainer.app);
-    await new Promise<void>((resolve) => noTxServer.listen(0, '127.0.0.1', resolve));
-    const addr = noTxServer.address();
-    const base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
-    try {
-      const res = await fetch(`${base}/api/auth/bootstrap`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: base },
-        body: JSON.stringify({ idToken: tok1 }),
+  await withEnv({ INITIAL_ADMIN_UID: 'owner-inst-1' }, async () => {
+    // Two completely separate AppContainer + MemoryStore instances sharing 1 Firestore DB
+    await withServer({ store: new MemoryStore(), firestoreDb: sharedDb, verifyIdToken: verifier }, async (url1, _c1, req1) => {
+      await withServer({ store: new MemoryStore(), firestoreDb: sharedDb, verifyIdToken: verifier }, async (url2, _c2, req2) => {
+        const [p1A, p1B] = await Promise.all([
+          req1('/api/auth/bootstrap', { method: 'POST', headers: { Origin: url1 }, body: { idToken: tok1 } }),
+          req2('/api/auth/bootstrap', { method: 'POST', headers: { Origin: url2 }, body: { idToken: tok1 } }),
+        ]);
+        assert.deepEqual([p1A.status, p1B.status].sort((a, b) => a - b), [201, 409]);
+        assert.equal(sharedDb.getDoc('system_bootstrap/CGK')?.locked, true);
       });
-      assert.equal(res.status, 503);
-      const body = (await res.json()) as { error?: { code?: string } };
-      assert.equal(body.error?.code, 'PERSISTENCE_WRITE_FAILED');
-    } finally {
-      await new Promise<void>((resolve, reject) =>
-        noTxServer.close((err) => (err ? reject(err) : resolve()))
-      );
-    }
+    });
+
+    // Unregistered users across 2 fresh instances MUST both be denied (Path 2 auto-reprovisioning removed)
+    const sharedDb2 = new TransactionalFakeFirestoreDb();
+    await withServer({ store: new MemoryStore(), firestoreDb: sharedDb2, verifyIdToken: verifier }, async (url1, c1, req1) => {
+      await withServer({ store: new MemoryStore(), firestoreDb: sharedDb2, verifyIdToken: verifier }, async (url2, c2, req2) => {
+        const [p2A, p2B] = await Promise.all([
+          req1('/api/auth/firebase-session', { method: 'POST', headers: { Origin: url1 }, body: { idToken: tok1 } }),
+          req2('/api/auth/firebase-session', { method: 'POST', headers: { Origin: url2 }, body: { idToken: tok2 } }),
+        ]);
+        assert.deepEqual([p2A.status, p2B.status], [403, 403]);
+        assert.equal(p2A.json.error?.code, 'NOT_ALLOWLISTED');
+        assert.equal(p2B.json.error?.code, 'NOT_ALLOWLISTED');
+        assert.equal(c1.store.users.size, 0);
+        assert.equal(c2.store.users.size, 0);
+      });
+    });
+
+    // Production MUST reject Firestore adapter lacking runTransaction (use fresh unlocked DB!)
+    const prodSecret = crypto.randomBytes(32).toString('base64url');
+    const unlockedDb = new TransactionalFakeFirestoreDb();
+    const noTxDb: FirestoreLikeDb = {
+      collection: (name) => unlockedDb.collection(name),
+      batch: () => unlockedDb.batch(),
+    };
+    await withEnv({ NODE_ENV: 'production', SESSION_SECRET: prodSecret }, async () => {
+      const prodStore = new MemoryStore();
+      const prodContainer = createApp(prodStore, { verifyIdToken: verifier });
+      await prodContainer.firestoreSync.attachAndHydrate(prodStore, noTxDb, {
+        projectId: 'test-prod-no-tx',
+        databaseId: 'test-prod-no-tx-db',
+      });
+      const noTxServer = http.createServer(prodContainer.app);
+      await new Promise<void>((resolve) => noTxServer.listen(0, '127.0.0.1', resolve));
+      const addr = noTxServer.address();
+      const base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+      try {
+        const res = await fetch(`${base}/api/auth/bootstrap`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Origin: base },
+          body: JSON.stringify({ idToken: tok1 }),
+        });
+        assert.equal(res.status, 503);
+        const body = (await res.json()) as { error?: { code?: string } };
+        assert.equal(body.error?.code, 'PERSISTENCE_WRITE_FAILED');
+      } finally {
+        await new Promise<void>((resolve, reject) =>
+          noTxServer.close((err) => (err ? reject(err) : resolve()))
+        );
+      }
+    });
   });
 });

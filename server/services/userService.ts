@@ -8,19 +8,18 @@ import type {
 import { isValidRole } from '../../shared/rbac.ts';
 import { ACTIVE_AIRPORT_CODES, PILOT_AIRPORT } from '../config.ts';
 import type { MemoryStore } from '../store/memoryStore.ts';
-import { hashPassword } from '../security/password.ts';
 import { revokeAllUserSessions } from '../security/tokens.ts';
 import { AppError } from '../security/sanitize.ts';
 import type { AuditService } from './auditService.ts';
 
 export interface CreateUserInput {
+  uid?: string;
   displayName: string;
   email: string;
   department: string;
   position: string;
   role: RoleCode;
   airportScope?: string[];
-  password: string;
   emailVerified?: boolean;
   allowlisted?: boolean;
   accountStatus?: AccountStatus;
@@ -99,8 +98,15 @@ export class UserService {
     if (!isValidRole(input.role)) {
       throw new AppError(400, 'INVALID_ROLE', 'Role yang dipilih tidak valid.');
     }
-    if (!input.password || input.password.length < 8) {
-      throw new AppError(400, 'WEAK_PASSWORD', 'Kata sandi awal minimal 8 karakter.');
+
+    const explicitUid = input.uid?.trim();
+    if (explicitUid) {
+      if (!/^[a-zA-Z0-9_-]{4,128}$/.test(explicitUid)) {
+        throw new AppError(400, 'INVALID_UID', 'Format Firebase UID tidak valid.');
+      }
+      if (this.store.users.has(explicitUid)) {
+        throw new AppError(409, 'UID_EXISTS', 'Firebase UID sudah terdaftar pada sistem.');
+      }
     }
 
     const requestedScope =
@@ -117,9 +123,8 @@ export class UserService {
       );
     }
 
-    const passwordHash = await hashPassword(input.password);
     const now = new Date().toISOString();
-    const uid = `usr_${crypto.randomUUID()}`;
+    const uid = explicitUid || `usr_${crypto.randomUUID()}`;
 
     const stored = {
       uid,
@@ -129,10 +134,10 @@ export class UserService {
       position: input.position.trim(),
       role: input.role,
       airportScope: Array.from(new Set(requestedScope)),
-      accountStatus: input.accountStatus ?? 'active',
-      emailVerified: input.emailVerified ?? true,
-      allowlisted: input.allowlisted ?? true,
-      passwordHash,
+      accountStatus: input.accountStatus ?? 'pending',
+      emailVerified: input.emailVerified ?? false,
+      allowlisted: input.allowlisted ?? false,
+      passwordHash: '',
       createdAt: now,
       updatedAt: now,
       createdBy: actor.uid,
@@ -163,7 +168,9 @@ export class UserService {
       throw err;
     }
 
-    return this.store.toPublicUser(stored);
+    const publicUser = this.store.toPublicUser(stored);
+    this.store.persistence?.saveUser(publicUser);
+    return publicUser;
   }
 
   /**
@@ -227,6 +234,7 @@ export class UserService {
       throw err;
     }
 
+    this.store.persistence?.saveUser(after);
     if (allowlistRemoved) {
       revokeAllUserSessions(this.store, uid);
     }
@@ -299,6 +307,7 @@ export class UserService {
       throw err;
     }
 
+    this.store.persistence?.saveUser(after);
     // Immediate propagation: revoke active sessions so old privilege cannot persist (RBAC-T08)
     revokeAllUserSessions(this.store, uid);
 
@@ -355,51 +364,11 @@ export class UserService {
       throw err;
     }
 
+    this.store.persistence?.saveUser(after);
     if (targetStatus === 'suspended') {
       revokeAllUserSessions(this.store, uid);
     }
 
     return after;
-  }
-
-  public async resetPasswordByAdmin(
-    actor: AuthenticatedPrincipal,
-    uid: string,
-    newPassword: string,
-    correlationId: string
-  ): Promise<void> {
-    if (!newPassword || newPassword.length < 8) {
-      throw new AppError(400, 'WEAK_PASSWORD', 'Kata sandi baru minimal 8 karakter.');
-    }
-    const stored = this.store.users.get(uid);
-    if (!stored || !stored.airportScope.some((code) => actor.airportScope.includes(code))) {
-      throw new AppError(404, 'USER_NOT_FOUND', 'Pengguna tidak ditemukan.');
-    }
-
-    const prevHash = stored.passwordHash;
-    stored.passwordHash = await hashPassword(newPassword);
-    stored.updatedAt = new Date().toISOString();
-    stored.updatedBy = actor.uid;
-
-    try {
-      this.audit.record({
-        actorUid: actor.uid,
-        actorEmail: actor.email,
-        actorRole: actor.role,
-        airportCode: PILOT_AIRPORT.airportCode,
-        action: 'user.password_reset',
-        resourceType: 'user',
-        resourceId: uid,
-        result: 'SUCCESS',
-        correlationId,
-        metadata: { initiatedBy: 'system_administrator', sessionsRevoked: true },
-        mandatory: true,
-      });
-    } catch (err) {
-      stored.passwordHash = prevHash;
-      throw err;
-    }
-
-    revokeAllUserSessions(this.store, uid);
   }
 }

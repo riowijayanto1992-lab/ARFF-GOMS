@@ -15,31 +15,16 @@ import type { MemoryStore } from '../store/memoryStore.ts';
 
 const firebaseSessionSchema = z
   .object({
-    idToken: z.string().min(20, 'Token Firebase tidak valid.').max(16384).optional(),
-  })
-  .strict();
-
-const loginSchema = z
-  .object({
-    email: z.string().email('Format email tidak valid.'),
-    password: z.string().min(1, 'Kata sandi wajib diisi.'),
-    airportCode: z.string().optional(),
+    idToken: z.string().min(20, 'Token autentikasi tidak valid.').max(16384).optional(),
   })
   .strict();
 
 // Strict schema rejects any client-supplied uid, role, airportScope, accountStatus, allowlisted, or isAdmin
 const bootstrapSchema = z
   .object({
-    idToken: z.string().min(20, 'Token Firebase tidak valid.').max(16384).optional(),
+    idToken: z.string().min(20, 'Token autentikasi tidak valid.').max(16384).optional(),
     displayName: z.string().min(2, 'Nama lengkap minimal 2 karakter.').max(100).optional(),
     position: z.string().max(100).optional(),
-    password: z.string().min(8, 'Kata sandi minimal 8 karakter.').max(128).optional(),
-  })
-  .strict();
-
-const resetRequestSchema = z
-  .object({
-    email: z.string().email('Format email tidak valid.'),
   })
   .strict();
 
@@ -56,16 +41,16 @@ function extractFirebaseIdToken(req: Request, bodyToken?: string): string | null
 }
 
 /**
- * Explicit public exception allowlist for /api/auth:
- * - GET  /status                  (public metadata)
- * - POST /bootstrap               (CSRF + Firebase ID token + one-time bootstrap lock)
- * - POST /firebase-session        (CSRF + Firebase ID token)
- * - POST /session                 (alias of /firebase-session)
- * - POST /login                   (CSRF + break-glass gate disabled by default in production)
- * - POST /password-reset-request  (rate-limited manual_admin_only audit request)
- * - POST /logout                  (CSRF when session cookie present)
+ * Explicit public exception allowlist for /api/auth (Google SSO only):
+ * - GET  /status           (public metadata)
+ * - POST /bootstrap        (CSRF + Firebase ID token + INITIAL_ADMIN_UID + atomic lock)
+ * - POST /firebase-session (CSRF + Firebase ID token)
+ * - POST /session          (alias of /firebase-session)
+ * - POST /logout           (CSRF when session cookie present)
  * Protected routes:
- * - GET  /me                      (requires authenticate middleware)
+ * - GET  /me               (requires authenticate middleware)
+ *
+ * Legacy local password login & reset routes have been permanently removed (CR-AUTH-001).
  */
 export function createAuthRoutes(
   authService: AuthService,
@@ -85,18 +70,14 @@ export function createAuthRoutes(
     windowMs: 60 * 1000,
     maxRequests: 100,
   });
-  const resetLimiter = createInMemoryRateLimiter({
-    name: 'auth-reset',
-    windowMs: 15 * 60 * 1000,
-    maxRequests: 15,
-  });
 
   router.get('/status', (_req, res) => {
     const cfg = configService.getConfig();
     res.json({
       airport: PILOT_AIRPORT,
+      authMethod: 'google_sso',
       bootstrapRequired: authService.isBootstrapRequired(),
-      envAdminConfigured: authService.isEnvAdminConfigured(),
+      initialAdminProvisioningConfigured: authService.isInitialAdminProvisioningConfigured(),
       persistenceMode: cfg.persistenceMode,
       smtpDeliveryEnabled: cfg.smtpDeliveryEnabled,
     });
@@ -107,7 +88,7 @@ export function createAuthRoutes(
       res.status(403).json({
         error: {
           code: 'CSRF_REJECTED',
-          message: 'Permintaan bootstrap ditolak oleh validasi asal permintaan (CSRF).',
+          message: 'Permintaan tidak dapat diproses. Silakan muat ulang halaman.',
           correlationId: req.correlationId,
         },
       });
@@ -121,7 +102,7 @@ export function createAuthRoutes(
         res.status(401).json({
           error: {
             code: 'FIREBASE_TOKEN_REQUIRED',
-            message: 'Token Google Firebase yang terverifikasi wajib disertakan untuk bootstrap.',
+            message: 'Sesi Google yang terverifikasi diperlukan untuk melanjutkan.',
             correlationId: req.correlationId,
           },
         });
@@ -133,13 +114,11 @@ export function createAuthRoutes(
         {
           displayName: parsed.displayName,
           position: parsed.position,
-          password: parsed.password,
         },
         req.correlationId,
         firestoreSync
       );
       setSessionCookie(res, result.token, result.expiresAt);
-      // Never expose raw session token in JSON response body
       res.status(201).json({
         user: result.user,
         expiresAt: result.expiresAt,
@@ -149,70 +128,12 @@ export function createAuthRoutes(
     }
   });
 
-  router.post('/login', loginLimiter, async (req, res, next) => {
-    if (!authService.isBreakGlassEnabled()) {
-      res.status(403).json({
-        error: {
-          code: 'BREAK_GLASS_DISABLED',
-          message:
-            'Login kata sandi darurat (break-glass) dinonaktifkan secara default pada mode produksi. Gunakan Google SSO.',
-          correlationId: req.correlationId,
-        },
-      });
-      return;
-    }
-
-    if (!isSafeCookieMutation(req)) {
-      res.status(403).json({
-        error: {
-          code: 'CSRF_REJECTED',
-          message: 'Permintaan login ditolak oleh validasi asal permintaan (CSRF).',
-          correlationId: req.correlationId,
-        },
-      });
-      return;
-    }
-
-    const executeLogin = async () => {
-      try {
-        const parsed = loginSchema.parse(req.body);
-        const result = await authService.login(
-          {
-            email: parsed.email,
-            password: parsed.password,
-            requestedAirportCode: parsed.airportCode,
-          },
-          req.correlationId
-        );
-        if (firestoreSync?.isActive()) {
-          await firestoreSync.flushPendingWrites();
-        }
-        setSessionCookie(res, result.token, result.expiresAt);
-        // Never expose raw session token in JSON response body (pure HttpOnly cookie session)
-        res.json({
-          user: result.user,
-          expiresAt: result.expiresAt,
-        });
-      } catch (err) {
-        if (firestoreSync?.isActive() && store) {
-          firestoreSync.rollbackCurrentScope(store);
-        }
-        next(err);
-      }
-    };
-    if (firestoreSync?.isActive() && store) {
-      await firestoreSync.runInWriteBatchWithRollback(store, executeLogin);
-    } else {
-      await executeLogin();
-    }
-  });
-
   const handleFirebaseSessionExchange: RequestHandler = async (req, res, next) => {
     if (!isSafeCookieMutation(req)) {
       res.status(403).json({
         error: {
           code: 'CSRF_REJECTED',
-          message: 'Permintaan pertukaran sesi ditolak oleh validasi asal permintaan (CSRF).',
+          message: 'Permintaan tidak dapat diproses. Silakan muat ulang halaman.',
           correlationId: req.correlationId,
         },
       });
@@ -227,7 +148,7 @@ export function createAuthRoutes(
           res.status(401).json({
             error: {
               code: 'FIREBASE_TOKEN_REQUIRED',
-              message: 'Token Google Firebase wajib disertakan.',
+              message: 'Sesi Anda telah berakhir. Silakan masuk kembali.',
               correlationId: req.correlationId,
             },
           });
@@ -281,7 +202,7 @@ export function createAuthRoutes(
       res.status(403).json({
         error: {
           code: 'CSRF_REJECTED',
-          message: 'Permintaan keluar ditolak oleh perlindungan CSRF.',
+          message: 'Permintaan keluar tidak dapat diproses.',
           correlationId: req.correlationId,
         },
       });
@@ -324,16 +245,6 @@ export function createAuthRoutes(
 
   router.get('/me', authenticate, (req, res) => {
     res.json({ user: req.principal });
-  });
-
-  router.post('/password-reset-request', resetLimiter, (req, res, next) => {
-    try {
-      const parsed = resetRequestSchema.parse(req.body);
-      const result = authService.requestPasswordReset(parsed.email, req.correlationId);
-      res.json(result);
-    } catch (err) {
-      next(err);
-    }
   });
 
   return router;

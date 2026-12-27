@@ -1,0 +1,36 @@
+{
+  "snapshot": "pre-cr-002e-inc4-snapshot",
+  "baseline": "CR-002E Increment 4A (342/342 Sequential PASS)",
+  "createdAt": "2026-12-27T01:17:00Z",
+  "files": {
+    "package.json": {
+      "backup": "package.json.bak",
+      "sha256": "cc9b891bc88c217fb76f1d2c3ce434785133216213c0966413402e671bc7ccf4"
+    },
+    "bun.lock": {
+      "backup": "bun.lock.bak",
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290"
+    },
+    "server/services/parserIsolationService.ts": {
+      "backup": "parserIsolationService.ts.bak",
+      "sha256": "dccedf357e2abd278913960ce42099de08ac4ccc4708743371bdb3d3f0eac168"
+    },
+    "server/services/parserIsolationWorker.ts": {
+      "backup": "parserIsolationWorker.ts.bak",
+      "sha256": "a1c93ad6e2fa3239a46f5a766edf9b1652637367d702ae631ebec50362f71327"
+    },
+    "tests/cr002e.parserIsolation.test.ts": {
+      "backup": "cr002e.parserIsolation.test.ts.bak",
+      "sha256": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3"
+    },
+    "ARFF_CORE_NEXT_DEVELOPMENT_ROADMAP.md": {
+      "backup": "ARFF_CORE_NEXT_DEVELOPMENT_ROADMAP.md.bak",
+      "sha256": "705cf5a078576b5e7f2b84f357acc00bb439045ffd506c9966e03ea8e048951d"
+    }
+  },
+  "rollback": [
+    "Copy each .bak file back to its original path and verify SHA-256 matches.",
+    "Remove server/services/pptxExtractionAdapter.ts, tests/fixtures/syntheticPptxBuilder.ts, and tests/cr002e.pptxAdapter.test.ts.",
+    "Verify bun.lock unchanged and re-run NODE_ENV=test npm test -- --test-concurrency=1 (expected 342/342 PASS)."
+  ]
+}

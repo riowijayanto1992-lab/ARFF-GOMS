@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/stage1.acceptance.test.ts tests/stage2.acceptance.test.ts tests/remediation.security.test.ts tests/waveA.security.test.ts"
+    "test": "tsx --test tests/stage1.acceptance.test.ts tests/stage2.acceptance.test.ts tests/remediation.security.test.ts tests/waveA.security.test.ts tests/cr001.acceptance.test.ts tests/cr002a.alignment.test.ts tests/cr002b.taxonomy.test.ts tests/cr002c.lifecycle.test.ts tests/crAuth001.sso.test.ts tests/crAuth002b.persistence.test.ts tests/crAuth002c.hardening.test.ts tests/authFreezeV1.acceptance.test.ts tests/cr002d.malwareFoundation.test.ts tests/cr002e.extractionContract.test.ts tests/cr002e.pdfAdapter.test.ts tests/cr002e.docxAdapter.test.ts tests/cr002e.parserIsolation.test.ts tests/cr002e.pptxAdapter.test.ts tests/cr002e.securityCitation.test.ts tests/cr002e.persistenceOcr.test.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -21,13 +21,16 @@
     "dotenv": "^17.2.3",
     "eslint": "^10.17.0",
     "express": "^4.21.2",
+    "fast-xml-parser": "5.12.2",
     "firebase": "^13.5.1",
     "firebase-admin": "^14.7.0",
     "lucide-react": "^0.546.0",
     "multer": "^2.5.0",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "vite": "^8.3.0",
+    "yauzl": "3.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
