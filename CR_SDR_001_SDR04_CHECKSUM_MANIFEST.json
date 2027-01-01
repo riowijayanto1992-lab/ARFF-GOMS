@@ -1,0 +1,82 @@
+{
+  "manifestVersion": "1.0",
+  "changeRequest": "CR-SDR-001",
+  "phase": "SDR-04 — Central AI Engine & Verified Extractive RAG",
+  "mode": "LOCAL SYNTHETIC ONLY — USD 0",
+  "generatedAt": "2026-12-31T04:39:00-08:00",
+  "ownerDecision": {
+    "sdr03": "ACCEPTED WITH CONDITIONS — CLOSED",
+    "sdr04": "APPROVED",
+    "sdr05to14": "NOT AUTHORIZED",
+    "crOps001Inc09to11": "ON HOLD",
+    "productionReadiness": "BLOCKED"
+  },
+  "verification": {
+    "totalTestsPassed": 934,
+    "baselineTestsPassed": 922,
+    "newSdr04TestsPassed": 12,
+    "testsFailed": 0,
+    "typecheckErrors": 0,
+    "compileApplet": "PASS",
+    "eagerBundleRawBytes": 449164,
+    "eagerBundleKB": 449.16,
+    "eagerBundleGzipBytes": 130262,
+    "eagerBundleUnder500kB": true,
+    "actualAiApiCalled": false,
+    "genaiImports": 0,
+    "estimatedCostUsd": 0,
+    "newDependencies": 0,
+    "frozenCoreDrift": 0,
+    "dependencyAuditModeratePreExisting": 3
+  },
+  "filesSha256": {
+    "shared/sdrAiEngine.ts": {
+      "sha256": "21d0852c9cdfc6c1f49d8bcd05ac8c15408f814e311c28ed9603018e54948afe",
+      "bytes": 13315
+    },
+    "server/services/sdr/sdrAiProviderAdapter.ts": {
+      "sha256": "72d8896f1870f599a9919e7f2d766e3707d3c7fda7f6633729f1057e0a0c0202",
+      "bytes": 2480
+    },
+    "server/services/sdr/sdrAiRetrievalRepository.ts": {
+      "sha256": "9e3aa6e77e6bdfbee3947d32c84e75b7d9c6dbc3356fa84d9318e48a113dfbca",
+      "bytes": 1724
+    },
+    "server/services/sdr/sdrAiEngineService.ts": {
+      "sha256": "01f904d79d580010ad0c2b8cf14f2882e00c35ec78e4d67c73d0ca0cabc77db8",
+      "bytes": 25583
+    },
+    "server/routes/sdrAiEngineRoutes.ts": {
+      "sha256": "0932de9ee7a6816d0c869345f345e9aef18057e43fe8925a93c507e9f37315b3",
+      "bytes": 2404
+    },
+    "sdr-ai-engine-preview.html": {
+      "sha256": "1d75a5e0612528c74fda0bb3bbaec7555d3979021b4271d927d5f015f062d7be",
+      "bytes": 789
+    },
+    "src/pages/sdr/sdrAiEnginePreviewMain.tsx": {
+      "sha256": "c1ceecd6a74822568fd0def1054e4df3e064bd8ce8dc0c1d6ce09dc64c1addd5",
+      "bytes": 214
+    },
+    "src/pages/sdr/SdrAiEnginePreview.tsx": {
+      "sha256": "ba652c87b19a2be08e2738d3df614ecde545994d17dddc659198c7722d90ecd5",
+      "bytes": 33715
+    },
+    "tests/crSdr001.sdr04.aiEngineRag.test.ts": {
+      "sha256": "c58e8400582de181a2b392c070d283d201fa4fb305b75fd9742a2d4437309e25",
+      "bytes": 17697
+    },
+    "CR_SDR_001_SDR04_IMPLEMENTATION_REPORT.md": {
+      "sha256": "7b266a929ae83234456157e858b9b7281a9dc5af4e15ae08eb4ba6320bdaf652",
+      "bytes": 4487
+    },
+    "CR_SDR_001_SDR04_TEST_REPORT.md": {
+      "sha256": "59c4467a24445b7951d1e82b1f263cecb9328ccfe95884ef3984ff79dc8be604",
+      "bytes": 3496
+    },
+    "CR_SDR_001_SDR04_OPEN_ISSUES_REGISTER.md": {
+      "sha256": "1a2f1f4fd3f9ecad7f2f63ce66689691bea59e77f004a5fc4d8165999548f608",
+      "bytes": 2786
+    }
+  }
+}

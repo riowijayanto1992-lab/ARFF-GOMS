@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" fill="none">
+  <title>ARFF SAGE — Horizontal Lockup Placeholder (Light · Pending Owner Approval)</title>
+  <rect width="640" height="160" rx="20" fill="#FFFFFF"/>
+  <rect x="2" y="2" width="636" height="156" rx="18" stroke="#E2E8F0" stroke-width="2"/>
+  <g transform="translate(28, 22)">
+    <rect width="116" height="116" rx="22" fill="#E6F8F7" stroke="#008B8B" stroke-width="2"/>
+    <path d="M58 18L92 33V62C92 82 76 96 58 103C40 96 24 82 24 62V33L58 18Z" stroke="#0B1F3A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M40 48C48 44 54 48 58 53C62 48 68 44 76 48V74C68 70 62 74 58 79C54 74 48 70 40 74V48Z" fill="#008B8B" fill-opacity="0.2" stroke="#0B1F3A" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="58" cy="36" r="5" fill="#008B8B"/>
+  </g>
+  <text x="168" y="76" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="44" font-weight="800" letter-spacing="2.4" fill="#0B1F3A">ARFF <tspan fill="#008B8B">SAGE</tspan></text>
+  <text x="170" y="102" font-family="Public Sans, system-ui, sans-serif" font-size="13" font-weight="600" letter-spacing="1.8" fill="#164E78">STANDARDS • ANALYSIS • GUIDANCE • EXPERTISE</text>
+  <text x="170" y="124" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#667085">PLACEHOLDER LOCKUP — PENDING OWNER APPROVAL</text>
+</svg>

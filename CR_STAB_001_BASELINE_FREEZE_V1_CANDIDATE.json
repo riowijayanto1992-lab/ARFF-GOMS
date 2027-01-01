@@ -1,0 +1,85 @@
+{
+  "manifestVersion": "1.0.0",
+  "candidateId": "CR-STAB-001-FREEZE-V1.0-CANDIDATE",
+  "program": "ARFF CORE",
+  "changeRequest": "CR-STAB-001",
+  "organization": "PT Angkasa Pura Indonesia",
+  "airport": "Soekarno-Hatta International Airport (CGK / WIII)",
+  "date": "2026-12-30",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "freezeStatus": "CANDIDATE — PENDING FINAL PROJECT OWNER APPROVAL",
+  "stage04SyntheticReadiness": "CONDITIONALLY READY — NOT AUTHORIZED",
+  "stage04AiAndRealDataReadiness": "BLOCKED — NOT AUTHORIZED",
+  "productionReadiness": "BLOCKED",
+  "aepCgkSourceStatus": {
+    "documentId": "CGK-AEP-2025-REV00",
+    "status": "SOURCE_RECEIVED — PENDING_VALIDATION",
+    "contentAccess": "BLOCKED_SOURCE_ACCESS",
+    "declaredPages": 474,
+    "declaredStructure": "9 BAB, 13 Appendix",
+    "proposedClassification": "L3 — RESTRICTED",
+    "declaredPreparationDate": "2025-07-11",
+    "declaredApprovalDate": "2025-08-04",
+    "chronologicalRisk": "AEP-TEMP-01 (predates PR-DJPU 06/2026 eff. 2026-07-01, UU 21/2025 eff. 2025-12-24, and ICAO Annex 14 Amdt 18 phased dates 2025-11-27 / 2026-11-26)"
+  },
+  "technicalVerification": {
+    "regressionTests": {
+      "command": "NODE_ENV=test npm test -- --test-concurrency=1",
+      "total": 819,
+      "passed": 819,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "suites": 26,
+      "durationSeconds": 135.15
+    },
+    "typeScriptCheck": "PASS (tsc --noEmit, 0 errors)",
+    "productionBuild": {
+      "command": "NODE_ENV=production npm run build",
+      "buildTimeSeconds": 2.0,
+      "jsChunks": 27,
+      "chunkSizeWarnings": 0,
+      "entryRawBytes": 35233,
+      "entryGzipBytesNode": 11365,
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytesNode": 116576,
+      "eagerCssRawBytes": 65226,
+      "eagerCssGzipBytesNode": 12457,
+      "eagerJsPlusCssRawBytes": 441690,
+      "eagerJsPlusCssGzipBytesNode": 129033,
+      "allJsRawBytes": 1222292,
+      "allJsGzipBytesNode": 351432,
+      "under500KbJsPlusCss": true,
+      "lazyDataIsolated": true
+    },
+    "dependencyAudit": {
+      "command": "bun audit --json",
+      "findingsCount": 1,
+      "moderateDevToolingOnly": "minimatch@11.0.21 (GHSA-p9q2-3w37-w9wr, CVSS 5.9, via eslint@10.17.0)"
+    }
+  },
+  "preservedOpenBlockers": [
+    "INFRA-MALWARE-01 (Production malware scanner pending IT/SOC)",
+    "INFRA-SANDBOX-01 (OS sandbox parser isolation pending IT/SOC; productionSandboxReady=false)",
+    "STORAGE-RULES-01 (storage.rules draft hardened locally, NOT published)",
+    "AEP-ACCESS-01 (CGK-AEP-2025-REV00 BLOCKED_SOURCE_ACCESS)",
+    "REG-GAP-01..09 (Internal CGK sources, full primary clause texts, REG-SYNC-01)",
+    "QA-VIS-01 (Visual UAT, Lighthouse, CWV NOT TESTED)",
+    "SEC-CSP-01 / SEC-CSP-02 (HTML CSP Report-Only, 80+ inline styles)",
+    "DEP-AUDIT-01 (minimatch@11.0.21 moderate advisory, dev-tooling only)",
+    "PERF-ENV-01 (CI/CD must enforce NODE_ENV=production)",
+    "UX-AAR-01 / UX-AAR-02 (print-break-avoid undefined; 3 print tables missing overflow-x-auto)",
+    "UX-CLK-01 / UX-DLG-01 / UX-ERR-01 / PKG-HYGIENE-01 / TS-UNUSED-01"
+  ],
+  "approvalGate": {
+    "finalBaselineFreezeApproved": false,
+    "stage04Authorized": false,
+    "aiApiAuthorized": false,
+    "actualCgkDataAuthorized": false,
+    "billingAuthorized": false,
+    "deploymentAuthorized": false,
+    "note": "STOP — WAIT FOR FINAL PROJECT OWNER APPROVAL."
+  }
+}

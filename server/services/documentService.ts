@@ -635,7 +635,8 @@ export class DocumentService {
         )
       : { valid: false, reason: 'SCAN_RECORD_MISSING' };
 
-    if (secStatus !== 'CLEAN' || !scanCheck.valid) {
+    const isCurrentVersion = target.versionId === doc.currentVersionId;
+    if ((isCurrentVersion && doc.status === 'quarantined') || secStatus !== 'CLEAN' || !scanCheck.valid) {
       this.audit.recordSafe({
         actorUid: actor.uid,
         actorEmail: actor.email,
@@ -647,7 +648,12 @@ export class DocumentService {
         result: 'DENIED',
         correlationId,
         metadata: {
-          reason: secStatus !== 'CLEAN' ? `FILE_SECURITY_${secStatus}` : scanCheck.reason,
+          reason:
+            isCurrentVersion && doc.status === 'quarantined'
+              ? 'DOCUMENT_STATUS_QUARANTINED'
+              : secStatus !== 'CLEAN'
+                ? `FILE_SECURITY_${secStatus}`
+                : scanCheck.reason,
           fileSecurityStatus: secStatus,
         },
       });
@@ -658,32 +664,76 @@ export class DocumentService {
       );
     }
 
+    const expectedAirportPrefix = `airports/${doc.airportCode}/`;
+    if (
+      !target.storagePath ||
+      target.storagePath.includes('..') ||
+      target.storagePath.includes('\\') ||
+      !target.storagePath.startsWith(expectedAirportPrefix)
+    ) {
+      this.audit.recordSafe({
+        actorUid: actor.uid,
+        actorEmail: actor.email,
+        actorRole: actor.role,
+        airportCode: doc.airportCode,
+        action: 'auth.access_denied',
+        resourceType: 'document_version',
+        resourceId: `${doc.documentId}:${target.versionId}`,
+        result: 'DENIED',
+        correlationId,
+        metadata: { reason: 'storage_path_outside_airport_confinement' },
+      });
+      throw new AppError(
+        403,
+        'INVALID_STORAGE_PATH',
+        'Jalur penyimpanan dokumen tidak sah atau berada di luar isolasi bandara.'
+      );
+    }
+
     const blob = this.store.storageBlobs.get(target.storagePath);
     if (!blob) {
       throw new AppError(404, 'STORAGE_OBJECT_MISSING', 'Konten file versi tidak ditemukan di penyimpanan.');
     }
 
-    if (target.sha256Checksum) {
-      const actualChecksum = sha256Hex(blob.buffer);
-      if (actualChecksum !== target.sha256Checksum) {
-        this.audit.recordSafe({
-          actorUid: actor.uid,
-          actorEmail: actor.email,
-          actorRole: actor.role,
-          airportCode: doc.airportCode,
-          action: 'document.checksum_mismatch',
-          resourceType: 'document_version',
-          resourceId: `${doc.documentId}:${target.versionId}`,
-          result: 'DENIED',
-          correlationId,
-          metadata: { storedChecksum: target.sha256Checksum, actualChecksum },
-        });
-        throw new AppError(
-          409,
-          'CHECKSUM_MISMATCH',
-          'Integritas berkas gagal diverifikasi (SHA-256 tidak cocok). Unduhan diblokir.'
-        );
-      }
+    if (!target.sha256Checksum) {
+      this.audit.recordSafe({
+        actorUid: actor.uid,
+        actorEmail: actor.email,
+        actorRole: actor.role,
+        airportCode: doc.airportCode,
+        action: 'document.checksum_mismatch',
+        resourceType: 'document_version',
+        resourceId: `${doc.documentId}:${target.versionId}`,
+        result: 'DENIED',
+        correlationId,
+        metadata: { reason: 'checksum_missing' },
+      });
+      throw new AppError(
+        409,
+        'CHECKSUM_MISSING',
+        'Checksum integritas berkas tidak tersedia. Unduhan diblokir secara fail-closed.'
+      );
+    }
+
+    const actualChecksum = sha256Hex(blob.buffer);
+    if (actualChecksum !== target.sha256Checksum) {
+      this.audit.recordSafe({
+        actorUid: actor.uid,
+        actorEmail: actor.email,
+        actorRole: actor.role,
+        airportCode: doc.airportCode,
+        action: 'document.checksum_mismatch',
+        resourceType: 'document_version',
+        resourceId: `${doc.documentId}:${target.versionId}`,
+        result: 'DENIED',
+        correlationId,
+        metadata: { storedChecksum: target.sha256Checksum, actualChecksum },
+      });
+      throw new AppError(
+        409,
+        'CHECKSUM_MISMATCH',
+        'Integritas berkas gagal diverifikasi (SHA-256 tidak cocok). Unduhan diblokir.'
+      );
     }
 
     return blob.buffer;
@@ -744,7 +794,9 @@ export class DocumentService {
     const before = { ...existing };
     if (typeof input.documentName === 'string') existing.documentName = input.documentName.trim();
     if (typeof input.documentType === 'string') existing.documentType = input.documentType.trim();
-    if (typeof input.moduleCode === 'string') existing.moduleCode = input.moduleCode.trim().toUpperCase();
+    if (typeof input.moduleCode === 'string') {
+      existing.moduleCode = normalizeModuleCode(input.moduleCode, existing.moduleCode);
+    }
     if (typeof input.version === 'string') existing.version = input.version.trim();
     if (typeof input.description === 'string') existing.description = input.description.trim();
     existing.updatedAt = new Date().toISOString();

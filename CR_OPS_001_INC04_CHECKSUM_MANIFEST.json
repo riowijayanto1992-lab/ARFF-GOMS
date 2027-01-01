@@ -1,0 +1,124 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-OPS-001",
+  "increment": "Increment 04 — Equipment & Extinguishing Agent Management",
+  "date": "2026-12-30",
+  "environment": "LOCAL SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "modifiedFrozenFiles": 0,
+  "liveDatabaseMutations": 0,
+  "increment05To11Authorized": false,
+  "productionReadiness": "BLOCKED",
+  "ownerDecisionsApplied": {
+    "increment03": "ACCEPTED WITH CONDITIONS",
+    "increment04": "APPROVED"
+  },
+  "frozenBaselinePreserved": {
+    "manifestFile": "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json",
+    "manifestSha256": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+    "verificationResult": "53/53 MATCH",
+    "drift": 0
+  },
+  "inc01Preserved": {
+    "manifestFile": "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc02Preserved": {
+    "manifestFile": "CR_OPS_001_INC02_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "043c10e9f8a363100065a5a5dadde504c371b38ea4b8d8d7cc117b9eb94aaabb",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc03Preserved": {
+    "manifestFile": "CR_OPS_001_INC03_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "d2633d45c01c2d201106a7572d2e01e8496d61e120c64942a1ec3095805c8b32",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "newImplementationFilesSha256": {
+    "shared/opsEquipmentAgent.ts": "528577f71a3b0f29973e497eaaae9c84cf01afcdf18df5daf1e8e60654746cfd",
+    "server/services/ops/opsEquipmentAgentSeed.ts": "61c0cabdd832b1a4a639dfd4cbbe5c1f153e89f7165e69aae7bbc4be8bc187f5",
+    "server/services/ops/opsEquipmentAgentRepository.ts": "b479e590c0e5a1699c2752baa560ea04ff248f5a82ec309e63c46d8c120390a0",
+    "server/services/ops/opsEquipmentAgentService.ts": "fe1c21f5ffe1fc5842bb4fad641c9e62254e0a25dee185e30dad7784603aff8b",
+    "server/routes/opsEquipmentAgentRoutes.ts": "22d4bb6d2ee9b7f4a06023efa0d470be709437d90feb9e9f938e695b38afa747",
+    "ops-equipment-agent-preview.html": "f5a0c020a74953c2bfb91e020d504e90d08dbb72eda53bc7850c7f7518732608",
+    "src/pages/ops/opsEquipmentAgentPreviewMain.tsx": "b849118ea7ff9b51c1cd38dfbc8a8e408a9601ad5334b946430527cadbd3a9d6",
+    "src/pages/ops/OpsEquipmentAgentPreview.tsx": "c48ee27179c9acfc55ba18e1d4bba5d2714e6f2867c9b1e798e93c77ef95d825",
+    "tests/crOps001.inc04.opsEquipmentAgent.test.ts": "c8b9167bda77b735c8d51093376c07a15e87e52237c5943386640087d690b0ad"
+  },
+  "inc04ReportsSha256": {
+    "CR_OPS_001_INC04_IMPLEMENTATION_REPORT.md": "2751ecb0364a1540d5bab13284efdb6601a1cf78baa7e759a168e5ba10f2adfa",
+    "CR_OPS_001_INC04_TEST_REPORT.md": "84d4fdee18f30277e979ba6078d0b46cb4910aed6bbc80dd3bc084c89dd924e2",
+    "CR_OPS_001_INC04_OPEN_ISSUES_REGISTER.md": "3fe62f6e6c3b54e0897afa87e6ef6e1394b9a4ac3bfbda9b9f4e1253c03f2612"
+  },
+  "verification": {
+    "baselineRegression": "819/819 PASS (26 suites, 134,193.51 ms)",
+    "inc01Tests": "9/9 PASS (432.08 ms)",
+    "inc02Tests": "9/9 PASS (402.50 ms)",
+    "inc03Tests": "9/9 PASS (181.21 ms)",
+    "newInc04Tests": "9/9 PASS (215.87 ms)",
+    "combinedTests": "855/855 PASS",
+    "typeScriptCheck": "PASS (tsc --noEmit, 0 errors)",
+    "compileApplet": "PASS",
+    "lintApplet": "PASS",
+    "productionBuild": {
+      "command": "NODE_ENV=production npm run build",
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytes": 116576,
+      "eagerCssRawBytes": 67277,
+      "eagerCssGzipBytes": 12723,
+      "eagerJsPlusCssRawBytes": 443741,
+      "eagerJsPlusCssGzipBytes": 129299,
+      "deltaFromInc03Bytes": 0,
+      "under500Kb": true,
+      "lazyDataInBoot": false
+    },
+    "dependencyAudit": "1 moderate (minimatch@11.0.21, GHSA-p9q2-3w37-w9wr, dev-tooling only via eslint@10.17.0)",
+    "visualUat": "NOT TESTED"
+  },
+  "passivePorts": [
+    {
+      "port": "WHMS_INVENTORY_SYNC",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "AVIS_EQUIPMENT_INSPECTION",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "INC03_FLEET_CAPACITY_BOUNDARY",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "INC06_INSPECTION_WORK_ORDER",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    }
+  ],
+  "preservedOpenBlockers": {
+    "registerFile": "CR_OPS_001_INC04_OPEN_ISSUES_REGISTER.md",
+    "ids": [
+      "INFRA-MALWARE-01",
+      "INFRA-SANDBOX-01",
+      "STORAGE-RULES-01",
+      "AEP-ACCESS-01",
+      "REG-GAP-01..09",
+      "REG-SYNC-01",
+      "QA-VIS-01",
+      "SEC-CSP-01/02",
+      "DEP-AUDIT-01",
+      "PERF-ENV-01",
+      "UX-AAR-01/02",
+      "OPS-INC01-01..04",
+      "OPS-INC02-01..06",
+      "OPS-INC03-01..04",
+      "OPS-INC04-01..04"
+    ]
+  }
+}

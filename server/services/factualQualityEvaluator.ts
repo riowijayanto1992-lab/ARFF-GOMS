@@ -150,3 +150,35 @@ export function evaluateFactualExtractionQuality(
     evaluatedAt: options?.nowIso ?? new Date().toISOString(),
   };
 }
+
+export interface StructuredTextFactualSummary {
+  readonly qualityBasis: 'FACTUAL_INDICATORS_ONLY';
+  readonly extractionQualityScore: null;
+  readonly chunkCount: number;
+  readonly characterCount: number;
+  readonly wordCount: number;
+  readonly promptInjectionFlagCount: number;
+  readonly needsManualReview: boolean;
+}
+
+/**
+ * Computes strictly factual indicators for legacy Stage 2 structured-text jobs
+ * without fabricating a hardcoded quality or accuracy score (ISS-EXT-002).
+ */
+export function evaluateStructuredTextFactualSummary(params: {
+  readonly chunks: ReadonlyArray<{ readonly text: string }>;
+  readonly promptInjectionFlagCount: number;
+}): StructuredTextFactualSummary {
+  const joined = params.chunks.map((c) => c.text).join(' ');
+  const trimmed = joined.trim();
+  const wordCount = trimmed.length > 0 ? trimmed.split(/\s+/).length : 0;
+  return {
+    qualityBasis: 'FACTUAL_INDICATORS_ONLY',
+    extractionQualityScore: null,
+    chunkCount: params.chunks.length,
+    characterCount: joined.length,
+    wordCount,
+    promptInjectionFlagCount: params.promptInjectionFlagCount,
+    needsManualReview: params.chunks.length === 0 || params.promptInjectionFlagCount > 0,
+  };
+}

@@ -8,6 +8,7 @@ export function ConfirmDialog({
   cancelLabel = 'Batal',
   danger = false,
   busy = false,
+  confirmDisabled = false,
   children,
   onConfirm,
   onCancel,
@@ -19,6 +20,7 @@ export function ConfirmDialog({
   cancelLabel?: string;
   danger?: boolean;
   busy?: boolean;
+  confirmDisabled?: boolean;
   children?: React.ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
@@ -49,10 +51,10 @@ export function ConfirmDialog({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || confirmDisabled}
             onClick={onConfirm}
             className={`rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 transition-colors duration-150 whitespace-nowrap ${
-              danger ? 'bg-[#DC2626] hover:bg-red-700' : 'bg-[#0B1F3A] hover:bg-[#164E78]'
+              danger ? 'bg-[#DC2626] hover:bg-red-700' : 'bg-[var(--color-brand-primary)] hover:bg-[var(--color-brand-primary-hover)]'
             }`}
           >
             {busy ? 'Memproses...' : confirmLabel}

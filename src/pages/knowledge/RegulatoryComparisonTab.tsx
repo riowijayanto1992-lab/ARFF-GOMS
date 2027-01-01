@@ -243,7 +243,7 @@ export function RegulatoryComparisonTab({ documents }: { documents: RegulatoryDo
             <button
               type="submit"
               disabled={running || !prevDocId || !newDocId}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0B1F3A] px-4 py-2 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#164E78] disabled:opacity-50"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-primary-hover)] disabled:opacity-50"
             >
               <GitCompare className="h-4 w-4" aria-hidden="true" />
               <span>{running ? 'Membandingkan...' : 'Bandingkan Regulasi'}</span>

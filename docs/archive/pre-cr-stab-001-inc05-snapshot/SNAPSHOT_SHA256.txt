@@ -1,0 +1,11 @@
+c5121bc1b08337a6db4dac73a63eb373a7abd2fdd259dc5ef83ec1e857567d89  docs/archive/pre-cr-stab-001-inc05-snapshot/App.tsx.bak
+0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c  docs/archive/pre-cr-stab-001-inc05-snapshot/AppShell.tsx.bak
+903183d22a6c31a67438b0eeedc22dd3170424a2ef8d4736d38cc39d3ceb7de7  docs/archive/pre-cr-stab-001-inc05-snapshot/DashboardPage.tsx.bak
+9985ce743e2b58f82ed71611ebdadb8d4e6f9ed825040bbef80d7957d483515d  docs/archive/pre-cr-stab-001-inc05-snapshot/DocumentManagementPage.tsx.bak
+2c55e097b467f4211d7e9f30669a4a98af4b04ef9f466a1e4b8022484706913d  docs/archive/pre-cr-stab-001-inc05-snapshot/ExerciseManagementPage.tsx.bak
+f45b3734d8395eac0e6d6b877b8471707e0331c73b439e6be479f4b328703c0b  docs/archive/pre-cr-stab-001-inc05-snapshot/KnowledgePlatformPage.tsx.bak
+374d750d2e4c79f2769257ab4cb114e4d8cfa6c2abf68350abd5d80d19bea905  docs/archive/pre-cr-stab-001-inc05-snapshot/LoadingSkeleton.tsx.bak
+841568e77535b1a647afc48c6ea5dd505bf725a682761635ecd66740c103f3aa  docs/archive/pre-cr-stab-001-inc05-snapshot/LoginPage.tsx.bak
+cbe2caa18b9027e2c2941f045c5dc07652a459b3f608825114f1c6612c79c220  docs/archive/pre-cr-stab-001-inc05-snapshot/index.html.bak
+0d861cb40ae2139b9a6913f695799f0435886d935f80f97b5414f11220b9512d  docs/archive/pre-cr-stab-001-inc05-snapshot/package.json.bak
+81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718  docs/archive/pre-cr-stab-001-inc05-snapshot/server_app.ts.bak

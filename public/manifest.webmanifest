@@ -1,0 +1,39 @@
+{
+  "name": "ARFF SAGE — Soekarno-Hatta International Airport",
+  "short_name": "ARFF SAGE",
+  "description": "ARFF SAGE — Standards • Analysis • Guidance • Expertise. From Scrolling to Learning — PT Angkasa Pura Indonesia, Soekarno-Hatta International Airport (CGK / WIII).",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0B1F3A",
+  "background_color": "#0B1F3A",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/assets/branding/arff-sage/arff-sage-pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/branding/arff-sage/arff-sage-pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/assets/branding/arff-sage/arff-sage-pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/branding/arff-sage/arff-sage-pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

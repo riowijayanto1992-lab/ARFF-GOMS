@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { AuthenticatedPrincipal } from '../../shared/types.ts';
 import type { SopApproval, SopDocument, SopStatus, SopVersion } from '../../shared/knowledgeTypes.ts';
 import { validateMalwareScanRecordForVersion, type FileSecurityStatus } from '../../shared/documentLifecycle.ts';
+import { isConfidentialRestricted, type ConfidentialityLevel } from '../../shared/documentTaxonomy.ts';
 import { PILOT_AIRPORT } from '../config.ts';
 import type { MemoryStore } from '../store/memoryStore.ts';
 import { AppError } from '../security/sanitize.ts';
@@ -33,6 +34,8 @@ export interface CreateSopInput {
   relatedRegulationIds?: string[];
   linkedFormRefs?: string[];
   contentText: string;
+  isRestricted?: boolean;
+  confidentialityLevel?: ConfidentialityLevel | null;
 }
 
 export class SopService {
@@ -62,10 +65,14 @@ export class SopService {
     filters: { search?: string; status?: string; department?: string } = {}
   ): SopDocument[] {
     const allowed = new Set(principal.airportScope);
+    const canSeeRestricted = principal.permissions.includes('documents.update');
     const s = filters.search?.trim().toLowerCase() ?? '';
     const items: SopDocument[] = [];
     for (const sop of this.store.sopDocuments.values()) {
       if (!allowed.has(sop.airportCode)) continue;
+      if ((sop.isRestricted || isConfidentialRestricted(sop.confidentialityLevel)) && !canSeeRestricted) {
+        continue;
+      }
       if (filters.status && sop.status !== filters.status) continue;
       if (filters.department && sop.department.toLowerCase() !== filters.department.toLowerCase()) continue;
       if (s) {
@@ -86,6 +93,14 @@ export class SopService {
       throw new AppError(404, 'SOP_NOT_FOUND', 'Dokumen SOP tidak ditemukan.');
     }
     this.assertScope(principal, sop.airportCode);
+    const isRestricted = Boolean(sop.isRestricted) || isConfidentialRestricted(sop.confidentialityLevel);
+    if (isRestricted && !principal.permissions.includes('documents.update')) {
+      throw new AppError(
+        403,
+        'DOCUMENT_RESTRICTED',
+        'Anda tidak memiliki izin untuk mengakses dokumen SOP terbatas ini.'
+      );
+    }
     return {
       sop: { ...sop, reviewComments: [...sop.reviewComments] },
       versions: (this.store.sopVersions.get(sopId) ?? []).map((v) => ({ ...v })),
@@ -131,6 +146,9 @@ export class SopService {
       validityStatus: 'NOT_VERIFIED',
       publicationStatus: 'NOT_PUBLISHED',
       scanRecord: null,
+      isRestricted:
+        Boolean(input.isRestricted) || isConfidentialRestricted(input.confidentialityLevel),
+      confidentialityLevel: input.confidentialityLevel ?? null,
       createdAt: now,
       updatedAt: now,
     };

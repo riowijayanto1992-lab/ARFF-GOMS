@@ -25,7 +25,9 @@ import { api, ApiClientError } from '../api/client.ts';
 import { firebaseData } from '../firebase/dataService.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { formatDateTime } from '../utils/format.ts';
+import { resolveActiveAirportBreadcrumb } from '../utils/sourceLocator.ts';
 import { ARFFLogo } from './ARFFLogo.tsx';
+import { ArffSageLogo } from './ArffSageLogo.tsx';
 import { StatusText } from './StatusText.tsx';
 
 export interface NavItem {
@@ -205,7 +207,7 @@ export function AppShell({
   const visibleKnowledge = NAV_KNOWLEDGE.filter((item) => !item.permission || can(item.permission));
   const visibleOperational = NAV_OPERATIONAL.filter((item) => !item.permission || can(item.permission));
   const visibleGovernance = NAV_GOVERNANCE.filter((item) => !item.permission || can(item.permission));
-  const pageTitle = ROUTE_TITLES[currentRoute] ?? 'ARFF CORE';
+  const pageTitle = ROUTE_TITLES[currentRoute] ?? 'ARFF SAGE';
 
   const { dateLabel, timeLabel } = formatWibClock(now);
   const currentYear = now.getFullYear();
@@ -265,13 +267,12 @@ export function AppShell({
       <div className="flex h-full flex-col bg-white text-[#101828]">
         {isMobile ? (
           <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3.5">
-            <div className="flex min-w-0 items-center gap-3">
-              <ARFFLogo className="h-[40px]" />
+            <div className="flex min-w-0 items-center gap-2.5">
+              <ARFFLogo className="h-[34px]" />
+              <span aria-hidden="true" className="h-6 w-px shrink-0 bg-[#E2E8F0]" />
               <div className="min-w-0">
-                <p className="font-display text-sm font-extrabold leading-none tracking-[0.06em] text-[#0B1F3A]">
-                  ARFF <span className="text-[#008B8B]">CORE</span>
-                </p>
-                <p className="mt-1 truncate text-[10px] font-medium text-[#667085]">
+                <ArffSageLogo variant="light" className="h-[34px]" />
+                <p className="mt-0.5 truncate text-[10px] font-medium text-[#667085]">
                   CGK / WIII
                 </p>
               </div>
@@ -302,7 +303,7 @@ export function AppShell({
               aria-label={collapsed ? 'Perluas sidebar navigasi' : 'Ciutkan sidebar navigasi'}
               aria-expanded={!collapsed}
               title={collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F5F7FA] hover:text-[#0B1F3A] transition-colors duration-150"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#475467] hover:bg-[#F5F7FA] hover:text-[var(--color-brand-primary)] transition-colors duration-150"
             >
               {collapsed ? (
                 <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
@@ -391,36 +392,37 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen w-full max-w-full flex-col bg-[#F5F7FA] text-[#101828]">
-      {/* Top Navigation Header — Midnight Navy */}
-      <header className="sticky top-0 z-30 shrink-0 bg-[#0B1F3A] text-white border-b border-[#164E78]/40">
+      {/* Top Navigation Header — Corporate Teal (#006573) */}
+      <header className="sticky top-0 z-30 shrink-0 border-b border-white/15 bg-[var(--color-brand-primary)] text-white">
         <div className="flex h-[68px] items-center justify-between gap-4 px-4 sm:h-[76px] sm:px-6 lg:h-[92px] lg:px-6">
-          {/* Left: Official ARFF Logo + ARFF CORE identity */}
-          <div className="flex min-w-0 items-center gap-3">
+          {/* Left: Official ARFF Corps Crest + Approved ARFF SAGE identity */}
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Buka menu navigasi"
-              className="rounded-lg p-2 text-slate-200 hover:bg-[#102A43] hover:text-white transition-colors duration-150 focus-visible:outline-[#00C8C8] lg:hidden"
+              className="rounded-lg p-2 text-white/90 hover:bg-[var(--color-brand-primary-hover)] hover:text-white transition-colors duration-150 focus-visible:outline-[var(--color-brand-accent-light)] lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => handleSelect('/dashboard')}
-              className="flex min-w-0 items-center gap-3.5 text-left rounded-lg focus-visible:outline-[#00C8C8] sm:gap-4"
+              aria-label="ARFF SAGE — Kembali ke Dasbor Utama"
+              className="flex min-w-0 items-center gap-2.5 text-left rounded-lg focus-visible:outline-[var(--color-brand-accent-light)] sm:gap-3.5"
             >
-              <ARFFLogo className="h-[40px] sm:h-[52px] lg:h-[60px] xl:h-[68px]" />
-              <div className="min-w-0">
-                <p className="font-display text-lg font-extrabold leading-none tracking-[0.06em] text-white sm:text-xl lg:text-[22px] whitespace-nowrap">
-                  ARFF <span className="text-[#00C8C8]">CORE</span>
-                </p>
-                <p className="mt-1 hidden truncate text-[10px] font-semibold tracking-[0.14em] text-white sm:block lg:text-[10.5px]">
-                  COMMAND • OPERATIONS • RESPONSE • EMERGENCY
-                </p>
-                <p className="mt-0.5 hidden truncate text-[11px] text-slate-200/90 lg:block">
-                  Integrated Governance &amp; Operational Management Platform
-                </p>
-              </div>
+              <ARFFLogo className="h-[36px] sm:h-[46px] lg:h-[56px] xl:h-[60px]" />
+              <span
+                aria-hidden="true"
+                className="hidden h-7 w-px shrink-0 bg-white/20 sm:block lg:h-10"
+              />
+              <ArffSageLogo
+                variant="header-plate"
+                eager
+                plateClassName="px-1.5 py-0.5 sm:px-2 sm:py-1"
+                className="h-[30px] sm:h-[38px] lg:h-[48px] xl:h-[52px]"
+              />
+              <span className="sr-only">ARFF SAGE</span>
             </button>
           </div>
 
@@ -430,10 +432,10 @@ export function AppShell({
               className="hidden flex-col items-end pr-3 text-right border-r border-white/15 xl:flex"
               aria-label="Tanggal dan waktu saat ini dalam zona waktu WIB"
             >
-              <span className="text-xs font-medium text-slate-200 whitespace-nowrap">
+              <span className="text-xs font-medium text-white/90 whitespace-nowrap">
                 {dateLabel}
               </span>
-              <span className="mt-0.5 font-mono text-xs font-semibold text-[#00C8C8] tabular-nums whitespace-nowrap">
+              <span className="mt-0.5 font-mono text-xs font-semibold text-[var(--color-brand-accent-light)] tabular-nums whitespace-nowrap">
                 {timeLabel} WIB
               </span>
             </div>
@@ -446,7 +448,7 @@ export function AppShell({
                   aria-label="Pusat Notifikasi"
                   aria-expanded={notifOpen}
                   aria-haspopup="dialog"
-                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-[#102A43] text-slate-100 hover:border-[#00C8C8]/60 hover:text-white transition-colors duration-150 focus-visible:outline-[#00C8C8]"
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-white/20 bg-[var(--color-brand-primary-surface)] text-white hover:border-[var(--color-brand-accent-light)] hover:bg-[var(--color-brand-primary-hover)] transition-colors duration-150 focus-visible:outline-[var(--color-brand-accent-light)]"
                 >
                   <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
                   {notifLoaded && notifications.length > 0 && (
@@ -476,7 +478,7 @@ export function AppShell({
                         onClick={() => void loadNotifications()}
                         disabled={notifLoading}
                         aria-label="Muat ulang notifikasi"
-                        className="rounded-lg p-1.5 text-[#475467] hover:bg-[#F5F7FA] hover:text-[#0B1F3A] disabled:opacity-50 transition-colors duration-150"
+                        className="rounded-lg p-1.5 text-[#475467] hover:bg-[#F5F7FA] hover:text-[var(--color-brand-primary)] disabled:opacity-50 transition-colors duration-150"
                       >
                         <RefreshCw
                           className={`h-4 w-4 ${notifLoading ? 'animate-spin' : ''}`}
@@ -495,7 +497,7 @@ export function AppShell({
                           <button
                             type="button"
                             onClick={() => void loadNotifications()}
-                            className="mt-2 font-semibold text-[#164E78] hover:underline"
+                            className="mt-2 font-semibold text-[var(--color-brand-primary)] hover:underline"
                           >
                             Coba kembali
                           </button>
@@ -562,10 +564,10 @@ export function AppShell({
                   }}
                   aria-expanded={accountOpen}
                   aria-haspopup="menu"
-                  className="flex items-center gap-2.5 rounded-lg border border-white/15 bg-[#102A43] px-2 py-1.5 text-left hover:border-[#00C8C8]/60 transition-colors duration-150 focus-visible:outline-[#00C8C8] sm:px-3"
+                  className="flex items-center gap-2.5 rounded-lg border border-white/20 bg-[var(--color-brand-primary-surface)] px-2 py-1.5 text-left hover:border-[var(--color-brand-accent-light)] hover:bg-[var(--color-brand-primary-hover)] transition-colors duration-150 focus-visible:outline-[var(--color-brand-accent-light)] sm:px-3"
                 >
                   <span
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#164E78] font-display text-xs font-bold text-white ring-1 ring-[#00C8C8]/50"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-brand-primary-hover)] font-display text-xs font-bold text-white ring-1 ring-[var(--color-brand-accent-light)]/70"
                     aria-hidden="true"
                   >
                     {getInitials(user.displayName)}
@@ -594,7 +596,7 @@ export function AppShell({
                       </p>
                       <p className="mt-0.5 truncate text-xs text-[#475467]">{user.email}</p>
                       <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#667085]">
-                        <span className="font-medium text-[#164E78]">{user.roleName}</span>
+                        <span className="font-medium text-[var(--color-brand-primary)]">{user.roleName}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono text-[#101828]">{user.activeAirportCode}</span>
                       </div>
@@ -652,7 +654,7 @@ export function AppShell({
         {mobileOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden" role="dialog" aria-modal="true">
             <div
-              className="fixed inset-0 bg-[#0B1F3A]/60"
+              className="fixed inset-0 bg-[var(--color-brand-primary-deep)]/60"
               onClick={() => setMobileOpen(false)}
               aria-hidden="true"
             />
@@ -668,7 +670,7 @@ export function AppShell({
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
               <div className="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
                 <span className="font-mono text-xs font-medium text-[#667085] whitespace-nowrap">
-                  CGK
+                  {resolveActiveAirportBreadcrumb(user?.activeAirportCode)}
                 </span>
                 <span className="text-[#CBD5E1]" aria-hidden="true">
                   /
@@ -688,12 +690,10 @@ export function AppShell({
           {/* Minimalist Corporate Footer */}
           <footer className="shrink-0 border-t border-[#E2E8F0] bg-white px-4 py-5 sm:px-6 lg:px-8">
             <div className="mx-auto flex max-w-7xl flex-col gap-3 text-xs text-[#667085] sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="font-display font-bold tracking-[0.04em] text-[#0B1F3A]">
-                  ARFF <span className="text-[#008B8B]">CORE</span>
-                </p>
-                <p className="mt-0.5 text-[11px] text-[#667085]">
-                  Integrated Governance &amp; Operational Management Platform
+              <div className="flex flex-col items-start gap-1">
+                <ArffSageLogo variant="light" className="h-9 sm:h-10" />
+                <p className="text-[11px] text-[#667085]">
+                  From Scrolling to Learning
                 </p>
               </div>
               <div className="sm:text-right">

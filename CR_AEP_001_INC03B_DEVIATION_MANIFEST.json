@@ -1,0 +1,110 @@
+{
+  "manifestVersion": "1.0",
+  "recordId": "CR-AEP-001-INC03B-DEVIATION",
+  "program": "CR-AEP-001",
+  "increment": "Increment 03B — Environment Probe Remediation",
+  "date": "2026-12-28",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "increment04Status": "ON HOLD",
+  "frozenBaselineManifest": {
+    "path": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "overwritten": false,
+    "verifiedFrozenEntries": "19/20 MATCH (1 controlled deviation: package.json scripts.test only, 0 missing)"
+  },
+  "rollbackSnapshot": {
+    "directory": "docs/archive/pre-cr-aep-001-inc3b-snapshot",
+    "checksumFile": "docs/archive/pre-cr-aep-001-inc3b-snapshot/SNAPSHOT_SHA256.txt",
+    "backedUpChecksumsSha256": {
+      "parserIsolationService.ts.bak": "cf419b5e03b6191f26f9ede4e070bfaa646ff65b8922b02c300e28546a1585cf",
+      "parserIsolationContracts.ts.bak": "bc3020c0e664425553f0823bedd938f172336ba41a8e8035ee5a4cd1c310167c",
+      "cr002e.parserIsolation.test.ts.bak": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3",
+      "package.json.bak": "83b02af56f4ca04a1594446c1c41202668ed27a6fed7ca85124adbf676c4a72c",
+      "bun.lock.bak": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290"
+    }
+  },
+  "controlledDeviations": [
+    {
+      "file": "server/services/parserIsolationService.ts",
+      "changeType": "CONTROLLED_PATCH",
+      "previousSha256": "cf419b5e03b6191f26f9ede4e070bfaa646ff65b8922b02c300e28546a1585cf",
+      "newSha256": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+      "inFrozenManifest": false,
+      "rationale": "Replace shallow /sys/fs/cgroup non-empty check with fail-closed assessCgroupCapabilities() distinguishing mount presence, controller availability, write permission, delegation, and verified enforcement capability. productionSandboxReady remains hardcoded false."
+    },
+    {
+      "file": "tests/crAep001.inc03b.envProbeCompatibility.test.ts",
+      "changeType": "NEW_COMPANION_TEST",
+      "previousSha256": null,
+      "newSha256": "9af7e5d2d89b17d69a35d5f4cf1cebdfd3d89fb4b236191aae6c33acdc698f99",
+      "inFrozenManifest": false,
+      "rationale": "Add ENV-001..ENV-012 compatibility tests covering absent, read-only (hybrid/v2), delegated (unverified fail-closed & verified), unknown/error states, traversal guard, attestation spoof immunity, and live host verification."
+    },
+    {
+      "file": "package.json",
+      "changeType": "TEST_SCRIPT_REGISTRATION_ONLY",
+      "previousSha256": "83b02af56f4ca04a1594446c1c41202668ed27a6fed7ca85124adbf676c4a72c",
+      "frozenBaselineSha256": "b6d5194e8eef0b912f1133cc9e2a83ad052aac5ab989dcadca8e9b4c03a2966c",
+      "newSha256": "d404cc0bc785a58f4337943fe374764e4809cb1b1c27feb59245b12e7d6fe1ba",
+      "inFrozenManifest": true,
+      "rationale": "Appended tests/crAep001.inc03b.envProbeCompatibility.test.ts to scripts.test (line 13 only). dependencies (19), devDependencies (9), and bun.lock unchanged."
+    }
+  ],
+  "unchangedProtectedFiles": {
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3",
+    "server/services/parserIsolationContracts.ts": "bc3020c0e664425553f0823bedd938f172336ba41a8e8035ee5a4cd1c310167c",
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "shared/aepMasterData.ts": "177ef0723d621505543771f81f70c113f8ec0ada1e760297dbd5a03579f3a3d3",
+    "shared/aepScenarioBuilder.ts": "529802ea884780198f1dceaafa7aecba728095f7bd4b72b325e3545d3fa9c26e",
+    "server/services/aep/aepScenarioBuilderService.ts": "22874671360235620d2c6fb8031ec8a2a73c662d6fe640f86735705410ceac35",
+    "shared/aepScenarioGenerator.ts": "12fd00c06ab276ee32fddd5eb4734f10f73dc93e417b9221399bcc0ed2355538",
+    "server/services/aep/aepScenarioGeneratorService.ts": "141aac097dec3fe61c1c3b81470512204f948973da5d24cb61cf31444017afc5",
+    "server/routes/aepScenarioGeneratorRoutes.ts": "8ebb7f208b734298ac3e3c38d3a48e87ef566b81f20b6e55d719d3945c633e9d",
+    "tests/crAep001.inc03.scenarioGenerator.test.ts": "6cdc4afa743eeaa130cd9fb7ab17b486af7611e4d2b11f80af83e5a321c4a476"
+  },
+  "verificationResults": {
+    "fullRegression": {
+      "command": "NODE_ENV=test npm test -- --test-concurrency=1",
+      "total": 596,
+      "existingTests": 584,
+      "newCompatibilityTests": 12,
+      "suites": 14,
+      "pass": 596,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 83589.530174
+    },
+    "typeCheck": "PASS (tsc --noEmit)",
+    "productionBuild": "PASS (vite build)",
+    "dependencyAudit": "{} (bun audit --json)",
+    "newDependencies": 0,
+    "runtimeProbe": {
+      "kernelRelease": "6.18.62",
+      "cgroupLayout": "HYBRID",
+      "cgroupMountPresent": true,
+      "cpu": {
+        "controllerAvailable": true,
+        "permission": "READ_ONLY",
+        "delegation": "NOT_DELEGATED",
+        "enforcement": "BLOCKED",
+        "enforcementVerified": false,
+        "capabilityStatus": "UNSUPPORTED"
+      },
+      "memory": {
+        "controllerAvailable": true,
+        "permission": "READ_ONLY",
+        "delegation": "NOT_DELEGATED",
+        "enforcement": "BLOCKED",
+        "enforcementVerified": false,
+        "capabilityStatus": "UNSUPPORTED"
+      },
+      "osCgroupCpuQuota": "UNSUPPORTED",
+      "osCgroupMemoryLimit": "UNSUPPORTED",
+      "productionSandboxReady": false
+    }
+  }
+}

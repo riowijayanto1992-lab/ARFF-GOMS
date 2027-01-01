@@ -1,0 +1,240 @@
+{
+  "manifestVersion": "1.0.0",
+  "program": "ARFF CORE",
+  "changeRequest": "CR-STAB-001",
+  "increment": "04 — Performance & Bundle Optimization",
+  "date": "2026-12-30",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "productionReadiness": "BLOCKED",
+  "increment05Authorized": false,
+  "stage04Authorized": false,
+  "browserPerformanceMetrics": {
+    "lighthouse": "NOT TESTED",
+    "coreWebVitals": "NOT TESTED",
+    "browserLoadTime": "NOT TESTED",
+    "reason": "Requires desktop/mobile browser Visual UAT (QA-VIS-01)."
+  },
+  "rollbackSnapshot": {
+    "path": "docs/archive/pre-cr-stab-001-inc04-snapshot/",
+    "manifestFile": "docs/archive/pre-cr-stab-001-inc04-snapshot/SNAPSHOT_SHA256.txt",
+    "manifestSha256": "b93f8efdb6258619730c5f610481f32d28d42b336b48a4abb185d76bb9bc5dfd"
+  },
+  "priorManifestsPreservedUnchangedSha256": {
+    "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "CR_AEP_001_BASELINE_FREEZE_V1_MANIFEST.json": "91697f0f6b6a6abd822b3b957a3581ebc2aeca06a05e2974a7ed66406f37584b",
+    "CR_STAB_001_INC01_DEVIATION_MANIFEST.json": "a6aeda56ecc1e5dd42fce8693460b879182025284a31329d4ef4f2d9a2ccd8ce",
+    "CR_STAB_001_INC02_DEVIATION_MANIFEST.json": "493a78e126be348f53336f965f2f0c641e975bfcf49628fb9642862f45432dc6",
+    "CR_STAB_001_INC03_DEVIATION_MANIFEST.json": "b044995ab2b0c6b78c78845e16c370897cff51e246309157a6781f70d2339e74"
+  },
+  "frozenBaselineVerification": {
+    "CR_002F": {
+      "matched": 16,
+      "total": 20,
+      "preExistingDeviations": [
+        "package.json",
+        "server/routes/knowledgeRoutes.ts",
+        "server/services/knowledgeService.ts",
+        "shared/knowledgeTypes.ts"
+      ],
+      "newDeviationsInInc04": 0
+    },
+    "CR_AEP_001": {
+      "matched": 30,
+      "total": 31,
+      "preExistingDeviations": [
+        "server/routes/regulatoryRoutes.ts"
+      ],
+      "newDeviationsInInc04": 0
+    },
+    "frozenSrcFilesUnchangedSha256": {
+      "src/components/AppShell.tsx": "0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c",
+      "src/pages/DashboardPage.tsx": "903183d22a6c31a67438b0eeedc22dd3170424a2ef8d4736d38cc39d3ceb7de7",
+      "src/pages/ExerciseManagementPage.tsx": "2c55e097b467f4211d7e9f30669a4a98af4b04ef9f466a1e4b8022484706913d",
+      "src/pages/DocumentManagementPage.tsx": "9985ce743e2b58f82ed71611ebdadb8d4e6f9ed825040bbef80d7957d483515d",
+      "src/pages/KnowledgePlatformPage.tsx": "f45b3734d8395eac0e6d6b877b8471707e0331c73b439e6be479f4b328703c0b",
+      "src/pages/knowledge/KnowledgeAssistantTab.tsx": "e995732daf33aea0575acf3ef3720a743e98c9783ef49465249867f1d79cdae3",
+      "src/components/ConfirmDialog.tsx": "3fa41ff34390c2f4344411a02785224ca4e0b27046eb9b598dc50ea68a1bb2d3",
+      "src/utils/sourceLocator.ts": "92844b5e0f4759bcaab82ff696e23b5fa5e92763bf9d423741357a601edba31d"
+    },
+    "unchangedCoreFilesSha256": {
+      "package.json": "0d861cb40ae2139b9a6913f695799f0435886d935f80f97b5414f11220b9512d",
+      "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+      "storage.rules": "29b732bc56cd95e7609b7290c978494a7025e5b870c0572827eede17507df8d0",
+      "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+      "shared/types.ts": "0446a699d00a1fbd52c7939c7a383c8dbafe98d7e6a539fc13d1c83a4569f3a0",
+      "server/app.ts": "81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718",
+      "src/main.tsx": "30d02ee59cb6576973dea4368093b2dcae692a40668f288fdbc66a114873fcd3"
+    }
+  },
+  "inc04ModifiedAndCreatedFiles": [
+    {
+      "path": "src/App.tsx",
+      "changeType": "modified",
+      "frozen": false,
+      "beforeSha256": "166f161557a1be79380c8266d1ad8fcac71c752d26931af4c168d2313487ed8a",
+      "afterSha256": "c5121bc1b08337a6db4dac73a63eb373a7abd2fdd259dc5ef83ec1e857567d89",
+      "afterBytes": 8736,
+      "summary": "React.lazy() + nested Suspense boundaries for AppShell and 10 authenticated route pages; useCallback on navigate/openUserAudit."
+    },
+    {
+      "path": "src/context/AuthContext.tsx",
+      "changeType": "modified",
+      "frozen": false,
+      "beforeSha256": "1bd342bddcbff0c0ac4f4b1888d87c3f6587ba2b478d4ebe44efc71693340717",
+      "afterSha256": "818a2372f9aab6687715a33b2a0042ea94155642f72dd289554e5c566e686109",
+      "afterBytes": 10316,
+      "summary": "Switched import to lightweight ../firebase/authClient.ts so Firestore/Storage are excluded from initial unauthenticated bundle."
+    },
+    {
+      "path": "src/firebase/config.ts",
+      "changeType": "modified",
+      "frozen": false,
+      "beforeSha256": "4f08fc3c7cba67c40ee2432ba4e8baca611df741bef127a960395e723fb4b37b",
+      "afterSha256": "1f44e04123388de9eea9f94fe54f9393b69ab04d79132f8f349fedfa5e27da48",
+      "afterBytes": 2339,
+      "summary": "Reuses and re-exports auth, firebaseApp, and googleProvider from ./authClient.ts for full backward compatibility."
+    },
+    {
+      "path": "src/firebase/authClient.ts",
+      "changeType": "created",
+      "frozen": false,
+      "beforeSha256": null,
+      "afterSha256": "c511981e8d550e2cd2bcfd81ff7d447d99a79d1560c6a732c5917b5bf4651fd4",
+      "afterBytes": 556,
+      "summary": "Lightweight Firebase App + Auth + GoogleAuthProvider initialization with zero Firestore/Storage imports."
+    },
+    {
+      "path": "src/components/LoadingSkeleton.tsx",
+      "changeType": "modified",
+      "frozen": false,
+      "beforeSha256": "e40dd7f3e78a7a33a20c12a1e1d667f8cc80c30b625ae08c2708b5e1ccf39696",
+      "afterSha256": "374d750d2e4c79f2769257ab4cb114e4d8cfa6c2abf68350abd5d80d19bea905",
+      "afterBytes": 2964,
+      "summary": "Added responsive ShellLoadingFallback and RoutePageFallback with aria-busy='true'."
+    },
+    {
+      "path": "src/pages/LoginPage.tsx",
+      "changeType": "modified",
+      "frozen": false,
+      "beforeSha256": "53f13b54435f6a180656f8afc0245d7f6da2d1d30c12b3f427a5a05bd5ffd809",
+      "afterSha256": "841568e77535b1a647afc48c6ea5dd505bf725a682761635ecd66740c103f3aa",
+      "afterBytes": 5497,
+      "summary": "Removed unused default React import; wrapped hero image in <picture> with WebP primary, JPG fallback, decoding='async', fetchPriority='high'."
+    },
+    {
+      "path": "src/pages/SystemSettingsPage.tsx",
+      "changeType": "modified",
+      "frozen": false,
+      "beforeSha256": "a067e1a9ddae4a4a47f2a4230e47415afd0a743a95dd64d5993c83bd2b3cf647",
+      "afterSha256": "cd13e603154d45f5943e94ba63420da56ba715db52438ecc513a73826c5921cd",
+      "afterBytes": 12394,
+      "summary": "Removed unused ALL_PERMISSIONS and ROLE_LIST imports."
+    },
+    {
+      "path": "vite.config.ts",
+      "changeType": "modified",
+      "frozen": false,
+      "beforeSha256": "a010e1eafd6b967de7ce2067cb44402e65aa27648b515440bdd5050ba5c6c810",
+      "afterSha256": "119f982892dede8803b7d879bcb2b8356e49ddfff7af7b2090731dcb6a12875d",
+      "afterBytes": 3214,
+      "summary": "Configured Vite 8 Rolldown codeSplitting.groups separating react-vendor, icons-vendor, firebase-core, firebase-auth, and lazy firebase-data (includeDependenciesRecursively: false); replaced __dirname with import.meta.dirname."
+    },
+    {
+      "path": "src/assets/images/arff_cgk_station_hero_1797937528603.webp",
+      "changeType": "created",
+      "frozen": false,
+      "beforeSha256": null,
+      "afterSha256": "729fa7f588419e5f6f90c9627cbc3df4c535badb56c86f962e95e8c958befc44",
+      "afterBytes": 88822,
+      "summary": "WebP hero variant converted from 789,407 B JPG (-88.7%); JPG fallback retained."
+    }
+  ],
+  "bundleMetrics": {
+    "baselineDefaultEnv": {
+      "jsChunks": 1,
+      "mainEntryRawBytes": 1559268,
+      "mainEntryGzipBytesNode": 411027,
+      "mainEntryGzipKbVite": 413.38,
+      "cssRawBytes": 65004,
+      "cssGzipBytesNode": 12410,
+      "firebaseDataInIndexHtml": true
+    },
+    "afterDefaultEnvNodeEnvDevelopment": {
+      "jsChunks": 27,
+      "mainEntryRawBytes": 42500,
+      "mainEntryGzipKbVite": 12.35,
+      "eagerJsRawBytes": 590790,
+      "eagerJsGzipBytesNode": 178280,
+      "eagerJsPlusCssRawBytes": 655970,
+      "eagerJsPlusCssGzipBytesNode": 190720,
+      "firebaseDataInIndexHtml": false,
+      "note": "Container shell sets NODE_ENV=development, bundling React dev runtime (424.88 kB vs 217.83 kB production)."
+    },
+    "afterProductionBuild": {
+      "command": "NODE_ENV=production npm run build",
+      "jsChunks": 27,
+      "buildTimeSeconds": 1.34,
+      "chunkSizeWarnings": 0,
+      "mainEntryRawBytes": 35233,
+      "mainEntryGzipBytesNode": 11365,
+      "mainEntryGzipKbVite": 11.40,
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytesNode": 116576,
+      "cssRawBytes": 65187,
+      "cssGzipBytesNode": 12437,
+      "eagerJsPlusCssRawBytes": 441651,
+      "eagerJsPlusCssGzipBytesNode": 129013,
+      "allJsRawBytes": 1222292,
+      "allJsGzipBytesNode": 351424,
+      "firebaseDataInIndexHtml": false,
+      "targetUnder500KbMet": true
+    },
+    "imageOptimization": {
+      "sourceJpg": "src/assets/images/arff_cgk_station_hero_1797937528603.jpg",
+      "sourceJpgBytes": 789407,
+      "generatedWebp": "src/assets/images/arff_cgk_station_hero_1797937528603.webp",
+      "generatedWebpBytes": 88822,
+      "reductionPercent": 88.7
+    }
+  },
+  "verificationResults": {
+    "compileApplet": "PASS",
+    "typeScriptLint": "PASS (tsc --noEmit, 0 errors)",
+    "regressionTests": {
+      "command": "NODE_ENV=test npm test -- --test-concurrency=1",
+      "total": 819,
+      "passed": 819,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "suites": 26,
+      "durationSeconds": 133.78
+    },
+    "dependencyAudit": {
+      "command": "bun audit --json",
+      "findingsCount": 1,
+      "findings": [
+        {
+          "package": "minimatch",
+          "installedVersion": "11.0.21",
+          "advisory": "GHSA-p9q2-3w37-w9wr",
+          "severity": "moderate",
+          "cvssScore": 5.9,
+          "cwe": "CWE-407",
+          "vulnerableVersions": ">=11.0.0 <11.0.25",
+          "dependencyChain": "dev/lint tooling only via eslint@10.17.0, @eslint/config-array@0.23.7, @typescript-eslint/typescript-estree@8.77.0",
+          "actionTaken": "Reported transparently; unchanged due to zero-new-dependency and frozen package.json/bun.lock restriction."
+        }
+      ]
+    }
+  },
+  "openFindingsTracked": [
+    "PERF-ENV-01: Enforce NODE_ENV=production in CI/CD build pipelines.",
+    "PKG-HYGIENE-01: Duplicate unreferenced branding images arff-official.jpeg and LOGO_ARFF_bb1c97df.jpeg (290,628 B each).",
+    "TS-UNUSED-01: Unused symbols retained in frozen/server/test files.",
+    "DEP-AUDIT-01: minimatch@11.0.21 moderate advisory (dev/lint tooling only).",
+    "QA-VIS-01: Lighthouse, Core Web Vitals, and desktop/mobile browser load times NOT TESTED."
+  ]
+}

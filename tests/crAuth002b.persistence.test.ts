@@ -32,7 +32,9 @@ class MockFirestoreAdapter implements FirestoreLikeDb {
   public docs = new Map<string, Record<string, unknown>>();
   public failReadCollections = new Set<string>();
   public failNextBatchCommit = false;
-  public batchCommitHook?: () => Promise<void>;
+  public batchCommitHook?: (
+    writes: ReadonlyArray<{ op: 'set' | 'delete'; data?: Record<string, unknown> }>
+  ) => Promise<void>;
   public queryStats: Array<{ path: string; usedOrderBy: boolean; usedLimit: number | null }> = [];
 
   private clone(data: Record<string, unknown>): Record<string, unknown> {
@@ -126,20 +128,23 @@ class MockFirestoreAdapter implements FirestoreLikeDb {
 
   public batch() {
     const pending: Array<() => void> = [];
+    const writeMeta: Array<{ op: 'set' | 'delete'; data?: Record<string, unknown> }> = [];
     return {
       set: (ref: FirestoreLikeDocRef, data: Record<string, unknown>) => {
+        writeMeta.push({ op: 'set', data });
         pending.push(() => {
           void ref.set(data);
         });
       },
       delete: (ref: FirestoreLikeDocRef) => {
+        writeMeta.push({ op: 'delete' });
         pending.push(() => {
           void ref.delete();
         });
       },
       commit: async () => {
         if (this.batchCommitHook) {
-          await this.batchCommitHook();
+          await this.batchCommitHook(writeMeta);
         }
         if (this.failNextBatchCommit) {
           this.failNextBatchCommit = false;
@@ -869,10 +874,12 @@ test('PERSIST-019: concurrent user write failure rolls back only failing scope w
     await c.firestoreSync.attachAndHydrate(store, db);
     const cookie = `arff_session=${encodeURIComponent(issueSessionToken(store, admin.uid).token)}`;
 
-    let commitCalls = 0;
-    db.batchCommitHook = async () => {
-      commitCalls += 1;
-      if (commitCalls === 1) {
+    const failUid = `uid_fail_${crypto.randomUUID().slice(0, 8)}`;
+    db.batchCommitHook = async (writes) => {
+      const targetsFailUser = writes.some(
+        (w) => w.op === 'set' && w.data?.uid === failUid
+      );
+      if (targetsFailUser) {
         throw new Error('MOCK_FIRST_COMMIT_FAIL');
       }
     };
@@ -883,7 +890,7 @@ test('PERSIST-019: concurrent user write failure rolls back only failing scope w
         cookie,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          uid: `uid_fail_${crypto.randomUUID().slice(0, 8)}`,
+          uid: failUid,
           displayName: 'User Gagal',
           email: 'gagal.p19@example.invalid',
           department: 'ARFF',

@@ -5,7 +5,15 @@
   --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* ARFF CORE Corporate Palette */
+  /* ARFF SAGE — Centralized Corporate Teal Primary Theme (INC-02 ADDENDUM-01 / INC-03) */
+  --color-brand-primary: #006573;          /* #FFFFFF text = 6.75:1 (WCAG AA) */
+  --color-brand-primary-hover: #004E59;    /* #FFFFFF text = 9.40:1 (WCAG AAA) */
+  --color-brand-primary-surface: #005561;  /* Header controls, #FFFFFF = 8.50:1 (AAA) */
+  --color-brand-primary-deep: #003F48;     /* Deep hero gradient stop */
+  --color-brand-primary-soft: #E6F4F5;     /* #006573 text = 5.99:1 (WCAG AA) */
+  --color-brand-accent-light: #B2F5EA;     /* On #006573 = 5.51:1 (WCAG AA) */
+
+  /* Preserved Corporate Palette Tokens (Legacy & Dark Mode Support) */
   --color-navy-midnight: #0B1F3A;
   --color-navy-deep: #102A43;
   --color-corporate-blue: #164E78;
@@ -49,7 +57,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #008B8B;
+    outline: 2px solid var(--color-brand-primary);
     outline-offset: 2px;
   }
 

@@ -1,0 +1,78 @@
+{
+  "manifestVersion": "1.0",
+  "recordId": "CR-AEP-001-INC08-MANIFEST",
+  "program": "CR-AEP-001",
+  "increment": "Increment 08 — After Action Report (AAR)",
+  "date": "2026-12-28",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "increment09Status": "NOT AUTHORIZED",
+  "frozenBaselineManifest": {
+    "path": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "overwritten": false,
+    "verifiedFrozenEntries": "19/20 MATCH (1 controlled deviation: package.json scripts.test only, 0 missing)"
+  },
+  "priorIncrementManifest": {
+    "path": "CR_AEP_001_INC07_DEVIATION_MANIFEST.json",
+    "verifiedNewFiles": "7/7 MATCH (0 diff)"
+  },
+  "rollbackSnapshot": {
+    "directory": "docs/archive/pre-cr-aep-001-inc8-snapshot",
+    "checksumFile": "docs/archive/pre-cr-aep-001-inc8-snapshot/SNAPSHOT_SHA256.txt"
+  },
+  "newFilesSha256": {
+    "shared/aepAar.ts": "805688709d8bd1c8cea3d59284227b95c40ca1bdd902a0944b6d8197c85873c7",
+    "server/services/aep/aepAarService.ts": "77ed465374de53a9b7edb86db15c549ba99dc17d71a149cc84320db2f5db2fe1",
+    "server/routes/aepAarRoutes.ts": "fd2bf0353b8fbc8b356133ddefe10c83fc40165c8b13a386c4fd3af8aeb966b8",
+    "aep-aar-preview.html": "0b89ae1aba60aa03f7cd090fc4a4ed42501b7ed2e553f8189fc92df00d67ba04",
+    "src/pages/aep/aarPreviewMain.tsx": "f13b0659c184c27981313cc83b62bb8a7adb374335e972ca74392410ad1105ed",
+    "src/pages/aep/AepAarPreview.tsx": "9c48ec08b22cd8b82e51d3112a2f52801979f88ac62675f0af4f6772dc0a6af2",
+    "tests/crAep001.inc08.aar.test.ts": "4a6877f47a207e5141bf427046f5e1e3aef813eb3f043876e67ef5e7869d4607"
+  },
+  "controlledDeviation": {
+    "file": "package.json",
+    "previousSha256": "621803b2cfe2808c6b00c21c6b50f6ffbfc6a6d1ab4b551fdc41bddb46362c2d",
+    "newSha256": "adac6492fcaafa36a614bd9c441ac103980ae13a6a0311567acdbb7142afa4dd",
+    "change": "Appended tests/crAep001.inc08.aar.test.ts to scripts.test (line 13 only). dependencies (19), devDependencies (9), and bun.lock unchanged."
+  },
+  "preservedUnchangedFiles": {
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3"
+  },
+  "verification": {
+    "fullRegression": {
+      "total": 708,
+      "pass": 708,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "suites": 19,
+      "durationMs": 95599.986255
+    },
+    "inc08Targeted": {
+      "total": 22,
+      "pass": 22,
+      "fail": 0,
+      "durationMs": 8182.032732
+    },
+    "typeCheck": "PASS (tsc --noEmit)",
+    "productionBuild": "PASS (vite build)",
+    "dependencyAudit": "{} (bun audit --json)",
+    "newDependencies": 0
+  },
+  "runtimeBoundary": {
+    "humanApprovalRequired": true,
+    "autoScoringEnabled": false,
+    "weightedRubricEnabled": false,
+    "autoNarrativeGenerated": false,
+    "officialCgkDataClaimed": false,
+    "printReadyA4LayoutProvided": true,
+    "mountedOnFrozenServerApp": false,
+    "activeAiApi": false,
+    "activeDbMutation": false
+  }
+}

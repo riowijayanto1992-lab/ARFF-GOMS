@@ -1,0 +1,85 @@
+{
+  "manifestVersion": "1.0",
+  "phase": "CR-AEP-001 Increment 01 — Emergency Exercise Master Data",
+  "organization": "PT Angkasa Pura Indonesia",
+  "airport": "Soekarno-Hatta International Airport (CGK / WIII)",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "snapshotDirectory": "docs/archive/pre-cr-aep-001-inc1-snapshot",
+  "createdBeforeIncrement01Edits": true,
+  "backups": [
+    {
+      "originalPath": "package.json",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc1-snapshot/package.json.bak",
+      "sha256": "b6d5194e8eef0b912f1133cc9e2a83ad052aac5ab989dcadca8e9b4c03a2966c"
+    },
+    {
+      "originalPath": "bun.lock",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc1-snapshot/bun.lock.bak",
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290"
+    }
+  ],
+  "modifiedOrAddedFiles": [
+    {
+      "path": "shared/aepMasterData.ts",
+      "changeType": "added (10 master data domain contracts, granular backward-compatible RBAC, lifecycle state machines, SYNTHETIC provenance constants)",
+      "sha256": "177ef0723d621505543771f81f70c113f8ec0ada1e760297dbd5a03579f3a3d3"
+    },
+    {
+      "path": "server/services/aep/aepMasterDataSeed.ts",
+      "changeType": "added (deterministic SYNTHETIC seed dataset; zero fabricated official CGK data)",
+      "sha256": "c4112839e2c17751e04b42c12f460a7096e4eb883e0a9909cd6cc35aa8442054"
+    },
+    {
+      "path": "server/services/aep/aepMasterDataService.ts",
+      "changeType": "added (isolated in-memory service enforcing Zod validation, granular RBAC, SoD, confidentiality, airport scope, synthetic-only guard, SHA-256 snapshot integrity, mandatory audit rollback)",
+      "sha256": "100a695d296707cfa11a0becdbfd3605f3666cf0cb9c23571d9a37d6e59eb2fb"
+    },
+    {
+      "path": "server/routes/aepMasterDataRoutes.ts",
+      "changeType": "added (isolated Express router factory; NOT mounted on frozen server/app.ts)",
+      "sha256": "d173bf1f98369760598de2f9c16e4c2e36ac3dbe8d7a37dc7897825b93fdbc50"
+    },
+    {
+      "path": "tests/crAep001.inc01.masterData.test.ts",
+      "changeType": "added (AEP1-001..020 automated unit & isolated HTTP tests)",
+      "sha256": "59e46c78cf08d3a6293ab08f85df6e005c33643f4248767a2abd5a2db24e7590"
+    },
+    {
+      "path": "package.json",
+      "changeType": "modified (test script only — added tests/crAep001.inc01.masterData.test.ts)",
+      "sha256": "c98809118d21197d8facfb6ca83f0766136d26db843a2029ca7ebae5b2612cb6"
+    }
+  ],
+  "frozenBaselineIntegrityCheck": {
+    "sourceManifest": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "matchedFiles": "19/20",
+    "onlyChangedFile": "package.json (test script line only)",
+    "bunLockUnchanged": true
+  },
+  "verification": {
+    "targetedSuite": "20/20 PASS (tests/crAep001.inc01.masterData.test.ts, 1192.623105 ms)",
+    "fullSequentialRegression": "542/542 PASS (11 suites, 25 files, 0 fail, 0 cancelled, 0 skipped, 0 todo, 110049.471717 ms)",
+    "typeCheck": "PASS (tsc --noEmit, 0 errors)",
+    "productionBuild": "PASS (vite build)",
+    "dependencyAudit": "{} (bun audit --json)",
+    "dependencyCounts": {
+      "dependencies": 19,
+      "devDependencies": 9,
+      "newDependenciesAdded": 0
+    }
+  },
+  "remainingBlockers": {
+    "productionReadiness": "BLOCKED",
+    "secBypass01_02_03": "OPEN (separate remediation track)",
+    "issExt003": "OPEN",
+    "internalCgkSources": "PENDING_INTERNAL_CGK_SOURCE",
+    "corporateMalwareScanner": "PENDING IT/SOC",
+    "productionOsSandbox": "PENDING IT/SOC",
+    "visualDesktopMobile": "NOT TESTED (NO_BROWSER_SCREENSHOT_TOOL)",
+    "actualDocumentProcessing": "BLOCKED",
+    "pptxUpload": "DISABLED",
+    "liveAiApi": "NOT AUTHORIZED",
+    "increment02": "NOT AUTHORIZED"
+  }
+}

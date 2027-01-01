@@ -4,6 +4,7 @@ import type { Permission } from '../../shared/types.ts';
 import type { RegulatoryService } from '../services/regulatoryService.ts';
 import type { ComparisonService } from '../services/comparisonService.ts';
 import type { KnowledgeService } from '../services/knowledgeService.ts';
+import { requireGovernanceAction } from '../security/governancePolicy.ts';
 
 const categorySchema = z.enum([
   'peraturan_perundang_undangan',
@@ -158,11 +159,11 @@ export function createRegulatoryRoutes(
     '/analyses/:analysisId/review',
     (req, res, next) => {
       const parsed = reviewAnalysisSchema.safeParse(req.body);
-      const perm: Permission =
-        parsed.success && parsed.data.decision === 'SUBMITTED_FOR_REVIEW'
-          ? 'documents.update'
-          : 'documents.delete';
-      requirePermission(perm)(req, res, next);
+      if (parsed.success && parsed.data.decision === 'SUBMITTED_FOR_REVIEW') {
+        requirePermission('documents.update')(req, res, next);
+        return;
+      }
+      requireGovernanceAction('comparison.approve')(req, res, next);
     },
     (req, res, next) => {
       try {
@@ -265,11 +266,11 @@ export function createRegulatoryRoutes(
     '/:id/transition',
     (req, res, next) => {
       const parsed = transitionSchema.safeParse(req.body);
-      const perm: Permission =
-        parsed.success && HIGH_RISK_TRANSITIONS.has(parsed.data.nextStatus)
-          ? 'documents.delete'
-          : 'documents.update';
-      requirePermission(perm)(req, res, next);
+      if (parsed.success && HIGH_RISK_TRANSITIONS.has(parsed.data.nextStatus)) {
+        requireGovernanceAction('regulatory.approve_publish')(req, res, next);
+        return;
+      }
+      requirePermission('documents.update')(req, res, next);
     },
     (req, res, next) => {
       try {
@@ -297,7 +298,11 @@ export function createRegulatoryRoutes(
       const isStatusChanging =
         parsed.success &&
         (parsed.data.relationshipType === 'SUPERSEDES' || parsed.data.relationshipType === 'REVOKES');
-      requirePermission(isStatusChanging ? 'documents.delete' : 'documents.update')(req, res, next);
+      if (isStatusChanging) {
+        requireGovernanceAction('regulatory.relationship_status_change')(req, res, next);
+        return;
+      }
+      requirePermission('documents.update')(req, res, next);
     },
     (req, res, next) => {
       try {

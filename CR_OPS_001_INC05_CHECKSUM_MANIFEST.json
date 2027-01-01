@@ -1,0 +1,130 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-OPS-001",
+  "increment": "Increment 05 — Inspection & Maintenance Management",
+  "date": "2026-12-30",
+  "environment": "LOCAL SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "modifiedFrozenFiles": 0,
+  "liveDatabaseMutations": 0,
+  "increment06To11Authorized": false,
+  "productionReadiness": "BLOCKED",
+  "ownerDecisionsApplied": {
+    "increment04": "ACCEPTED WITH CONDITIONS",
+    "increment05": "APPROVED"
+  },
+  "frozenBaselinePreserved": {
+    "manifestFile": "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json",
+    "manifestSha256": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+    "verificationResult": "53/53 MATCH",
+    "drift": 0
+  },
+  "inc01Preserved": {
+    "manifestFile": "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc02Preserved": {
+    "manifestFile": "CR_OPS_001_INC02_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "043c10e9f8a363100065a5a5dadde504c371b38ea4b8d8d7cc117b9eb94aaabb",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc03Preserved": {
+    "manifestFile": "CR_OPS_001_INC03_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "d2633d45c01c2d201106a7572d2e01e8496d61e120c64942a1ec3095805c8b32",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc04Preserved": {
+    "manifestFile": "CR_OPS_001_INC04_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "d40b292b604c530af3813a3d321b724b34c335e7481164db16f87b262b1b97c3",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "newImplementationFilesSha256": {
+    "shared/opsMaintenance.ts": "53af9429ba26ceb9900eae5b399d7d7566a1b1968349de3932f7a7ff72b669b8",
+    "server/services/ops/opsMaintenanceSeed.ts": "c2601c26619cc7d49efd822192fa4837ec75c05ea87760236790e6ce5e0da7dc",
+    "server/services/ops/opsMaintenanceRepository.ts": "70ad39f3f1865622c9004b9cf03d97e61592615ee0a4ae397c9b989fd52e4811",
+    "server/services/ops/opsMaintenanceService.ts": "24d0500febf144be55fe66702723cae9c0761f57f5b9cc17838c91fb19951397",
+    "server/routes/opsMaintenanceRoutes.ts": "de02cb6dea6ea14f1c7d4f223fa10ee825745ace034bd1dcfaa8f7d29242e0fe",
+    "ops-maintenance-preview.html": "5c2019e084093e48b1686fa18170c895683acf54d7a8b655eff1c3bc8a280353",
+    "src/pages/ops/opsMaintenancePreviewMain.tsx": "f008baab7bf6fcfb800b6861959b6b44cf2fd56e5dbf11c9a1a1e0d7cf217a54",
+    "src/pages/ops/OpsMaintenancePreview.tsx": "27920019e4369e8c938739bac8dbd6554f9a0fb9c37934bb9a7a71039e0871e0",
+    "tests/crOps001.inc05.opsMaintenance.test.ts": "e147cf3291c0af667eacf1530d0fa926eb9f70d0c266d108a9b4bdc6a14cc12f"
+  },
+  "inc05ReportsSha256": {
+    "CR_OPS_001_INC05_IMPLEMENTATION_REPORT.md": "cec76487ce47baed307b7f0e89b309b7a773bbfcbf8bb93670a439a1ddabe86c",
+    "CR_OPS_001_INC05_TEST_REPORT.md": "ba7aa3989eb433a3fe078f50f7356720cf5529fb88d8be5d05a0107a6ab3e137",
+    "CR_OPS_001_INC05_OPEN_ISSUES_REGISTER.md": "b33a0b0a0ac77ba56334cb3473e46a459dbfddffc149d6340df2c2d9b6237f8a"
+  },
+  "verification": {
+    "baselineRegression": "819/819 PASS (26 suites, 132,696.96 ms)",
+    "inc01To04Tests": "36/36 PASS (4 suites, 9/9 each)",
+    "newInc05Tests": "9/9 PASS (196.07 ms)",
+    "inc01To05Combined": "45/45 PASS (5 suites, 10,223.24 ms)",
+    "combinedTests": "864/864 PASS",
+    "typeScriptCheck": "PASS (tsc --noEmit, 0 errors)",
+    "compileApplet": "PASS",
+    "lintApplet": "PASS",
+    "productionBuild": {
+      "command": "NODE_ENV=production npm run build",
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytes": 116576,
+      "eagerCssRawBytes": 67277,
+      "eagerCssGzipBytes": 12723,
+      "eagerJsPlusCssRawBytes": 443741,
+      "eagerJsPlusCssGzipBytes": 129299,
+      "deltaFromInc04Bytes": 0,
+      "under500Kb": true,
+      "lazyDataInBoot": false
+    },
+    "dependencyAudit": "1 moderate (minimatch@11.0.21, GHSA-p9q2-3w37-w9wr, dev-tooling only via eslint@10.17.0)",
+    "visualUat": "NOT TESTED"
+  },
+  "passivePorts": [
+    {
+      "port": "AVIS_WORK_ORDER_SYNC",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "WHMS_SPARE_PARTS_REF",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "INC03_FLEET_DEFECT_FEDERATION",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "INC04_EQUIPMENT_DEFECT_FEDERATION",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    }
+  ],
+  "preservedOpenBlockers": {
+    "registerFile": "CR_OPS_001_INC05_OPEN_ISSUES_REGISTER.md",
+    "ids": [
+      "INFRA-MALWARE-01",
+      "INFRA-SANDBOX-01",
+      "STORAGE-RULES-01",
+      "AEP-ACCESS-01",
+      "REG-GAP-01..09",
+      "REG-SYNC-01",
+      "QA-VIS-01",
+      "SEC-CSP-01/02",
+      "DEP-AUDIT-01",
+      "PERF-ENV-01",
+      "UX-AAR-01/02",
+      "OPS-INC01-01..04",
+      "OPS-INC02-01..06",
+      "OPS-INC03-01..04",
+      "OPS-INC04-01..04",
+      "OPS-INC05-01..04"
+    ]
+  }
+}

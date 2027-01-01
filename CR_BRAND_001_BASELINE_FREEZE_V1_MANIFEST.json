@@ -1,0 +1,399 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-BRAND-001",
+  "phase": "INC-03 ADDENDUM-02 + INC-04 — BASELINE FREEZE V1.0",
+  "recommendation": "CR-BRAND-001 COMPLETED — BASELINE V1.0 FROZEN WITH CONDITIONS",
+  "mode": "ADDENDUM_02_SURGICAL_AND_INC04_READ_ONLY_AUDIT_USD_0",
+  "generatedAt": "2027-01-01T12:17:24.973Z",
+  "productionReadiness": "BLOCKED",
+  "visualUatStatus": "NOT TESTED",
+  "ownerDecision": "INC-03 ACCEPTED WITH CONDITIONS. ADDENDUM-02 & INC-04 APPROVED.",
+  "primaryColorToken": "--color-brand-primary: #006573",
+  "brandAssetsCount": 31,
+  "controlledDeviations": [
+    {
+      "file": "src/components/AppShell.tsx",
+      "reason": "Corporate Teal (#006573) header & controls + WCAG AA #B2F5EA WIB clock; white sidebar & light gray canvas preserved.",
+      "afterSha256": "f0884c51cfab8a462e48cd55bc45cf26736b2168724095b8c53129db7493e255"
+    },
+    {
+      "file": "src/components/ConfirmDialog.tsx",
+      "reason": "Corporate Teal primary button token.",
+      "afterSha256": "e6915880e72f93b75374fd10ad47c758b00624e62d038fe573f955bef75da163"
+    },
+    {
+      "file": "src/pages/KnowledgePlatformPage.tsx",
+      "reason": "Corporate Teal primary buttons, overlays, and hover tokens.",
+      "afterSha256": "0cf0f896703fda2cc460fbeb9b628bf874f4662989d9ab8eb51fab43e1ce6ee2"
+    },
+    {
+      "file": "src/pages/LoginPage.tsx",
+      "reason": "Corporate Teal hero overlay, backing, spinner, and SSO button focus outline; photo hero & crest preserved.",
+      "afterSha256": "fa1a53309406ed3943d638e673cec0237314d13a945256676c9c37b4d782e538"
+    },
+    {
+      "file": "src/pages/knowledge/KnowledgeAssistantTab.tsx",
+      "reason": "Corporate Teal primary submit button token.",
+      "afterSha256": "3f2ed5e4f256becb12595d19c1e3f8adb2a776bf248b1908cc49ad150c4b0428"
+    },
+    {
+      "id": "DEV-ADD02-01",
+      "file": "src/pages/DashboardPage.tsx",
+      "phase": "INC-03 + INC-03 ADDENDUM-02",
+      "reason": "Corporate Teal theme (INC-03) + removal of hero large digital clock, WAKTU LOKAL, WIB labels, and unused clockLabel; minute-boundary greeting/date sync (ADDENDUM-02).",
+      "previousInc03Sha256": "b4f711eea3a6b69c6fb351ead10cb0653490399fa48256e8c9d74b41308e8152",
+      "afterSha256": "d56b63daf050a3129e494013d1643958f4c90d1e83a1889322fadfd8a4bd308d"
+    },
+    {
+      "id": "DEV-ADD02-02",
+      "file": "tests/crAep001.inc12.integrationUat.test.ts",
+      "phase": "INC-03 ADDENDUM-02",
+      "reason": "Owner-approved update to AEP12-016 verifying hero clock removal while retaining Asia/Jakarta dynamic greeting, timer cleanup, and AppShell top-right WIB clock. Historical CR_AEP_001_INC12_CHECKSUM_MANIFEST.json preserved untouched.",
+      "previousAepInc12Sha256": "959566614ca8cacf890f108ab7e14be441234fc3fd4fbf86f195a3a633e182db",
+      "afterSha256": "f0ddb2e0fa394079e9b770b2f333d566fc97a8c33ce28202efc0009ed67b1283"
+    }
+  ],
+  "unauthorizedDriftCount": 0,
+  "historicalManifestsOverwritten": 0,
+  "priorHistoricalManifestsVerified": 23,
+  "priorManifestsTotalPreserved": 24,
+  "verification": {
+    "compileApplet": "PASS",
+    "lintApplet": "PASS (tsc --noEmit, 0 errors)",
+    "productionBuild": "PASS (NODE_ENV=production npm run build, 1723 modules)",
+    "eagerBundleBytes": 462042,
+    "eagerBundleKiB": 451.21,
+    "eagerBundleDecimalKB": 462.04,
+    "eagerBundleBudgetKB": 500,
+    "baselineRegression": "934/934 PASS",
+    "inc02BrandingTests": "9/9 PASS",
+    "inc03BrandingTests": "7/7 PASS",
+    "inc04Addendum02Tests": "6/6 PASS",
+    "totalTests": "956/956 PASS (0 fail, 0 cancelled, 0 skipped; 55 test files)",
+    "activeUiArffCoreOccurrences": 0,
+    "wcagAaPairsChecked": 12,
+    "wcagAaPairsPassed": 12,
+    "visualUat": "NOT TESTED (headless environment without browser)",
+    "dependencyAudit": "bun audit --json: 3 moderate (0 high, 0 critical; dev/lint tooling only)",
+    "newDependenciesAdded": 0,
+    "liveDatabaseMutations": 0
+  },
+  "openIssuesPreserved": [
+    "OIS-BRAND-001",
+    "OIS-BRAND-002",
+    "OIS-BRAND-003",
+    "OIS-BRAND-004",
+    "DEP-AUDIT-01",
+    "QA-VIS-01",
+    "PERF-ENV-01",
+    "PKG-HYGIENE-01",
+    "TS-UNUSED-01"
+  ],
+  "stopConditions": [
+    "SDR-05–14: ON HOLD.",
+    "PRODUCTION READINESS — BLOCKED.",
+    "STOP AFTER INC-04 — WAIT FOR FINAL OWNER APPROVAL."
+  ],
+  "deliverablesSha256": {
+    "CR_BRAND_001_FINAL_BRAND_IDENTITY_SPECIFICATION.md": {
+      "sha256": "93ae567102876ee96e99d907fc70bebf9b608c740ceeba696f700065b03fe904",
+      "bytes": 7590
+    },
+    "CR_BRAND_001_INC04_FINAL_VERIFICATION_REPORT.md": {
+      "sha256": "870b4ddaed6030c7d9fd6a224f95272d9d862ba3b2697e2409b15b671ed7be62",
+      "bytes": 8538
+    },
+    "CR_BRAND_001_CONSOLIDATED_OPEN_ISSUES_REGISTER.md": {
+      "sha256": "d33574ec7f83e7ae5d17518a7348c015df9a935075400c36595ff46a38b331b6",
+      "bytes": 3920
+    },
+    "CR_BRAND_001_OWNER_DECISION_REGISTER.md": {
+      "sha256": "14ef24d0d4b256e70be1ab3cd9b2c9ba84ab9957eb6e0350963f00d8ec3beb41",
+      "bytes": 3329
+    }
+  },
+  "frozenAndCrestFilesSha256": {
+    "package.json": {
+      "sha256": "0d861cb40ae2139b9a6913f695799f0435886d935f80f97b5414f11220b9512d",
+      "bytes": 2681
+    },
+    "bun.lock": {
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+      "bytes": 138310
+    },
+    "metadata.json": {
+      "sha256": "d6d3f8f41fc6f6bfc45f0ac360044b6c3ed5d27f8312965cec98fb18d8e9df2b",
+      "bytes": 282
+    },
+    "public/assets/aistudio/Logo_ARFF_SAGE_Modern_Multigradas_87b82beb.png": {
+      "sha256": "87b82beb1a213421af02a08514c73f24874c584160abfc55cadef833ca9fd5ba",
+      "bytes": 500281
+    },
+    "public/assets/branding/arff-transparent.webp": {
+      "sha256": "913d53d2a3bae3b17ec2aceb09601f9a3354070fba63d5a5e7fcf2f8e791b7d2",
+      "bytes": 196088
+    },
+    "public/assets/branding/arff-transparent.png": {
+      "sha256": "b8de9009eb122dac71c94162156e89f33604e5068eab593190eeb93025fe1b22",
+      "bytes": 1250527
+    },
+    "public/assets/branding/arff-official.jpeg": {
+      "sha256": "bb1c97df821ce65165e615586d13040403e70f491c1973511850aa49866d274a",
+      "bytes": 290628
+    }
+  },
+  "activeBrandedFilesSha256": {
+    "index.html": {
+      "sha256": "892d746358143e99bc77409161d5937d3d30440ce676cf23b55871abb98e3817",
+      "bytes": 2595
+    },
+    "public/manifest.webmanifest": {
+      "sha256": "76cd982da0f9ec7aad1f25c78b5fed714623bfd3855e528f5cc473aa8f1b26f7",
+      "bytes": 1126
+    },
+    "src/index.css": {
+      "sha256": "e52a12b41753ed22a7b293beb8d7060ffc0025a0fb9b18283d275da7e8870178",
+      "bytes": 2873
+    },
+    "src/App.tsx": {
+      "sha256": "4048c3ccdb2e3f50fcc428c05a97cf0f30d95b089067a239bf03dd92831248f9",
+      "bytes": 8637
+    },
+    "src/components/ArffSageLogo.tsx": {
+      "sha256": "7c3ea5e1311fbd215bc84a39dc5a04712213d67569956e5aaf75a81897c80f70",
+      "bytes": 1954
+    },
+    "src/components/ARFFLogo.tsx": {
+      "sha256": "2aa0f7fc2e747251427a3b3e34432be7217b9808e3ca673482190b5fb5777f3b",
+      "bytes": 749
+    },
+    "src/components/AppShell.tsx": {
+      "sha256": "f0884c51cfab8a462e48cd55bc45cf26736b2168724095b8c53129db7493e255",
+      "bytes": 30928
+    },
+    "src/components/LoadingSkeleton.tsx": {
+      "sha256": "9493fab962c78f8d64adf416b7eda0eb0427242ba7b8509a381e3215aa1fef17",
+      "bytes": 3002
+    },
+    "src/components/ConfirmDialog.tsx": {
+      "sha256": "e6915880e72f93b75374fd10ad47c758b00624e62d038fe573f955bef75da163",
+      "bytes": 2121
+    },
+    "src/components/RbacMatrixSection.tsx": {
+      "sha256": "e897618f0f4937fed3873162e4114dc4a59e386480e47e21d9adf4b52686f556",
+      "bytes": 2479
+    },
+    "src/components/DashboardCharts.tsx": {
+      "sha256": "8a51b97348a59616dfada899bd9a8503e0bc3305677d5a4fd32bc8ddb1b13b8b",
+      "bytes": 11292
+    },
+    "src/pages/LoginPage.tsx": {
+      "sha256": "fa1a53309406ed3943d638e673cec0237314d13a945256676c9c37b4d782e538",
+      "bytes": 5768
+    },
+    "src/pages/DashboardPage.tsx": {
+      "sha256": "d56b63daf050a3129e494013d1643958f4c90d1e83a1889322fadfd8a4bd308d",
+      "bytes": 47395
+    },
+    "src/pages/ProfilePage.tsx": {
+      "sha256": "16f8a827397d5269e25aeb0e6ce35b273e6c3161444f8e17869aad6657eb8928",
+      "bytes": 5962
+    },
+    "src/pages/RoleManagementPage.tsx": {
+      "sha256": "a7cdbf417da470d59f375372b380885e0b4e2bf00eec5034f10f294c9c88720a",
+      "bytes": 3298
+    },
+    "src/pages/UserManagementPage.tsx": {
+      "sha256": "614eb6fed3e4d38dc47440c56f00fa4c916dc36acab18f27d7b91c63bb356e50",
+      "bytes": 35323
+    },
+    "src/pages/SystemSettingsPage.tsx": {
+      "sha256": "60d1dc6fdda0734f867768c39dbef3dd8c1cb3d6367b7886b39e1b28f36d980c",
+      "bytes": 12401
+    },
+    "src/pages/KnowledgePlatformPage.tsx": {
+      "sha256": "0cf0f896703fda2cc460fbeb9b628bf874f4662989d9ab8eb51fab43e1ce6ee2",
+      "bytes": 93860
+    },
+    "src/pages/knowledge/KnowledgeAssistantTab.tsx": {
+      "sha256": "3f2ed5e4f256becb12595d19c1e3f8adb2a776bf248b1908cc49ad150c4b0428",
+      "bytes": 27647
+    },
+    "src/pages/knowledge/RegulatoryComparisonTab.tsx": {
+      "sha256": "503e97935306ab4eaf4447387588fd8f758b780689aa776c90eca1b70c6f1b74",
+      "bytes": 20804
+    },
+    "src/pages/knowledge/RegisterRegulatoryModal.tsx": {
+      "sha256": "a0c4fb7026e07617193e9828a576d19452a6f4b2b043bcf3b3ffa918f5b6a598",
+      "bytes": 37460
+    },
+    "tests/crAep001.inc12.integrationUat.test.ts": {
+      "sha256": "f0ddb2e0fa394079e9b770b2f333d566fc97a8c33ce28202efc0009ed67b1283",
+      "bytes": 18169
+    },
+    "tests/crBrand001.inc02.loginShell.test.ts": {
+      "sha256": "effb0d0f646570cc83e9d8b6263946a7720c8b05fbffc3d895505c84afffc0f2",
+      "bytes": 8505
+    },
+    "tests/crBrand001.inc03.dashboardTheme.test.ts": {
+      "sha256": "d564b8fe3f68f99de26741ae900589706d0230c1135ca62bdef86c02b5a665d4",
+      "bytes": 6250
+    },
+    "tests/crBrand001.inc04.addendum02.test.ts": {
+      "sha256": "0a5e8327d302c27fccc23a2bcefd83db148bb4acd2d9ba7013ef992058dc333d",
+      "bytes": 6664
+    }
+  },
+  "brandAssets31Sha256": {
+    "public/assets/branding/arff-sage/arff-sage-apple-touch-icon-180x180.png": {
+      "sha256": "690e1f33c7065d1b587fbdb79b976765845b60bba54a5a943e1725b0e7a54f92",
+      "bytes": 7604
+    },
+    "public/assets/branding/arff-sage/arff-sage-favicon-32x32.png": {
+      "sha256": "601ead061d41bcd3d1bc910095d2b666005b3abda445eb6dcf70563b2ec91fdf",
+      "bytes": 1210
+    },
+    "public/assets/branding/arff-sage/arff-sage-favicon-48x48.png": {
+      "sha256": "a7dadd9e05581cc858ee1fbaa4ef6c7771253db9955b72c78165305de5916744",
+      "bytes": 1771
+    },
+    "public/assets/branding/arff-sage/arff-sage-favicon.ico": {
+      "sha256": "700ba6a639ba87883786e83f3b0d12a3bdb0738b9f4bd8b5fb4df5b90c1c961d",
+      "bytes": 15086
+    },
+    "public/assets/branding/arff-sage/arff-sage-favicon.svg": {
+      "sha256": "db35181f255d8b3d1bb891b8278875b866b68df1e073a858f0bdeb316016ffea",
+      "bytes": 13876
+    },
+    "public/assets/branding/arff-sage/arff-sage-horizontal-dark.png": {
+      "sha256": "edcfc60e1be76f390fb1d6fdb0bf95e1a84e8bea336865416b434925c8f45706",
+      "bytes": 1222102
+    },
+    "public/assets/branding/arff-sage/arff-sage-horizontal-dark.svg": {
+      "sha256": "f2e989c2e6df2824e0206bb215e1e19e307b47598c304833cdd2d54d53b46301",
+      "bytes": 1629771
+    },
+    "public/assets/branding/arff-sage/arff-sage-horizontal-dark.webp": {
+      "sha256": "3a5e16dcd2671c5cd4ba1aa7704345c2c54544f82729267d2511b6e7a6157474",
+      "bytes": 44588
+    },
+    "public/assets/branding/arff-sage/arff-sage-horizontal-light.png": {
+      "sha256": "418b75f1e0a4c89ed3b6dd9a83846685f0e35053e6ba0a55d4cc89e588cdc310",
+      "bytes": 1362769
+    },
+    "public/assets/branding/arff-sage/arff-sage-horizontal-light.svg": {
+      "sha256": "b8a5aaaeb6680b2887720ef7021229521d61dd330e6d425705760f9b9497038e",
+      "bytes": 1817328
+    },
+    "public/assets/branding/arff-sage/arff-sage-horizontal-light.webp": {
+      "sha256": "bd395c4dc55dde7eba1db57a120aca1de669cf3c68c2b54bf3729cf56c0262ee",
+      "bytes": 48622
+    },
+    "public/assets/branding/arff-sage/arff-sage-horizontal-transparent.png": {
+      "sha256": "225c626779300436f10b4d935fdee61eced34ae276657ad2baed3ddfa56b72ad",
+      "bytes": 336412
+    },
+    "public/assets/branding/arff-sage/arff-sage-horizontal-transparent.svg": {
+      "sha256": "7910d4438427211a9798332398de77b9f466af637a224ab4a7886d1a02d265d7",
+      "bytes": 448823
+    },
+    "public/assets/branding/arff-sage/arff-sage-horizontal-transparent.webp": {
+      "sha256": "b252d3b682b0875d3ba3b50b17280d69d06751c3b588dea3559ccf0c2d6c18e7",
+      "bytes": 230010
+    },
+    "public/assets/branding/arff-sage/arff-sage-mark-transparent.png": {
+      "sha256": "fe249422b6b727381205fc45cf63626885350be5c2691353b7d53f249f419d06",
+      "bytes": 20217
+    },
+    "public/assets/branding/arff-sage/arff-sage-mark-transparent.webp": {
+      "sha256": "af39903968b0d648629a99c0c2764be268344867c9821e0332996a15fe250ac3",
+      "bytes": 13472
+    },
+    "public/assets/branding/arff-sage/arff-sage-pwa-192x192.png": {
+      "sha256": "7e38428a6e3577e8c3aca027f7d47b84347c2d96e3227b51bb92a3298c2135cb",
+      "bytes": 8163
+    },
+    "public/assets/branding/arff-sage/arff-sage-pwa-192x192.svg": {
+      "sha256": "62212bceea5a18ccb370fbaee4776265395def8c3414011282478cb181e24628",
+      "bytes": 11146
+    },
+    "public/assets/branding/arff-sage/arff-sage-pwa-192x192.webp": {
+      "sha256": "e93fab8db8cee748bfda1a9bced9cd8317bd4c0d7db58b56c465bdcfc191508f",
+      "bytes": 4740
+    },
+    "public/assets/branding/arff-sage/arff-sage-pwa-512x512.png": {
+      "sha256": "60d2a01c31eeb29f9535edbc0de3299664af20e3627a9ccabc6ff182d3903395",
+      "bytes": 37630
+    },
+    "public/assets/branding/arff-sage/arff-sage-pwa-512x512.svg": {
+      "sha256": "7facf59c9feb1cbe5328ac3fec0d36829701373e58baead1dea9fa393df3aca3",
+      "bytes": 50438
+    },
+    "public/assets/branding/arff-sage/arff-sage-pwa-512x512.webp": {
+      "sha256": "623c2f2c38297027925978371c1b67eb747d110f3fc879df4d9f590a2cc4d0a7",
+      "bytes": 20902
+    },
+    "public/assets/branding/arff-sage/arff-sage-square-dark.png": {
+      "sha256": "502556f387f7427ec9dbb0ae51ff957add235f2c24e75778e19eb99a89ed31c2",
+      "bytes": 655392
+    },
+    "public/assets/branding/arff-sage/arff-sage-square-dark.svg": {
+      "sha256": "0afb10fe77dbd908cad01513b5137836f6ddfe3364a93c788cba2c50e5551593",
+      "bytes": 874151
+    },
+    "public/assets/branding/arff-sage/arff-sage-square-dark.webp": {
+      "sha256": "1730d701be51a9892f04c6acc123ccc2f82a16fd1d66dc5ba3e7d6d874d0199b",
+      "bytes": 31936
+    },
+    "public/assets/branding/arff-sage/arff-sage-square-light.png": {
+      "sha256": "46048ee269fee78452c6ae2b2e170b787a7491b7607f3bbc9614dde40467adf0",
+      "bytes": 708417
+    },
+    "public/assets/branding/arff-sage/arff-sage-square-light.svg": {
+      "sha256": "85ffd271d1a7b9379e121e4b36594c7428290c0aaaf2b65cf6b9c163bc8ded5b",
+      "bytes": 944852
+    },
+    "public/assets/branding/arff-sage/arff-sage-square-light.webp": {
+      "sha256": "252c870f2d0478ffacb194c826db28aec7fda380446162eb96946a02a5c0cfaa",
+      "bytes": 33964
+    },
+    "public/assets/branding/arff-sage/arff-sage-square-transparent.png": {
+      "sha256": "b5255e9b2fd090e22f412a1aa93675885047c3fa39e1ec415e6c0318b1e5cecd",
+      "bytes": 832051
+    },
+    "public/assets/branding/arff-sage/arff-sage-square-transparent.svg": {
+      "sha256": "64aff99665df4a5172c9c4be990ce4d8444bfa5d0a605a7113365d6b97bd36ca",
+      "bytes": 1109706
+    },
+    "public/assets/branding/arff-sage/arff-sage-square-transparent.webp": {
+      "sha256": "04e04b12417e0393d5ddc778422374287fd67c25d7a9b4215a0d388bca8c8fc4",
+      "bytes": 139042
+    }
+  },
+  "preservedPriorManifestsSha256": {
+    "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+    "CR_STAB_001_INC01_DEVIATION_MANIFEST.json": "a6aeda56ecc1e5dd42fce8693460b879182025284a31329d4ef4f2d9a2ccd8ce",
+    "CR_STAB_001_INC02_DEVIATION_MANIFEST.json": "493a78e126be348f53336f965f2f0c641e975bfcf49628fb9642862f45432dc6",
+    "CR_STAB_001_INC03_DEVIATION_MANIFEST.json": "b044995ab2b0c6b78c78845e16c370897cff51e246309157a6781f70d2339e74",
+    "CR_STAB_001_INC04_DEVIATION_MANIFEST.json": "b762cd9e31c2b5c311daee3892b7a4c6e040ddc651b6345c6b136d6edd743872",
+    "CR_STAB_001_INC05_DEVIATION_MANIFEST.json": "9b5883f870e94f41df70d12eb03c5df201082b64497673ba75829c87ddb2caec",
+    "CR_STAB_001_INC07_CHECKSUM_MANIFEST.json": "a60ddad6de92399b2c18756ef51cd1c76dfc4c51402d8f6ccf689458158ccbc5",
+    "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+    "CR_OPS_001_INC02_CHECKSUM_MANIFEST.json": "043c10e9f8a363100065a5a5dadde504c371b38ea4b8d8d7cc117b9eb94aaabb",
+    "CR_OPS_001_INC03_CHECKSUM_MANIFEST.json": "d2633d45c01c2d201106a7572d2e01e8496d61e120c64942a1ec3095805c8b32",
+    "CR_OPS_001_INC04_CHECKSUM_MANIFEST.json": "d40b292b604c530af3813a3d321b724b34c335e7481164db16f87b262b1b97c3",
+    "CR_OPS_001_INC05_CHECKSUM_MANIFEST.json": "0dd092c645b504439b1ff05ec93f22a28d8060add99978760f57a4faa39abb79",
+    "CR_OPS_001_INC06_CHECKSUM_MANIFEST.json": "a3beb76706d4adec7f9c9cdac220e4dece4a4073364666511f84dcbd07ffe693",
+    "CR_OPS_001_INC07_CHECKSUM_MANIFEST.json": "2d6092897b83ffbc026e05c6b8ef185e7687a98e2fffa47a1ed8c4da688e460c",
+    "CR_OPS_001_INC08_CHECKSUM_MANIFEST.json": "5026c72b13814b24d65fad2a5daba43e99defeb0d6264f91f686f846f51e5510",
+    "CR_SDR_001_SDR01_CHECKSUM_MANIFEST.json": "945d47e786b9e1f0c9623ceb9442e40811d39271bd7b71912f1d40a1faf689a6",
+    "CR_SDR_001_SDR02_CHECKSUM_MANIFEST.json": "0434f770c6fe9247e66b597b788feb90121d8697dea2986bab4ee9d5cf0298f4",
+    "CR_SDR_001_SDR03_CHECKSUM_MANIFEST.json": "b57cb0c97dfcb59221e4aca3b9c6dcf16bf2c4a96fcb89643578d92ee54a8229",
+    "CR_SDR_001_SDR04_CHECKSUM_MANIFEST.json": "5a46d09f16af0dad7a67812f940304d35db8e32e862f6ddd85a903fd15636566",
+    "CR_BRAND_001_INC00_CHECKSUM_MANIFEST.json": "7dc3ed8367a9a1c0118cfb7a835cf31e997912e1c4bbc43d0d1c9e63f3eda3a6",
+    "CR_BRAND_001_INC01_CHECKSUM_MANIFEST.json": "ef53457bf81b901cbfd7b06d2a6490e9b25b6427a704d11a7518d5c1f79be2fe",
+    "CR_BRAND_001_INC01_FINAL_CHECKSUM_MANIFEST.json": "d66bfa06e52faa48eb9132dcf5b681b4e78924f73250f7943649c6c1be69f4b9",
+    "CR_BRAND_001_INC02_CHECKSUM_MANIFEST.json": "1f580b21486dbaa71f208b634ddef7f158b85c0274a971da6585a8c31056cc49",
+    "CR_BRAND_001_INC03_CHECKSUM_MANIFEST.json": "4c44a68662915d04e75c455850a24a73fe6b7be9bc5152b8e0b244cc5f767486"
+  }
+}

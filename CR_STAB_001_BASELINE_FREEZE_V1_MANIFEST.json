@@ -1,0 +1,257 @@
+{
+  "manifestVersion": "1.0.0",
+  "freezeId": "CR-STAB-001-BASELINE-FREEZE-V1.0",
+  "program": "ARFF CORE",
+  "changeRequest": "CR-STAB-001",
+  "organization": "PT Angkasa Pura Indonesia",
+  "airport": "Soekarno-Hatta International Airport (CGK / WIII)",
+  "freezeDate": "2026-12-30",
+  "programStatus": "CR-STAB-001: COMPLETED & FROZEN WITH CONDITIONS",
+  "increment07Decision": "ACCEPTED WITH CONDITIONS",
+  "developmentRoadmap": "8/8 COMPLETED",
+  "increment06AStatus": "DOCUMENTATION COMPLETED — SOURCE ACCESS BLOCKED",
+  "baselineFreezeV1Status": "APPROVED WITH CONDITIONS — NON-PRODUCTION ONLY",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAddedInFinalization": 0,
+  "sourceCodeDbOrConfigChangesInFinalization": 0,
+  "priorManifestsOverwritten": false,
+  "productionReadiness": "BLOCKED",
+  "priorFreezeManifestsSha256": {
+    "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "CR_AEP_001_BASELINE_FREEZE_V1_MANIFEST.json": "91697f0f6b6a6abd822b3b957a3581ebc2aeca06a05e2974a7ed66406f37584b"
+  },
+  "priorIncrementManifestsSha256": {
+    "CR_STAB_001_INC01_DEVIATION_MANIFEST.json": "a6aeda56ecc1e5dd42fce8693460b879182025284a31329d4ef4f2d9a2ccd8ce",
+    "CR_STAB_001_INC02_DEVIATION_MANIFEST.json": "493a78e126be348f53336f965f2f0c641e975bfcf49628fb9642862f45432dc6",
+    "CR_STAB_001_INC03_DEVIATION_MANIFEST.json": "b044995ab2b0c6b78c78845e16c370897cff51e246309157a6781f70d2339e74",
+    "CR_STAB_001_INC04_DEVIATION_MANIFEST.json": "b762cd9e31c2b5c311daee3892b7a4c6e040ddc651b6345c6b136d6edd743872",
+    "CR_STAB_001_INC05_DEVIATION_MANIFEST.json": "9b5883f870e94f41df70d12eb03c5df201082b64497673ba75829c87ddb2caec",
+    "CR_STAB_001_INC07_CHECKSUM_MANIFEST.json": "a60ddad6de92399b2c18756ef51cd1c76dfc4c51402d8f6ccf689458158ccbc5"
+  },
+  "candidateManifestSha256": {
+    "CR_STAB_001_BASELINE_FREEZE_V1_CANDIDATE.json": "8ac8d7945347fba919b7d4c492f10ad427402bf87167a618143f0b5d80824e0a"
+  },
+  "finalFreezeReportSha256": {
+    "CR_STAB_001_FINAL_FREEZE_REPORT.md": "ef4c2c772bceda62072ec50a85755f86e14767d748ec9dd4fee446ace7dfa2eb"
+  },
+  "updatedGovernanceFilesSha256": {
+    "PROJECT_STATUS.md": "9dba881abbc8467f5d23448e82296f3a05f00840d3d8be9f79e23af9366ed73b",
+    "OWNER_DECISIONS.md": "2be11062cd1fa865206cfc630c8224899ce3de1c6beabf6c0367daa1ab5a7542",
+    "MASTER_ROADMAP.md": "b1efa943edf55f2ffa851f5abee155b4a2d6da2284b9f19e0e52ea311126b37b"
+  },
+  "reconciliationSummary": {
+    "cr002f": "16/20 MATCH + 4 authorized deviations (INC01..INC03) = 20/20 reconciled (0 unauthorized)",
+    "crAep001": "30/31 MATCH (12/12 prior manifests, 11/11 isolated preview pages, 7/8 core) + 1 authorized deviation (INC02) = 31/31 reconciled (0 unauthorized)",
+    "unauthorizedDeviationsCount": 0
+  },
+  "controlledDeviationsReconciliation": [
+    {
+      "file": "package.json",
+      "originBaseline": "CR_002F",
+      "frozenSha256": "b6d5194e8eef0b912f1133cc9e2a83ad052aac5ab989dcadca8e9b4c03a2966c",
+      "chain": [
+        {
+          "step": "CR-AEP-001 (pre-CR-STAB-001)",
+          "sha256": "7d7b6f12bed80766d330444752740fb93e367525c6aa3a052b056449e9a36a6c",
+          "note": "scripts.test line 13 only"
+        },
+        {
+          "step": "CR_STAB_001_INC01_DEVIATION_MANIFEST.json",
+          "sha256": "e40c83358c46e80cf39f46e3cc2f5f6fbe07c5fa11c5e0d74ebd0bbe2067a301",
+          "note": "appended tests/crStab001.inc01.secBypass.test.ts"
+        },
+        {
+          "step": "CR_STAB_001_INC02_DEVIATION_MANIFEST.json",
+          "sha256": "0b6eb5513b632468a1fa9bfe17a906363c23c4e06458876427f068ac5d4e175c",
+          "note": "appended tests/crStab001.inc02.authHardening.test.ts"
+        },
+        {
+          "step": "CR_STAB_001_INC03_DEVIATION_MANIFEST.json",
+          "sha256": "0d861cb40ae2139b9a6913f695799f0435886d935f80f97b5414f11220b9512d",
+          "note": "appended tests/crStab001.inc03.storageSecurity.test.ts"
+        }
+      ],
+      "currentSha256": "0d861cb40ae2139b9a6913f695799f0435886d935f80f97b5414f11220b9512d",
+      "authorized": true
+    },
+    {
+      "file": "server/routes/knowledgeRoutes.ts",
+      "originBaseline": "CR_002F",
+      "frozenSha256": "892654e717dacc920add0aad30d240c617f4d7f07663167d5a4d47b9585a6221",
+      "authorizedByManifest": "CR_STAB_001_INC01_DEVIATION_MANIFEST.json",
+      "currentSha256": "b544c7a4961bdb5212794b171dc3f848371a7d802ca5def0443568560422416e",
+      "authorized": true
+    },
+    {
+      "file": "server/services/knowledgeService.ts",
+      "originBaseline": "CR_002F",
+      "frozenSha256": "213cad120f0b53e644667094b34f90b2c628eb211f3464e9c5d241feabc15132",
+      "authorizedByManifest": "CR_STAB_001_INC01_DEVIATION_MANIFEST.json",
+      "currentSha256": "facb881322af76e65d186bdf95276fae049161f4f3abeacfe9a38446ef1c2684",
+      "authorized": true
+    },
+    {
+      "file": "shared/knowledgeTypes.ts",
+      "originBaseline": "CR_002F",
+      "frozenSha256": "94ee3968b35677b8ac7f38141d2bca61a2dccf2d3e01b7833b7ec5ab5a960154",
+      "authorizedByManifest": "CR_STAB_001_INC01_DEVIATION_MANIFEST.json",
+      "currentSha256": "bca5442d9efc2fc1b977fe874e33c6b582dab56a226ed9dc4110103634d32cc4",
+      "authorized": true
+    },
+    {
+      "file": "server/routes/regulatoryRoutes.ts",
+      "originBaseline": "CR_AEP_001.preservedCoreFilesSha256",
+      "frozenSha256": "0bfd9ad8406bebc9f7b3fc159f979771372162ade4359ce7707eadc3a1093dfe",
+      "authorizedByManifest": "CR_STAB_001_INC02_DEVIATION_MANIFEST.json",
+      "currentSha256": "3ede29e96a6e0fcc592fb4d10e42547916555ef78526dc877f366b780943d486",
+      "authorized": true
+    }
+  ],
+  "unchangedCoreFilesSha256": {
+    "cr002fCount": 16,
+    "cr002f": {
+      "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+      "src/utils/sourceLocator.ts": "92844b5e0f4759bcaab82ff696e23b5fa5e92763bf9d423741357a601edba31d",
+      "src/components/AppShell.tsx": "0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c",
+      "src/components/ConfirmDialog.tsx": "3fa41ff34390c2f4344411a02785224ca4e0b27046eb9b598dc50ea68a1bb2d3",
+      "src/pages/DocumentManagementPage.tsx": "9985ce743e2b58f82ed71611ebdadb8d4e6f9ed825040bbef80d7957d483515d",
+      "src/pages/KnowledgePlatformPage.tsx": "f45b3734d8395eac0e6d6b877b8471707e0331c73b439e6be479f4b328703c0b",
+      "src/pages/knowledge/KnowledgeAssistantTab.tsx": "e995732daf33aea0575acf3ef3720a743e98c9783ef49465249867f1d79cdae3",
+      "tests/cr002f.uxRemediation.test.ts": "4a84679807c536a24a1aa3386d39f7f19f2760317096a9cf4bbace27a04de4df",
+      "server/services/knowledgeEligibility.ts": "e9c4a4fc927087afc5310f6d45c1990b91737ac7708a28657abff7ba087898b3",
+      "server/services/unifiedSecurityGate.ts": "013620404ad274ea6542b1d1a5d1b844f596a1377219ef2a2d2579e50b3ac8c4",
+      "server/services/documentIntelligenceIntegration.ts": "3d0bbdfb999251dda845f34af323cc4c6467c8e2816f089e74302a520faa6c4c",
+      "server/services/advancedSyntheticIntegration.ts": "69cf9e13b4f88da02f2cac21f81708c07ff7fdc681696e3a93e76ae85abea258",
+      "shared/storagePolicy.ts": "93f1875036bd210777777f79b8d54426c3047467edaf52ecbdebb5343d5572a6",
+      "shared/extractionContract.ts": "6fbfc384087ea4516d0982f9c7bfe6e518df4c30bc3bd8965d2756d5b12f220f",
+      "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+      "shared/documentLifecycle.ts": "1e05fb54d69f40d3c5c0736bf0a120ad339e3fa7232760fbd55388f6d4c532e9"
+    },
+    "crAep001CoreCount": 7,
+    "crAep001Core": {
+      "server/app.ts": "81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718",
+      "src/components/AppShell.tsx": "0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c",
+      "src/pages/DashboardPage.tsx": "903183d22a6c31a67438b0eeedc22dd3170424a2ef8d4736d38cc39d3ceb7de7",
+      "src/pages/ExerciseManagementPage.tsx": "2c55e097b467f4211d7e9f30669a4a98af4b04ef9f466a1e4b8022484706913d",
+      "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+      "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+      "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3"
+    }
+  },
+  "allStabDocsSha256": {
+    "CR_STAB_001_BASELINE_FREEZE_V1_CANDIDATE.json": "8ac8d7945347fba919b7d4c492f10ad427402bf87167a618143f0b5d80824e0a",
+    "CR_STAB_001_CONSOLIDATED_OPEN_ISSUES_REGISTER.md": "557f1a95e46049743363b7ec02fdd63fe38e4ebd012eb249c594b820da227b57",
+    "CR_STAB_001_FINAL_FREEZE_REPORT.md": "ef4c2c772bceda62072ec50a85755f86e14767d748ec9dd4fee446ace7dfa2eb",
+    "CR_STAB_001_FINAL_STABILIZATION_REPORT.md": "57123cec8376960fd63d61291ec5e57bdd557303506bfd510653f4ccc9891c87",
+    "CR_STAB_001_INC00_BUNDLE_OPTIMIZATION_PERFORMANCE_PLAN.md": "af26c25ce44cd14171006036a0d9cf314254b960a85fe53978dbce3989bdaea6",
+    "CR_STAB_001_INC00_CONSOLIDATED_SECURITY_REMEDIATION_PLAN.md": "787153029c502d2e6a09709d4338eab83c9ffa685cee756cad300a7b35251afa",
+    "CR_STAB_001_INC00_DESKTOP_MOBILE_VISUAL_UAT_PLAN.md": "16291a7f64d1ba3ff7a16461dca7d5e260347681ff233be8f535213c010dc431",
+    "CR_STAB_001_INC00_MALWARE_SCANNER_SANDBOX_READINESS_PLAN.md": "b0a9edcfd50b3172e1b8c8722a2b9311e1a40a93fe828134dbbb25a1fa256767",
+    "CR_STAB_001_INC00_REGULATORY_GAP_RESOLUTION_PLAN.md": "c3ed5bf56c2b38783a83ea3ba81a9b2eeb8aead36a57ee6118ce58de5b3a7aab",
+    "CR_STAB_001_INC00_SEC_BYPASS_01_05_RESOLUTION_PLAN.md": "8e1a7700fea70aaf60699253bae049021d6195516c134aafbc513522fb5dbc61",
+    "CR_STAB_001_INC00_STABILIZATION_ROADMAP_DECISIONS.md": "7ec83f90494469db64a0b1237aa02e8e03a1436a543b2a5dedee9c7f5d9db3de",
+    "CR_STAB_001_INC00_STORAGE_SECURITY_RULES_READINESS_PLAN.md": "34d759dbc5a78512dff091dc0e72ea60f76e005fd0dfa7f7dd11ed3407455a46",
+    "CR_STAB_001_INC01_DEVIATION_MANIFEST.json": "a6aeda56ecc1e5dd42fce8693460b879182025284a31329d4ef4f2d9a2ccd8ce",
+    "CR_STAB_001_INC01_OPEN_ISSUES_REGISTER.md": "3d17ada5dbf89363e824ae008cf9c856d8c3561d8bddacd0e74ce7a6f9733cc0",
+    "CR_STAB_001_INC01_SECURITY_REMEDIATION_REPORT.md": "7f33c67f059b2d906772ddc4554089cb376f29b1e70f326f2c8ffe297fb08aaf",
+    "CR_STAB_001_INC02_DEVIATION_MANIFEST.json": "493a78e126be348f53336f965f2f0c641e975bfcf49628fb9642862f45432dc6",
+    "CR_STAB_001_INC02_OPEN_ISSUES_REGISTER.md": "6fe73f1dea7d197cf9a42403d7969712bc3907ff8d8daa04dec3d677d71fc489",
+    "CR_STAB_001_INC02_SECURITY_HARDENING_REPORT.md": "29ce91797904428d8242a16850bed3ca11e270ba978682c72561102215f50a7e",
+    "CR_STAB_001_INC03_DEVIATION_MANIFEST.json": "b044995ab2b0c6b78c78845e16c370897cff51e246309157a6781f70d2339e74",
+    "CR_STAB_001_INC03_IT_SOC_READINESS_CHECKLIST.md": "c15b3a9aacb77e9e5981e2c1bbfdbe023f4a081efa18751f77a986a238f7cc7c",
+    "CR_STAB_001_INC03_OPEN_ISSUES_REGISTER.md": "c72a267111f4b141a6b5721abd8bbba90ef5ef759c2529d547c48270a3209a43",
+    "CR_STAB_001_INC03_STORAGE_SECURITY_REPORT.md": "690a5a6df30f2dd6adf58738bbbda3cc419921ff2b5cdfd0f18042993ce8db15",
+    "CR_STAB_001_INC04_DEVIATION_MANIFEST.json": "b762cd9e31c2b5c311daee3892b7a4c6e040ddc651b6345c6b136d6edd743872",
+    "CR_STAB_001_INC04_PERFORMANCE_OPTIMIZATION_REPORT.md": "06bcfc78f1730346108c8d543465e8b07b4d06104673199ad420651e4a362ee9",
+    "CR_STAB_001_INC05_DEVIATION_MANIFEST.json": "9b5883f870e94f41df70d12eb03c5df201082b64497673ba75829c87ddb2caec",
+    "CR_STAB_001_INC05_MANUAL_VISUAL_UAT_CHECKLIST.md": "0bf42f79fd2b98ac0aaa32583b4cb83528a9d77a97dad71caf9151613e2a590b",
+    "CR_STAB_001_INC05_OPEN_ISSUES_REGISTER.md": "2bd8c445b57cdab55561f98b7f113eaddbff9b09df7304d631b5e24305642b53",
+    "CR_STAB_001_INC05_UI_UX_AUDIT_REPORT.md": "ad90019314cc6d25a6f84d081a242a3ba9380fa17e12cd605fbac37d9fde8c19",
+    "CR_STAB_001_INC06A_AEP_MODULE_TRACEABILITY_MATRIX.md": "ab9850777f239d3c68c1c5513e438f1619f41fa14082a09379534a475109f537",
+    "CR_STAB_001_INC06A_AEP_REGULATORY_HARMONIZATION_MATRIX.md": "5f588dfe8bf858563daa2a58b8411855e17efe7ff69f91e14077a810694c980e",
+    "CR_STAB_001_INC06A_GAP_IMPACT_ASSESSMENT.md": "dc5d272f80c10adc7dcc3ba8fbed27b301d77e89552df1ad3ba0df793b492646",
+    "CR_STAB_001_INC06A_INTERNAL_AEP_VALIDATION_REPORT.md": "6cb7de9f5cdaabc0d3b4cc19c8a546494f96318e739fa9b835096b853a97c5e5",
+    "CR_STAB_001_INC06A_OPEN_ISSUES_REGISTER.md": "39932520fabc34b1e494c76c3f76f17a97d97a3998aaa5608538fc02b9e15c21",
+    "CR_STAB_001_INC06A_OWNER_DECISION_REGISTER.md": "eae22aa46f8b43cf4672c254ab80d9b5f411627d280e34de5eed74f60143ac66",
+    "CR_STAB_001_INC06_INTERNAL_CGK_DOC_REQUIREMENTS.md": "513364045ce2baff8d160c7c70b8beb4cd92a04b8da06944168714973e35d271",
+    "CR_STAB_001_INC06_REGULATORY_GAP_MATRIX.md": "2ec050db6096bc4795ec733e05add404e9b9ad078961e91cace23a0b68fc48f7",
+    "CR_STAB_001_INC06_REGULATORY_MASTER_REGISTER.md": "369be9a9688cada4d9f9f5480c1484fcb90a19f42565b108c7f2db60aad3fa84",
+    "CR_STAB_001_INC06_REGULATORY_TRACEABILITY_AND_REPORT.md": "1e52e6ee67e651296f7f7c266adbadc8c719b8a4b9073187dff9e623242db26c",
+    "CR_STAB_001_INC07_CHECKSUM_MANIFEST.json": "a60ddad6de92399b2c18756ef51cd1c76dfc4c51402d8f6ccf689458158ccbc5",
+    "CR_STAB_001_REGULATORY_BASELINE_REGISTER.md": "5813ce78ffedf842ec6169aa5dd2712e596621d04c99d808baf83b68f9da82d0",
+    "CR_STAB_001_SECURITY_PERFORMANCE_SCORECARD.md": "2cdb49a185f2b4e2ecc2540cedbfbdc906939bac0dba5400e6eba83d3eef1527",
+    "CR_STAB_001_STAGE_04_READINESS_ASSESSMENT.md": "68705833e41efdeeebc79cd2a8ef55357e89a648dd1fcb2c94827cea8c5affb6"
+  },
+  "aepCgkSourceStatus": {
+    "documentId": "CGK-AEP-2025-REV00",
+    "status": "SOURCE_RECEIVED — PENDING_VALIDATION",
+    "contentAccess": "BLOCKED_SOURCE_ACCESS",
+    "increment06AStatus": "DOCUMENTATION COMPLETED — SOURCE ACCESS BLOCKED",
+    "declaredPages": 474,
+    "declaredStructure": "9 BAB, 13 Appendix",
+    "proposedClassification": "L3 — RESTRICTED",
+    "declaredPreparationDate": "2025-07-11",
+    "declaredApprovalDate": "2025-08-04",
+    "chronologicalRisk": "AEP-TEMP-01"
+  },
+  "verification": {
+    "regressionTests": {
+      "command": "NODE_ENV=test npm test -- --test-concurrency=1",
+      "total": 819,
+      "passed": 819,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "suites": 26,
+      "durationMs": 138702.82,
+      "durationSeconds": 138.7
+    },
+    "typeScriptCheck": "PASS (tsc --noEmit, 0 errors; no code changes since Inc. 07)",
+    "productionBuild": {
+      "command": "NODE_ENV=production npm run build",
+      "jsChunks": 27,
+      "chunkSizeWarnings": 0,
+      "entryRawBytes": 35233,
+      "entryGzipBytesNode": 11365,
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytesNode": 116576,
+      "eagerCssRawBytes": 65226,
+      "eagerCssGzipBytesNode": 12457,
+      "eagerJsPlusCssRawBytes": 441690,
+      "eagerJsPlusCssGzipBytesNode": 129033,
+      "under500KbJsPlusCss": true,
+      "lazyDataIsolated": true
+    },
+    "dependencyAudit": {
+      "command": "bun audit --json",
+      "findingsCount": 1,
+      "moderateDevToolingOnly": "minimatch@11.0.21 (GHSA-p9q2-3w37-w9wr, CVSS 5.9, via eslint@10.17.0)"
+    },
+    "visualUatAndLiveCsp": "NOT TESTED (NO_BROWSER_BINARIES / NO_HEADLESS_PACKAGES)"
+  },
+  "preservedOpenBlockers": [
+    "INFRA-MALWARE-01 (Production malware scanner pending IT/SOC)",
+    "INFRA-SANDBOX-01 (OS sandbox parser isolation pending IT/SOC; productionSandboxReady=false)",
+    "STORAGE-RULES-01 (storage.rules draft hardened locally, NOT published)",
+    "AEP-ACCESS-01 (CGK-AEP-2025-REV00: SOURCE_RECEIVED — PENDING_VALIDATION, BLOCKED_SOURCE_ACCESS)",
+    "AEP-TEMP-01 / AEP-CLASS-01 / AEP-SIGN-01",
+    "REG-GAP-01..09 (Internal CGK sources pending, full primary clause texts NOT VERIFIED, REG-SYNC-01)",
+    "QA-VIS-01 (Visual UAT, Lighthouse, CWV, browser load times NOT TESTED)",
+    "SEC-CSP-01 / SEC-CSP-02 (HTML CSP Report-Only, 80+ inline styles)",
+    "DEP-AUDIT-01 (minimatch@11.0.21 moderate advisory, dev-tooling only)",
+    "PERF-ENV-01 (CI/CD must enforce NODE_ENV=production)",
+    "UX-AAR-01 / UX-AAR-02 (print-break-avoid undefined; 3 print tables missing overflow-x-auto)",
+    "UX-CLK-01 / UX-DLG-01 / UX-ERR-01 / PKG-HYGIENE-01 / TS-UNUSED-01"
+  ],
+  "approvalGate": {
+    "baselineFreezeV1ApprovedWithConditions": true,
+    "stage04Authorized": false,
+    "aiApiAuthorized": false,
+    "actualCgkDataAuthorized": false,
+    "billingAuthorized": false,
+    "deploymentAuthorized": false,
+    "productionReadiness": "BLOCKED",
+    "note": "STOP — WAIT FOR PROJECT OWNER APPROVAL."
+  }
+}

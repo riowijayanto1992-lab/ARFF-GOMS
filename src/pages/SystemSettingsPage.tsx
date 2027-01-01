@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ALL_PERMISSIONS, ROLE_LIST } from '../../shared/rbac.ts';
 import type { SystemConfig } from '../../shared/types.ts';
 import { api, ApiClientError } from '../api/client.ts';
 import { firebaseData } from '../firebase/dataService.ts';
@@ -114,14 +113,14 @@ export function SystemSettingsPage() {
           <div className="mt-4 flex items-center gap-4 rounded-md border border-slate-200 bg-slate-50 p-3.5">
             <ARFFLogo className="h-[64px]" />
             <div className="min-w-0">
-              <p className="font-display text-base font-bold leading-none tracking-[0.06em] text-slate-900">
-                {config.pilotAirport.systemName}
+              <p className="font-display text-base font-bold leading-none tracking-[0.06em] text-[var(--color-brand-primary)]">
+                ARFF SAGE
               </p>
-              <p className="mt-1 text-[9px] font-semibold tracking-[0.11em] text-red-700">
-                COMMAND • OPERATIONS • RESPONSE • EMERGENCY
+              <p className="mt-1 text-[9px] font-semibold tracking-[0.11em] text-[var(--color-brand-primary)]">
+                STANDARDS • ANALYSIS • GUIDANCE • EXPERTISE
               </p>
               <p className="mt-0.5 text-[11px] italic text-slate-600">
-                {config.pilotAirport.systemFullName}
+                From Scrolling to Learning
               </p>
             </div>
           </div>

@@ -55,6 +55,644 @@ function commandExists(cmd: string): boolean {
   return res.status === 0;
 }
 
+export type CgroupLayout = 'NONE' | 'V1' | 'V2' | 'HYBRID' | 'UNKNOWN';
+export type CgroupPermissionStatus = 'ABSENT' | 'READ_ONLY' | 'WRITABLE' | 'UNKNOWN';
+export type CgroupDelegationStatus = 'ABSENT' | 'NOT_DELEGATED' | 'DELEGATED' | 'UNKNOWN';
+export type CgroupEnforcementStatus = 'UNSUPPORTED' | 'BLOCKED' | 'UNVERIFIED' | 'VERIFIED';
+
+export interface CgroupResourceAssessment {
+  readonly controller: 'cpu' | 'memory';
+  readonly controllerAvailable: boolean;
+  readonly controlFile: string | null;
+  readonly permission: CgroupPermissionStatus;
+  readonly delegation: CgroupDelegationStatus;
+  readonly enforcement: CgroupEnforcementStatus;
+  readonly enforcementVerified: boolean;
+  readonly capabilityStatus: CapabilityStatus;
+  readonly reason: string;
+}
+
+export interface CgroupCapabilityAssessment {
+  readonly mountPresent: boolean;
+  readonly layout: CgroupLayout;
+  readonly cpu: CgroupResourceAssessment;
+  readonly memory: CgroupResourceAssessment;
+  readonly failClosed: boolean;
+  readonly rawEntries: readonly string[];
+  readonly errorCode?: string;
+}
+
+export interface CgroupProbeFs {
+  readdirSync(target: string): string[];
+  existsSync(target: string): boolean;
+  accessSync(target: string, mode: number): void;
+  readFileSync(target: string, encoding: 'utf8'): string;
+}
+
+export interface CgroupProbeOptions {
+  readonly cgroupRoot?: string;
+  readonly procSelfCgroupPath?: string;
+  readonly fsAdapter?: CgroupProbeFs;
+  /**
+   * Fail-closed attestation gate: writable/delegated cgroup paths remain
+   * UNVERIFIED (capabilityStatus='UNSUPPORTED') unless an authorized verifier
+   * explicitly confirms kernel enforcement works for child parser processes.
+   * Ignored whenever permission/delegation is absent, read-only, or unknown.
+   */
+  readonly verifiedEnforcement?: {
+    readonly cpu?: boolean;
+    readonly memory?: boolean;
+  };
+}
+
+const DEFAULT_CGROUP_PROBE_FS: CgroupProbeFs = {
+  readdirSync: (target) => fs.readdirSync(target),
+  existsSync: (target) => fs.existsSync(target),
+  accessSync: (target, mode) => fs.accessSync(target, mode),
+  readFileSync: (target, encoding) => fs.readFileSync(target, encoding),
+};
+
+const KNOWN_V1_CONTROLLERS = new Set([
+  'blkio',
+  'cpu',
+  'cpuacct',
+  'cpu,cpuacct',
+  'cpuset',
+  'devices',
+  'freezer',
+  'memory',
+  'net_cls',
+  'net_prio',
+  'net_cls,net_prio',
+  'perf_event',
+  'pids',
+]);
+
+function errnoCode(err: unknown): string {
+  if (err && typeof err === 'object' && 'code' in err && typeof err.code === 'string') {
+    return err.code;
+  }
+  return 'UNKNOWN_ERROR';
+}
+
+function safeReaddir(target: string, fsAdapter: CgroupProbeFs):
+  | { readonly ok: true; readonly entries: string[] }
+  | { readonly ok: false; readonly code: string } {
+  try {
+    return { ok: true, entries: fsAdapter.readdirSync(target) };
+  } catch (err) {
+    return { ok: false, code: errnoCode(err) };
+  }
+}
+
+function safeReadText(target: string, fsAdapter: CgroupProbeFs):
+  | { readonly ok: true; readonly value: string }
+  | { readonly ok: false; readonly code: string } {
+  try {
+    return { ok: true, value: fsAdapter.readFileSync(target, 'utf8') };
+  } catch (err) {
+    return { ok: false, code: errnoCode(err) };
+  }
+}
+
+function safeExists(target: string, fsAdapter: CgroupProbeFs): boolean | 'UNKNOWN' {
+  try {
+    return fsAdapter.existsSync(target);
+  } catch {
+    return 'UNKNOWN';
+  }
+}
+
+function checkWritePermission(target: string, fsAdapter: CgroupProbeFs): CgroupPermissionStatus {
+  try {
+    fsAdapter.accessSync(target, fs.constants.W_OK);
+    return 'WRITABLE';
+  } catch (err) {
+    const code = errnoCode(err);
+    if (code === 'ENOENT') return 'ABSENT';
+    if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') return 'READ_ONLY';
+    return 'UNKNOWN';
+  }
+}
+
+function resolveConfinedSubpath(baseDir: string, relativePath: string): string | null {
+  const cleaned = relativePath.trim();
+  if (!cleaned || cleaned === '/') return baseDir;
+  const segments = cleaned.split('/').filter(Boolean);
+  if (segments.some((s) => s === '.' || s === '..')) return null;
+  const resolvedBase = path.posix.resolve(baseDir);
+  const candidate = path.posix.resolve(resolvedBase, ...segments);
+  if (candidate === resolvedBase || candidate.startsWith(resolvedBase + '/')) {
+    return candidate;
+  }
+  return null;
+}
+
+function parseProcSelfCgroupPaths(
+  procPath: string,
+  fsAdapter: CgroupProbeFs
+): { readonly v2Path: string | null; readonly v1Paths: Readonly<Record<string, string>> } {
+  const res = safeReadText(procPath, fsAdapter);
+  if (!res.ok) return { v2Path: null, v1Paths: {} };
+
+  let v2Path: string | null = null;
+  const v1Paths: Record<string, string> = {};
+  for (const line of res.value.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const firstColon = trimmed.indexOf(':');
+    const secondColon = firstColon === -1 ? -1 : trimmed.indexOf(':', firstColon + 1);
+    if (firstColon === -1 || secondColon === -1) continue;
+    const controllers = trimmed.slice(firstColon + 1, secondColon);
+    const cgPath = trimmed.slice(secondColon + 1);
+    if (!controllers) {
+      v2Path = cgPath;
+    } else {
+      v1Paths[controllers] = cgPath;
+      for (const c of controllers.split(',')) {
+        if (c) v1Paths[c] = cgPath;
+      }
+    }
+  }
+  return { v2Path, v1Paths };
+}
+
+function buildResourceResult(
+  controller: 'cpu' | 'memory',
+  params: Omit<CgroupResourceAssessment, 'controller'>
+): CgroupResourceAssessment {
+  return { controller, ...params };
+}
+
+function evaluateV2Controller(
+  controller: 'cpu' | 'memory',
+  v2Root: string,
+  v2Subpath: string | null,
+  fsAdapter: CgroupProbeFs,
+  verified: boolean
+): { readonly handled: boolean; readonly result: CgroupResourceAssessment } {
+  const controllersFile = path.posix.join(v2Root, 'cgroup.controllers');
+  const controllersRes = safeReadText(controllersFile, fsAdapter);
+  if (!controllersRes.ok) {
+    if (controllersRes.code === 'ENOENT') {
+      return {
+        handled: false,
+        result: buildResourceResult(controller, {
+          controllerAvailable: false,
+          controlFile: null,
+          permission: 'ABSENT',
+          delegation: 'ABSENT',
+          enforcement: 'UNSUPPORTED',
+          enforcementVerified: false,
+          capabilityStatus: 'UNSUPPORTED',
+          reason: `cgroup v2 controllers file absent (${controllersFile}).`,
+        }),
+      };
+    }
+    return {
+      handled: true,
+      result: buildResourceResult(controller, {
+        controllerAvailable: false,
+        controlFile: controllersFile,
+        permission: 'UNKNOWN',
+        delegation: 'UNKNOWN',
+        enforcement: 'UNVERIFIED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `Failed to read cgroup v2 controllers (${controllersRes.code}); failing closed.`,
+      }),
+    };
+  }
+
+  const rootControllers = controllersRes.value.trim().split(/\s+/).filter(Boolean);
+  if (!rootControllers.includes(controller)) {
+    return {
+      handled: false,
+      result: buildResourceResult(controller, {
+        controllerAvailable: false,
+        controlFile: null,
+        permission: 'ABSENT',
+        delegation: 'ABSENT',
+        enforcement: 'UNSUPPORTED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `cgroup v2 does not expose '${controller}' controller.`,
+      }),
+    };
+  }
+
+  let effectiveDir = v2Root;
+  if (v2Subpath && v2Subpath !== '/') {
+    const candidate = resolveConfinedSubpath(v2Root, v2Subpath);
+    if (candidate) {
+      const exists = safeExists(candidate, fsAdapter);
+      if (exists === 'UNKNOWN') {
+        return {
+          handled: true,
+          result: buildResourceResult(controller, {
+            controllerAvailable: true,
+            controlFile: null,
+            permission: 'UNKNOWN',
+            delegation: 'UNKNOWN',
+            enforcement: 'UNVERIFIED',
+            enforcementVerified: false,
+            capabilityStatus: 'UNSUPPORTED',
+            reason: `Cannot inspect delegated cgroup v2 path (${candidate}); failing closed.`,
+          }),
+        };
+      }
+      if (exists) effectiveDir = candidate;
+    }
+  }
+
+  const dirPerm = checkWritePermission(effectiveDir, fsAdapter);
+  const subtreeFile = path.posix.join(effectiveDir, 'cgroup.subtree_control');
+  const controlFile = path.posix.join(effectiveDir, controller === 'cpu' ? 'cpu.max' : 'memory.max');
+  const subtreeRes = safeReadText(subtreeFile, fsAdapter);
+  const subtreeEnabled = subtreeRes.ok
+    ? subtreeRes.value.trim().split(/\s+/).filter(Boolean).includes(controller)
+    : false;
+  const subtreePerm = checkWritePermission(subtreeFile, fsAdapter);
+  const controlPerm = checkWritePermission(controlFile, fsAdapter);
+
+  if (
+    dirPerm === 'UNKNOWN' ||
+    subtreePerm === 'UNKNOWN' ||
+    controlPerm === 'UNKNOWN' ||
+    (!subtreeRes.ok && subtreeRes.code !== 'ENOENT')
+  ) {
+    return {
+      handled: true,
+      result: buildResourceResult(controller, {
+        controllerAvailable: true,
+        controlFile,
+        permission: 'UNKNOWN',
+        delegation: 'UNKNOWN',
+        enforcement: 'UNVERIFIED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `Unable to verify cgroup v2 '${controller}' permissions/delegation; failing closed.`,
+      }),
+    };
+  }
+
+  if (dirPerm !== 'WRITABLE') {
+    return {
+      handled: true,
+      result: buildResourceResult(controller, {
+        controllerAvailable: true,
+        controlFile,
+        permission: dirPerm,
+        delegation: dirPerm === 'ABSENT' ? 'ABSENT' : 'NOT_DELEGATED',
+        enforcement: dirPerm === 'ABSENT' ? 'UNSUPPORTED' : 'BLOCKED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `cgroup v2 '${controller}' directory (${effectiveDir}) is ${dirPerm} to app process.`,
+      }),
+    };
+  }
+
+  const canDelegate = subtreeEnabled || subtreePerm === 'WRITABLE';
+  const controlBlocked = controlPerm === 'READ_ONLY';
+  if (!canDelegate || controlBlocked) {
+    return {
+      handled: true,
+      result: buildResourceResult(controller, {
+        controllerAvailable: true,
+        controlFile,
+        permission: controlBlocked ? 'READ_ONLY' : 'WRITABLE',
+        delegation: 'NOT_DELEGATED',
+        enforcement: 'BLOCKED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: controlBlocked
+          ? `cgroup v2 '${controller}' control file (${controlFile}) is read-only.`
+          : `cgroup v2 '${controller}' is not delegated in ${subtreeFile}.`,
+      }),
+    };
+  }
+
+  if (!verified) {
+    return {
+      handled: true,
+      result: buildResourceResult(controller, {
+        controllerAvailable: true,
+        controlFile,
+        permission: 'WRITABLE',
+        delegation: 'DELEGATED',
+        enforcement: 'UNVERIFIED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `cgroup v2 '${controller}' appears delegated and writable, but live kernel enforcement is unverified; failing closed.`,
+      }),
+    };
+  }
+
+  return {
+    handled: true,
+    result: buildResourceResult(controller, {
+      controllerAvailable: true,
+      controlFile,
+      permission: 'WRITABLE',
+      delegation: 'DELEGATED',
+      enforcement: 'VERIFIED',
+      enforcementVerified: true,
+      capabilityStatus: 'SUPPORTED',
+      reason: `cgroup v2 '${controller}' is delegated, writable, and enforcement-verified.`,
+    }),
+  };
+}
+
+function evaluateV1Controller(
+  controller: 'cpu' | 'memory',
+  cgroupRoot: string,
+  entries: readonly string[],
+  v1Paths: Readonly<Record<string, string>>,
+  fsAdapter: CgroupProbeFs,
+  verified: boolean
+): CgroupResourceAssessment {
+  const candidates = controller === 'cpu' ? ['cpu,cpuacct', 'cpu'] : ['memory'];
+  const matchedDirName = candidates.find((name) => entries.includes(name));
+  if (!matchedDirName) {
+    return buildResourceResult(controller, {
+      controllerAvailable: false,
+      controlFile: null,
+      permission: 'ABSENT',
+      delegation: 'ABSENT',
+      enforcement: 'UNSUPPORTED',
+      enforcementVerified: false,
+      capabilityStatus: 'UNSUPPORTED',
+      reason: `No cgroup v1 '${controller}' controller directory mounted under ${cgroupRoot}.`,
+    });
+  }
+
+  const controllerRoot = path.posix.join(cgroupRoot, matchedDirName);
+  let effectiveDir = controllerRoot;
+  const procSubpath = v1Paths[matchedDirName] ?? v1Paths[controller];
+  if (procSubpath && procSubpath !== '/') {
+    const candidate = resolveConfinedSubpath(controllerRoot, procSubpath);
+    if (candidate) {
+      const exists = safeExists(candidate, fsAdapter);
+      if (exists === 'UNKNOWN') {
+        return buildResourceResult(controller, {
+          controllerAvailable: true,
+          controlFile: null,
+          permission: 'UNKNOWN',
+          delegation: 'UNKNOWN',
+          enforcement: 'UNVERIFIED',
+          enforcementVerified: false,
+          capabilityStatus: 'UNSUPPORTED',
+          reason: `Cannot inspect cgroup v1 subpath (${candidate}); failing closed.`,
+        });
+      }
+      if (exists) effectiveDir = candidate;
+    }
+  }
+
+  const controlFile = path.posix.join(
+    effectiveDir,
+    controller === 'cpu' ? 'cpu.cfs_quota_us' : 'memory.limit_in_bytes'
+  );
+  const dirPerm = checkWritePermission(effectiveDir, fsAdapter);
+  const filePerm = checkWritePermission(controlFile, fsAdapter);
+
+  if (dirPerm === 'UNKNOWN' || filePerm === 'UNKNOWN') {
+    return buildResourceResult(controller, {
+      controllerAvailable: true,
+      controlFile,
+      permission: 'UNKNOWN',
+      delegation: 'UNKNOWN',
+      enforcement: 'UNVERIFIED',
+      enforcementVerified: false,
+      capabilityStatus: 'UNSUPPORTED',
+      reason: `Unable to determine cgroup v1 '${controller}' permissions; failing closed.`,
+    });
+  }
+
+  if (dirPerm !== 'WRITABLE' || filePerm !== 'WRITABLE') {
+    const effectivePerm: CgroupPermissionStatus =
+      dirPerm === 'READ_ONLY' || filePerm === 'READ_ONLY'
+        ? 'READ_ONLY'
+        : dirPerm === 'ABSENT'
+          ? 'ABSENT'
+          : 'WRITABLE';
+    return buildResourceResult(controller, {
+      controllerAvailable: true,
+      controlFile,
+      permission: effectivePerm,
+      delegation: dirPerm === 'ABSENT' ? 'ABSENT' : 'NOT_DELEGATED',
+      enforcement: dirPerm === 'ABSENT' ? 'UNSUPPORTED' : 'BLOCKED',
+      enforcementVerified: false,
+      capabilityStatus: 'UNSUPPORTED',
+      reason: `cgroup v1 '${controller}' (${controlFile}) is not delegated/writable for per-parser enforcement (dir=${dirPerm}, file=${filePerm}).`,
+    });
+  }
+
+  if (!verified) {
+    return buildResourceResult(controller, {
+      controllerAvailable: true,
+      controlFile,
+      permission: 'WRITABLE',
+      delegation: 'DELEGATED',
+      enforcement: 'UNVERIFIED',
+      enforcementVerified: false,
+      capabilityStatus: 'UNSUPPORTED',
+      reason: `cgroup v1 '${controller}' appears writable and delegated, but live kernel enforcement is unverified; failing closed.`,
+    });
+  }
+
+  return buildResourceResult(controller, {
+    controllerAvailable: true,
+    controlFile,
+    permission: 'WRITABLE',
+    delegation: 'DELEGATED',
+    enforcement: 'VERIFIED',
+    enforcementVerified: true,
+    capabilityStatus: 'SUPPORTED',
+    reason: `cgroup v1 '${controller}' is delegated, writable, and enforcement-verified.`,
+  });
+}
+
+/**
+ * Pure, read-only, fail-closed cgroup capability assessment distinguishing:
+ * 1) mount presence, 2) controller availability, 3) write permission,
+ * 4) delegation to the app process, and 5) verified enforcement capability.
+ */
+export function assessCgroupCapabilities(options: CgroupProbeOptions = {}): CgroupCapabilityAssessment {
+  const cgroupRoot = options.cgroupRoot ?? '/sys/fs/cgroup';
+  const procSelfCgroupPath = options.procSelfCgroupPath ?? '/proc/self/cgroup';
+  const fsAdapter = options.fsAdapter ?? DEFAULT_CGROUP_PROBE_FS;
+  const verifiedCpu = options.verifiedEnforcement?.cpu === true;
+  const verifiedMemory = options.verifiedEnforcement?.memory === true;
+
+  const rootRes = safeReaddir(cgroupRoot, fsAdapter);
+  if (!rootRes.ok) {
+    if (rootRes.code === 'ENOENT') {
+      return {
+        mountPresent: false,
+        layout: 'NONE',
+        cpu: buildResourceResult('cpu', {
+          controllerAvailable: false,
+          controlFile: null,
+          permission: 'ABSENT',
+          delegation: 'ABSENT',
+          enforcement: 'UNSUPPORTED',
+          enforcementVerified: false,
+          capabilityStatus: 'UNSUPPORTED',
+          reason: `cgroup root (${cgroupRoot}) is absent.`,
+        }),
+        memory: buildResourceResult('memory', {
+          controllerAvailable: false,
+          controlFile: null,
+          permission: 'ABSENT',
+          delegation: 'ABSENT',
+          enforcement: 'UNSUPPORTED',
+          enforcementVerified: false,
+          capabilityStatus: 'UNSUPPORTED',
+          reason: `cgroup root (${cgroupRoot}) is absent.`,
+        }),
+        failClosed: true,
+        rawEntries: [],
+        errorCode: rootRes.code,
+      };
+    }
+
+    return {
+      mountPresent: false,
+      layout: 'UNKNOWN',
+      cpu: buildResourceResult('cpu', {
+        controllerAvailable: false,
+        controlFile: null,
+        permission: 'UNKNOWN',
+        delegation: 'UNKNOWN',
+        enforcement: 'UNVERIFIED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `Failed to inspect cgroup root (${rootRes.code}); failing closed.`,
+      }),
+      memory: buildResourceResult('memory', {
+        controllerAvailable: false,
+        controlFile: null,
+        permission: 'UNKNOWN',
+        delegation: 'UNKNOWN',
+        enforcement: 'UNVERIFIED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `Failed to inspect cgroup root (${rootRes.code}); failing closed.`,
+      }),
+      failClosed: true,
+      rawEntries: [],
+      errorCode: rootRes.code,
+    };
+  }
+
+  const entries = rootRes.entries;
+  if (entries.length === 0) {
+    return {
+      mountPresent: false,
+      layout: 'NONE',
+      cpu: buildResourceResult('cpu', {
+        controllerAvailable: false,
+        controlFile: null,
+        permission: 'ABSENT',
+        delegation: 'ABSENT',
+        enforcement: 'UNSUPPORTED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `cgroup root (${cgroupRoot}) is empty.`,
+      }),
+      memory: buildResourceResult('memory', {
+        controllerAvailable: false,
+        controlFile: null,
+        permission: 'ABSENT',
+        delegation: 'ABSENT',
+        enforcement: 'UNSUPPORTED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `cgroup root (${cgroupRoot}) is empty.`,
+      }),
+      failClosed: true,
+      rawEntries: [],
+    };
+  }
+
+  const hasRootV2 = entries.includes('cgroup.controllers');
+  const unifiedControllersPath = path.posix.join(cgroupRoot, 'unified', 'cgroup.controllers');
+  const unifiedCheck = entries.includes('unified')
+    ? safeExists(unifiedControllersPath, fsAdapter)
+    : false;
+  const hasUnifiedV2 = unifiedCheck === true;
+  const hasAnyV1 = entries.some((entry) => KNOWN_V1_CONTROLLERS.has(entry));
+
+  const layout: CgroupLayout =
+    unifiedCheck === 'UNKNOWN'
+      ? 'UNKNOWN'
+      : hasRootV2
+        ? 'V2'
+        : hasUnifiedV2 && hasAnyV1
+          ? 'HYBRID'
+          : hasUnifiedV2
+            ? 'V2'
+            : hasAnyV1
+              ? 'V1'
+              : 'UNKNOWN';
+
+  if (layout === 'UNKNOWN') {
+    return {
+      mountPresent: true,
+      layout: 'UNKNOWN',
+      cpu: buildResourceResult('cpu', {
+        controllerAvailable: false,
+        controlFile: null,
+        permission: 'UNKNOWN',
+        delegation: 'UNKNOWN',
+        enforcement: 'UNVERIFIED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `Unrecognized cgroup layout under ${cgroupRoot}; failing closed.`,
+      }),
+      memory: buildResourceResult('memory', {
+        controllerAvailable: false,
+        controlFile: null,
+        permission: 'UNKNOWN',
+        delegation: 'UNKNOWN',
+        enforcement: 'UNVERIFIED',
+        enforcementVerified: false,
+        capabilityStatus: 'UNSUPPORTED',
+        reason: `Unrecognized cgroup layout under ${cgroupRoot}; failing closed.`,
+      }),
+      failClosed: true,
+      rawEntries: entries,
+    };
+  }
+
+  const procPaths = parseProcSelfCgroupPaths(procSelfCgroupPath, fsAdapter);
+  const v2Root = hasRootV2 ? cgroupRoot : hasUnifiedV2 ? path.posix.join(cgroupRoot, 'unified') : null;
+
+  const evalResource = (controller: 'cpu' | 'memory', verified: boolean): CgroupResourceAssessment => {
+    if (layout === 'V2' && v2Root) {
+      return evaluateV2Controller(controller, v2Root, procPaths.v2Path, fsAdapter, verified).result;
+    }
+    if (layout === 'HYBRID' && v2Root) {
+      const v2Eval = evaluateV2Controller(controller, v2Root, procPaths.v2Path, fsAdapter, verified);
+      if (v2Eval.handled) return v2Eval.result;
+      return evaluateV1Controller(controller, cgroupRoot, entries, procPaths.v1Paths, fsAdapter, verified);
+    }
+    return evaluateV1Controller(controller, cgroupRoot, entries, procPaths.v1Paths, fsAdapter, verified);
+  };
+
+  const cpu = evalResource('cpu', verifiedCpu);
+  const memory = evalResource('memory', verifiedMemory);
+  return {
+    mountPresent: true,
+    layout,
+    cpu,
+    memory,
+    failClosed: !cpu.enforcementVerified || !memory.enforcementVerified,
+    rawEntries: entries,
+  };
+}
+
 export function probeRuntimeIsolationCapabilities(): ParserIsolationCapabilities {
   const tmpDirWritable: CapabilityStatus = (() => {
     try {
@@ -65,14 +703,7 @@ export function probeRuntimeIsolationCapabilities(): ParserIsolationCapabilities
     }
   })();
 
-  const hasCgroups = (() => {
-    try {
-      const entries = fs.readdirSync('/sys/fs/cgroup');
-      return entries.length > 0 ? 'SUPPORTED' : 'UNSUPPORTED';
-    } catch {
-      return 'UNSUPPORTED';
-    }
-  })();
+  const cgroup = assessCgroupCapabilities();
 
   const sandboxFound =
     commandExists('bwrap') ||
@@ -97,8 +728,9 @@ export function probeRuntimeIsolationCapabilities(): ParserIsolationCapabilities
     prlimitBinary: commandExists('prlimit')
       ? probeCommand('prlimit', ['--cpu=5', 'true'])
       : 'UNSUPPORTED',
-    osCgroupCpuQuota: hasCgroups,
-    osCgroupMemoryLimit: hasCgroups,
+    // Fail-closed: only SUPPORTED when controller is available, writable, delegated, and enforcement-verified.
+    osCgroupCpuQuota: cgroup.cpu.capabilityStatus,
+    osCgroupMemoryLimit: cgroup.memory.capabilityStatus,
     networkNamespaceRoot: commandExists('unshare')
       ? probeCommand('unshare', ['-n', 'true'])
       : 'UNSUPPORTED',

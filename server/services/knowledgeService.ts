@@ -22,6 +22,8 @@ import {
 } from '../../shared/documentLifecycle.ts';
 import { isConfidentialRestricted } from '../../shared/documentTaxonomy.ts';
 import { evaluateKnowledgeSourceEligibility, sha256Hex } from './knowledgeEligibility.ts';
+import { evaluateStructuredTextFactualSummary } from './factualQualityEvaluator.ts';
+import { evaluateQuarantineBypassPolicy } from '../security/quarantinePolicy.ts';
 
 function makeId(prefix: string): string {
   return `${prefix}_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
@@ -163,7 +165,8 @@ export class KnowledgeService {
       failedOrQuarantinedJobs,
       publishedChunksCount,
       aiProviderStatus: this.aiProvider.isConfigured ? 'LIVE' : 'BLOCKED_PROVIDER_APPROVAL_REQUIRED',
-      malwareScannerStatus: this.store.config.malwareScanningEnabled ? 'ACTIVE' : 'BLOCKED_NOT_INTEGRATED',
+      // SEC-BYPASS-03: Never report ACTIVE solely from config flag without integrated scanner verification.
+      malwareScannerStatus: 'BLOCKED_NOT_INTEGRATED',
       ocrEngineStatus: 'BLOCKED_NOT_INSTALLED',
       storageRulesStatus: 'MANUAL_CONSOLE_ACTIVATION_REQUIRED',
     };
@@ -243,6 +246,15 @@ export class KnowledgeService {
       if (!actor.airportScope.includes(sop.airportCode)) {
         throw new AppError(403, 'AIRPORT_SCOPE_DENIED', 'SOP berada di luar ruang lingkup bandara.');
       }
+      const effectiveSopRestricted =
+        Boolean(sop.isRestricted) || isConfidentialRestricted(sop.confidentialityLevel);
+      if (effectiveSopRestricted && !actor.permissions.includes('documents.update')) {
+        throw new AppError(
+          403,
+          'DOCUMENT_RESTRICTED',
+          'Anda tidak memiliki izin untuk memproses dokumen SOP terbatas ini.'
+        );
+      }
       const versions = this.store.sopVersions.get(documentId) ?? [];
       const ver = versions.find((v) => v.versionId === sop.currentVersionId);
       if (!ver) throw new AppError(404, 'VERSION_NOT_FOUND', 'Versi aktif SOP tidak ditemukan.');
@@ -257,6 +269,7 @@ export class KnowledgeService {
       versionNumber = ver.version;
       contentText = ver.contentText;
       docStatus = sop.status;
+      isRestricted = effectiveSopRestricted;
       checksum = ver.sha256Checksum;
       const dims = resolveSopFiveDimensions(sop);
       docSecurityStatus = ver.fileSecurityStatus ?? dims.fileSecurityStatus;
@@ -307,19 +320,35 @@ export class KnowledgeService {
     const jobId = makeId('job');
     const notes: string[] = [];
 
-    // Gate 1: Malware scanner / File Security Gate (bypass strictly disabled in production — IND-04)
-    const isProdEnv = process.env.NODE_ENV === 'production';
+    // Gate 1: Malware scanner / File Security Gate (CR-STAB-001 SEC-BYPASS-01/02/03/05)
+    // - Dedicated policy decoupled from `documents.delete` proxy permission.
+    // - Unconditionally disabled in production AND disabled by default in non-prod
+    //   unless ALLOW_NONPROD_QUARANTINE_BYPASS === 'true'.
+    // - `malwareScanningEnabled` config flag NEVER bypasses missing scanRecord.
     const bypassRequested = Boolean(
       options.allowQuarantineBypassForVerifiedText || options.quarantineBypassAttemptedInProd
     );
-    const effectiveBypass =
-      !isProdEnv &&
-      options.allowQuarantineBypassForVerifiedText === true &&
-      docSecurityStatus !== 'INFECTED' &&
-      docSecurityStatus !== 'BLOCKED';
-    const bypassIgnoredInProd = isProdEnv && bypassRequested;
+    const bypassEval = evaluateQuarantineBypassPolicy({
+      actor,
+      docSecurityStatus,
+      bypassRequested,
+    });
+    const effectiveBypass = bypassEval.authorized;
+    const bypassMetadata = {
+      sourceType,
+      documentId,
+      documentNumber: docNumber,
+      versionId,
+      fileSecurityStatus: docSecurityStatus,
+      quarantineOverrideRequested: bypassEval.requested,
+      quarantineOverrideUsed: effectiveBypass,
+      quarantineOverrideEnv: bypassEval.bypassEnv,
+      quarantineOverrideBasis: bypassEval.authorizationBasis,
+      quarantineOverrideReason: bypassEval.reason,
+      ...(bypassEval.securityNote ? { securityNote: bypassEval.securityNote } : {}),
+    };
 
-    if (!versionCleanVerified && !effectiveBypass && !this.store.config.malwareScanningEnabled) {
+    if (!versionCleanVerified && !effectiveBypass) {
       const quarantinedJob: ProcessingJob = {
         jobId,
         airportCode: 'CGK',
@@ -338,9 +367,13 @@ export class KnowledgeService {
         processingVersion: 'stage2-v1',
         notes: [
           'Layanan pemindaian malware belum terintegrasi. Dokumen dikarantina dan tidak diterbitkan otomatis ke Knowledge Base.',
-          ...(bypassIgnoredInProd
+          ...(bypassEval.securityNote === 'QUARANTINE_BYPASS_IGNORED'
             ? ['Permintaan bypass karantina ditolak otomatis pada mode produksi (IND-04).']
-            : []),
+            : bypassEval.securityNote === 'QUARANTINE_BYPASS_DISABLED_BY_POLICY'
+              ? ['Bypass karantina dinonaktifkan secara default sesuai kebijakan keamanan (SEC-BYPASS-01).']
+              : bypassEval.securityNote === 'QUARANTINE_BYPASS_UNAUTHORIZED'
+                ? ['Aktor tidak memiliki peran override karantina khusus (SEC-BYPASS-05).']
+                : []),
         ],
         startedAt: now,
         updatedAt: now,
@@ -357,12 +390,7 @@ export class KnowledgeService {
         resourceId: jobId,
         result: 'DENIED',
         correlationId,
-        metadata: {
-          documentId,
-          versionId,
-          fileSecurityStatus: docSecurityStatus,
-          ...(bypassIgnoredInProd ? { securityNote: 'QUARANTINE_BYPASS_IGNORED' } : {}),
-        },
+        metadata: bypassMetadata,
         afterSnapshot: { status: 'QUARANTINED', documentNumber: docNumber },
       });
       return { ...quarantinedJob, notes: [...quarantinedJob.notes] };
@@ -438,7 +466,7 @@ export class KnowledgeService {
         versionId,
         versionNumber,
         status: 'OCR_REQUIRED',
-        malwareScanStatus: versionCleanVerified || this.store.config.malwareScanningEnabled ? 'CLEAN' : 'SKIPPED_TEST_TEXT',
+        malwareScanStatus: versionCleanVerified ? 'CLEAN' : 'SKIPPED_TEST_TEXT',
         ocrStatus: 'OCR_REQUIRED',
         extractionQualityScore: 0,
         chunkCount: 0,
@@ -477,8 +505,9 @@ export class KnowledgeService {
 
     const parsed = parseTextIntoChunks(contentText);
     const isHistorical = ['SUPERSEDED', 'REVOKED', 'ARCHIVED', 'WITHDRAWN'].includes(docStatus);
+    // SEC-BYPASS-01: Non-prod quarantine override NEVER publishes a QUARANTINED doc to the active KB.
     const canPublishToKb =
-      (versionCleanVerified || effectiveBypass) &&
+      versionCleanVerified &&
       ['PUBLISHED', 'SUPERSEDED', 'REVOKED'].includes(docStatus);
     let flaggedCount = 0;
 
@@ -544,6 +573,14 @@ export class KnowledgeService {
       notes.push(`Dokumen berstatus ${docStatus}; chunk diindeks sebagai READY_FOR_VALIDATION dan belum diterbitkan ke sumber aktif AI.`);
     }
 
+    const factualSummary = evaluateStructuredTextFactualSummary({
+      chunks: parsed,
+      promptInjectionFlagCount: flaggedCount,
+    });
+    if (factualSummary.needsManualReview) {
+      notes.push('Kualitas ekstraksi berbasis indikator faktual memerlukan tinjauan manual (skor akurasi tidak dihitung tanpa ground truth).');
+    }
+
     const job: ProcessingJob = {
       jobId,
       airportCode: 'CGK',
@@ -554,9 +591,17 @@ export class KnowledgeService {
       versionId,
       versionNumber,
       status: canPublishToKb ? 'PUBLISHED' : 'READY_FOR_VALIDATION',
-      malwareScanStatus: versionCleanVerified || this.store.config.malwareScanningEnabled ? 'CLEAN' : 'SKIPPED_TEST_TEXT',
+      malwareScanStatus: versionCleanVerified ? 'CLEAN' : 'SKIPPED_TEST_TEXT',
       ocrStatus: 'NOT_REQUIRED',
-      extractionQualityScore: 0.92,
+      extractionQualityScore: factualSummary.extractionQualityScore,
+      qualityBasis: factualSummary.qualityBasis,
+      factualQualitySummary: {
+        chunkCount: factualSummary.chunkCount,
+        characterCount: factualSummary.characterCount,
+        wordCount: factualSummary.wordCount,
+        promptInjectionFlagCount: factualSummary.promptInjectionFlagCount,
+        needsManualReview: factualSummary.needsManualReview,
+      },
       chunkCount: parsed.length,
       idempotencyKey,
       processingVersion: 'stage2-v1',
@@ -592,6 +637,7 @@ export class KnowledgeService {
       resourceId: jobId,
       result: 'SUCCESS',
       correlationId,
+      metadata: bypassMetadata,
       afterSnapshot: { status: job.status, chunkCount: job.chunkCount, flaggedPromptInjection: flaggedCount },
     });
 
@@ -599,9 +645,12 @@ export class KnowledgeService {
   }
 
   private isRestrictedJob(job: ProcessingJob): boolean {
-    if (job.sourceType !== 'regulatory') return false;
-    const reg = this.store.regulatoryDocuments.get(job.documentId);
-    return Boolean(reg && (reg.isRestricted || isConfidentialRestricted(reg.confidentialityLevel)));
+    if (job.sourceType === 'regulatory') {
+      const reg = this.store.regulatoryDocuments.get(job.documentId);
+      return Boolean(reg && (reg.isRestricted || isConfidentialRestricted(reg.confidentialityLevel)));
+    }
+    const sop = this.store.sopDocuments.get(job.documentId);
+    return Boolean(sop && (sop.isRestricted || isConfidentialRestricted(sop.confidentialityLevel)));
   }
 
   public isChunkEligible(
@@ -670,7 +719,8 @@ export class KnowledgeService {
         approvalStatus: dims.approvalStatus,
         validityStatus: dims.validityStatus,
         publicationStatus: dims.publicationStatus,
-        isRestricted: Boolean(chunk.isRestricted),
+        isRestricted: Boolean(sop.isRestricted || chunk.isRestricted),
+        confidentialityLevel: sop.confidentialityLevel,
         includeHistorical,
         allowLegacyCleanWithoutScanRecord: false,
       });

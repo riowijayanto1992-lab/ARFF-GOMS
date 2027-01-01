@@ -1,0 +1,119 @@
+{
+  "manifestVersion": "1.0",
+  "phase": "CR-002F Phase 2 — Document Intelligence Integration",
+  "organization": "PT Angkasa Pura Indonesia",
+  "airport": "Soekarno-Hatta International Airport (CGK / WIII)",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "snapshotDirectory": "docs/archive/pre-cr-002f-phase2-snapshot",
+  "createdBeforePhase2Edits": true,
+  "backups": [
+    {
+      "originalPath": "package.json",
+      "backupPath": "docs/archive/pre-cr-002f-phase2-snapshot/package.json.bak",
+      "sha256": "36e2994ca6bd6c03de6ebf66abf1215f667fb67c890b249bde9feac2e47ef021"
+    },
+    {
+      "originalPath": "bun.lock",
+      "backupPath": "docs/archive/pre-cr-002f-phase2-snapshot/bun.lock.bak",
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290"
+    }
+  ],
+  "phase2ModifiedOrAddedFiles": [
+    {
+      "path": "package.json",
+      "changeType": "modified (test script only — added tests/cr002f.phase2.integration.test.ts)",
+      "sha256": "623dc5af293223cc9a42b10656e5a4d816657d273c0478a5fdcefaf54df75285"
+    },
+    {
+      "path": "server/services/documentIntelligenceIntegration.ts",
+      "changeType": "added (isolated synthetic adapters & coordinator)",
+      "sha256": "3d0bbdfb999251dda845f34af323cc4c6467c8e2816f089e74302a520faa6c4c"
+    },
+    {
+      "path": "tests/cr002f.phase2.integration.test.ts",
+      "changeType": "added (DI-P2-001..020)",
+      "sha256": "3550a81f1da71d349b9295c8356941cf86d5247493bd87a8a552702042d341fd"
+    }
+  ],
+  "protectedBaselineVerification": [
+    {
+      "path": "bun.lock",
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "shared/knowledgeTypes.ts",
+      "sha256": "94ee3968b35677b8ac7f38141d2bca61a2dccf2d3e01b7833b7ec5ab5a960154",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "shared/storagePolicy.ts",
+      "sha256": "93f1875036bd210777777f79b8d54426c3047467edaf52ecbdebb5343d5572a6",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "shared/extractionContract.ts",
+      "sha256": "6fbfc384087ea4516d0982f9c7bfe6e518df4c30bc3bd8965d2756d5b12f220f",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "shared/rbac.ts",
+      "sha256": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "server/services/knowledgeService.ts",
+      "sha256": "213cad120f0b53e644667094b34f90b2c628eb211f3464e9c5d241feabc15132",
+      "status": "UNCHANGED_CLEAN_NO_092"
+    },
+    {
+      "path": "server/services/factualQualityEvaluator.ts",
+      "sha256": "6bc855cce95923b0bb629c97e6425132d13427672983c7ea942f452b32991ce3",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "tests/crAuth002b.persistence.test.ts",
+      "sha256": "01e86a0618be5ae561073e20a4a210b97179881b3d6c71dadec5eff55ecfe9e0",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "tests/cr002e.persistenceOcr.test.ts",
+      "sha256": "9ed94f3d1a4c4182ab247b5894df782b3fa80bfdfc10c138099f38252be37138",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "tests/cr002f.phase1.e2e.test.ts",
+      "sha256": "5db945e4f1fc264de73f8bf77c9c2b5c315ec95f39081975c58d612fe0be53a3",
+      "status": "UNCHANGED"
+    }
+  ],
+  "verification": {
+    "phase2IntegrationSuite": "20/20 PASS (tests/cr002f.phase2.integration.test.ts)",
+    "fullSequentialRegression": "492/492 PASS (8 suites, 22 files, 0 fail, 0 cancelled, 0 skipped, 0 todo, 94897.79 ms)",
+    "typeCheck": "PASS (tsc --noEmit)",
+    "productionBuild": "PASS (vite build)",
+    "dependencyAudit": "{} (bun audit --json)",
+    "dependencyCounts": {
+      "dependencies": 19,
+      "devDependencies": 9,
+      "pdfjs-dist": "6.5.438",
+      "yauzl": "3.4.0",
+      "fast-xml-parser": "5.12.2"
+    }
+  },
+  "issueStatus": {
+    "ISS-EXT-001": "CLOSED",
+    "ISS-EXT-002": "CLOSED",
+    "ISS-EXT-003": "OPEN"
+  },
+  "livePrerequisites": {
+    "corporateMalwareScanner": "PENDING_IT_SOC_CONFIRMATION",
+    "productionOsSandbox": "PENDING_IT_SOC_CONFIRMATION",
+    "actualDocumentProcessing": "BLOCKED",
+    "pptxUpload": "DISABLED",
+    "ocrImplementation": "DEFERRED",
+    "activeAiAndVectorIndexing": "NOT AUTHORIZED",
+    "productionDeployment": "NOT AUTHORIZED"
+  }
+}

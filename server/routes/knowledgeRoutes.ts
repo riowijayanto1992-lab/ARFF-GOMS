@@ -55,18 +55,15 @@ export function createKnowledgeRoutes(
         }
         const sourceType: 'regulatory' | 'sop' = rawType;
         const parsed = processSchema.parse(req.body ?? {});
-        const bypassAllowedInEnv = process.env.NODE_ENV !== 'production';
+        const bypassRequested = parsed.allowQuarantineBypassForVerifiedText === true;
         const job = knowledgeService.processDocument(
           req.principal!,
           sourceType,
           String(req.params.id),
           {
-            allowQuarantineBypassForVerifiedText:
-              bypassAllowedInEnv &&
-              parsed.allowQuarantineBypassForVerifiedText === true &&
-              req.principal!.permissions.includes('documents.delete'),
+            allowQuarantineBypassForVerifiedText: bypassRequested,
             quarantineBypassAttemptedInProd:
-              !bypassAllowedInEnv && parsed.allowQuarantineBypassForVerifiedText === true,
+              process.env.NODE_ENV === 'production' && bypassRequested,
           },
           req.correlationId
         );

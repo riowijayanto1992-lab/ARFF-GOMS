@@ -64,15 +64,15 @@ export function ProfilePage({ onNavigate }: { onNavigate: (route: string) => voi
       <div>
         <h2 className="font-display text-xl font-bold text-[#101828]">Profil Saya</h2>
         <p className="mt-1 text-sm text-[#475467]">
-          Informasi akun aktif Anda pada layanan ARFF CORE. Halaman ini bersifat baca-saja.
+          Informasi akun aktif Anda pada layanan ARFF SAGE. Halaman ini bersifat baca-saja.
         </p>
       </div>
 
       <section className="min-w-0 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-        <div className="flex flex-col gap-5 border-b border-[#E2E8F0] bg-gradient-to-r from-[#0B1F3A] to-[#164E78] p-6 text-white sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-5 border-b border-[#E2E8F0] bg-gradient-to-r from-[var(--color-brand-primary)] to-[var(--color-brand-primary-hover)] p-6 text-white sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
             <div
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/15 font-display text-xl font-bold text-white ring-2 ring-[#00C8C8]/60"
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/15 font-display text-xl font-bold text-white ring-2 ring-[var(--color-brand-accent-light)]/70"
               aria-hidden="true"
             >
               {getInitials(user.displayName)}
@@ -137,7 +137,7 @@ export function ProfilePage({ onNavigate }: { onNavigate: (route: string) => voi
 
       <div className="rounded-xl border border-[#E2E8F0] bg-[#F5F7FA] p-4 text-xs leading-relaxed text-[#475467]">
         Untuk perubahan peran, izin akses, status akun, unit kerja, atau alamat email, silakan
-        hubungi Administrator Sistem ARFF CORE. Halaman ini tidak menyediakan perubahan data maupun
+        hubungi Administrator Sistem ARFF SAGE. Halaman ini tidak menyediakan perubahan data maupun
         penampilan kredensial sensitif.
       </div>
 

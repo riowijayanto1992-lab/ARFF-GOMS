@@ -3,6 +3,7 @@ import multer from 'multer';
 import { z } from 'zod';
 import type { Permission } from '../../shared/types.ts';
 import { AppError } from '../security/sanitize.ts';
+import { sanitizeFileName } from '../security/fileValidation.ts';
 import type { DocumentService } from '../services/documentService.ts';
 
 const upload = multer({
@@ -183,10 +184,18 @@ export function createDocumentRoutes(
           'text/csv',
         ]);
         const disposition = isInline && safePreviewMimes.has(version.mimeType) ? 'inline' : 'attachment';
+        const safeDownloadName = sanitizeFileName(version.originalFileName);
         res.setHeader('Content-Type', version.mimeType);
         res.setHeader('Content-Length', String(buffer.length));
-        res.setHeader('Content-Disposition', `${disposition}; filename="${version.originalFileName}"`);
+        res.setHeader('Content-Disposition', `${disposition}; filename="${safeDownloadName}"`);
         res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('X-File-Security-Status', 'CLEAN');
+        if (version.sha256Checksum) {
+          res.setHeader('X-Document-Sha256', version.sha256Checksum);
+        }
+        if (disposition === 'inline' && (version.mimeType === 'text/plain' || version.mimeType === 'text/csv')) {
+          res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        }
         res.send(buffer);
       } catch (err) {
         next(err);
@@ -210,10 +219,18 @@ export function createDocumentRoutes(
         'text/csv',
       ]);
       const disposition = isInline && safePreviewMimes.has(record.mimeType) ? 'inline' : 'attachment';
+      const safeDownloadName = sanitizeFileName(record.originalFileName);
       res.setHeader('Content-Type', record.mimeType);
       res.setHeader('Content-Length', String(buffer.length));
-      res.setHeader('Content-Disposition', `${disposition}; filename="${record.originalFileName}"`);
+      res.setHeader('Content-Disposition', `${disposition}; filename="${safeDownloadName}"`);
       res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-File-Security-Status', 'CLEAN');
+      if (record.sha256Checksum) {
+        res.setHeader('X-Document-Sha256', record.sha256Checksum);
+      }
+      if (disposition === 'inline' && (record.mimeType === 'text/plain' || record.mimeType === 'text/csv')) {
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      }
       res.send(buffer);
     } catch (err) {
       next(err);

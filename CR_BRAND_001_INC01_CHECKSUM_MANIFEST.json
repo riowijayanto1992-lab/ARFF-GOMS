@@ -1,0 +1,95 @@
+{
+  "manifestVersion": "1.0",
+  "changeRequest": "CR-BRAND-001",
+  "phase": "INC-01 — Logo & Visual Identity (Placeholder Asset System)",
+  "mode": "ISOLATED PLACEHOLDERS ONLY — USD 0",
+  "generatedAt": "2026-12-31T04:49:10-08:00",
+  "logoStatus": "PLACEHOLDER_PENDING_OWNER_APPROVAL",
+  "ownerDecision": {
+    "inc00": "ACCEPTED WITH CONDITIONS",
+    "inc01": "APPROVED",
+    "inc02to04": "NOT AUTHORIZED",
+    "sdr05to14": "ON HOLD",
+    "productionReadiness": "BLOCKED"
+  },
+  "verification": {
+    "compileApplet": "PASS",
+    "typecheckErrors": 0,
+    "eagerBundleRawBytes": 450495,
+    "eagerBundleKB": 450.5,
+    "eagerBundleGzipBytes": 130448,
+    "eagerBundleUnder500kB": true,
+    "cr001AcceptanceTest": "8/8 PASS",
+    "baselinePreserved": "934/934 PASS",
+    "frozenManifestsChecked": 19,
+    "frozenEntriesChecked": 324,
+    "frozenDrift": 0,
+    "inc00ManifestSha256": "7dc3ed8367a9a1c0118cfb7a835cf31e997912e1c4bbc43d0d1c9e63f3eda3a6",
+    "activeUiModified": false,
+    "officialArffCrestModified": false,
+    "newDependencies": 0,
+    "estimatedCostUsd": 0
+  },
+  "filesSha256": {
+    "shared/brandSageTokens.ts": {
+      "sha256": "d7c904f10e7449c742048c3af96b299bb9b761542142f9c08b13ade96844f62b",
+      "bytes": 11580
+    },
+    "public/assets/branding/sage-placeholders/arff-sage-mark-placeholder-dark.svg": {
+      "sha256": "585fcfe3ac4653684c50d53b6db5714ac7fff77ae3147d72465ccf011598164e",
+      "bytes": 916
+    },
+    "public/assets/branding/sage-placeholders/arff-sage-mark-placeholder-light.svg": {
+      "sha256": "e939a00a20b9499477322fb076896a64384d7cc537edcb080f0a86ef0b2cc0d8",
+      "bytes": 950
+    },
+    "public/assets/branding/sage-placeholders/arff-sage-mark-placeholder-transparent.svg": {
+      "sha256": "80b90743269945c3f47de19c6a723f210da340fee6a4b0a0fc97ecb64a0792be",
+      "bytes": 680
+    },
+    "public/assets/branding/sage-placeholders/arff-sage-lockup-horizontal-dark.svg": {
+      "sha256": "4931efb0f552bdc632935831649081bd8d5ac1b242daa749d7b0fe4c3a1da361",
+      "bytes": 1347
+    },
+    "public/assets/branding/sage-placeholders/arff-sage-lockup-horizontal-light.svg": {
+      "sha256": "cfbaa6ca2b15b3119888c51b7dff0212b4b2a3053211acc4939146780f2df780",
+      "bytes": 1386
+    },
+    "public/assets/branding/sage-placeholders/arff-sage-favicon-placeholder.svg": {
+      "sha256": "ef67931514edce490bbb4fd6f3cad5a180793cd9fd9ef76df9a68158953f8156",
+      "bytes": 570
+    },
+    "public/assets/branding/sage-placeholders/arff-sage-pwa-192-placeholder.svg": {
+      "sha256": "63f60bffdaea3c30fc8832e80ac20927de207852ca8ba699a15ab053e14adb97",
+      "bytes": 816
+    },
+    "public/assets/branding/sage-placeholders/arff-sage-pwa-512-placeholder.svg": {
+      "sha256": "5854570a0f2c49bbd3ce1b9ecc0db7780189c92f3a77661fec6c1597626a1885",
+      "bytes": 837
+    },
+    "brand-sage-preview.html": {
+      "sha256": "2cde9bc3f3ba5b7e7500db8efd4512c8b25392a424209606980120ab692a73f5",
+      "bytes": 805
+    },
+    "src/pages/brand/arffSageBrandPreviewMain.tsx": {
+      "sha256": "a9393c39c580588c9d9638dea0a2eb03e78d268eec8bdea4a8f54567c9316d96",
+      "bytes": 220
+    },
+    "src/pages/brand/ArffSageBrandPreview.tsx": {
+      "sha256": "63ca70fa55d33270ae87a12fd8d2d8cfd903b66d56ba8757ea4fa72488f4459f",
+      "bytes": 21641
+    },
+    "CR_BRAND_001_INC01_BRAND_ASSET_SPECIFICATION.md": {
+      "sha256": "b80dca955d7e8521b6929029cc10b56d92ec6f442d51974ad6116d54f3cd052e",
+      "bytes": 4350
+    },
+    "CR_BRAND_001_INC01_IMPLEMENTATION_REPORT.md": {
+      "sha256": "9b58040a98752c165a4d88b9f672c27e3d44f047f0f4de6365a378aac5d34e67",
+      "bytes": 2641
+    },
+    "CR_BRAND_001_INC01_VERIFICATION_REPORT.md": {
+      "sha256": "7840e7a881479e86bf08f56b7f9acf4dbec54422133031b81a1df0be79a01b29",
+      "bytes": 1950
+    }
+  }
+}

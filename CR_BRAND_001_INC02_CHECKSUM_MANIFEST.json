@@ -1,0 +1,158 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-BRAND-001",
+  "phase": "INC-02 — LOGIN PAGE & APPLICATION SHELL",
+  "mode": "LOCAL_USD_0_ZERO_NEW_DEPS_ZERO_SERVICE_WORKER",
+  "generatedAt": "2027-01-01T11:37:37.997Z",
+  "productionReadiness": "BLOCKED",
+  "ownerDecision": "INC-01 ACCEPTED WITH CONDITIONS — CLOSED. INC-02 APPROVED.",
+  "controlledDeviations": [
+    {
+      "file": "src/components/AppShell.tsx",
+      "manifests": [
+        "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json",
+        "CR_STAB_001_INC04_DEVIATION_MANIFEST.json"
+      ],
+      "beforeSha256": "0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c",
+      "afterSha256": "cf22534396b66568c2448382b1d43771ed177b3364a04af5f2ca04440cc4b9bb",
+      "reason": "Applied INC-01 final ARFF SAGE logo across header, mobile sidebar drawer, footer, and default route title; preserved crest, layout, routes, and 5 domains."
+    },
+    {
+      "file": "src/pages/LoginPage.tsx",
+      "manifests": [
+        "CR_STAB_001_INC04_DEVIATION_MANIFEST.json"
+      ],
+      "beforeSha256": "841568e77535b1a647afc48c6ea5dd505bf725a682761635ecd66740c103f3aa",
+      "afterSha256": "1f829ec50b7db61d7fc8762fc0ce9022cec733029c0e79d3bc2b35e98b906df1",
+      "reason": "Applied responsive ARFF SAGE logo on LoginPage; preserved hero background, official ARFF crest, backendSessionError alert, and Google SSO flow."
+    },
+    {
+      "file": "src/App.tsx",
+      "manifests": [
+        "CR_STAB_001_INC04_DEVIATION_MANIFEST.json"
+      ],
+      "beforeSha256": "c5121bc1b08337a6db4dac73a63eb373a7abd2fdd259dc5ef83ec1e857567d89",
+      "afterSha256": "4048c3ccdb2e3f50fcc428c05a97cf0f30d95b089067a239bf03dd92831248f9",
+      "reason": "Updated loading splash screen branding to ARFF SAGE; zero routing or authentication logic changes."
+    }
+  ],
+  "unauthorizedDriftCount": 0,
+  "historicalManifestsOverwritten": 0,
+  "verification": {
+    "compileApplet": "PASS",
+    "lintApplet": "PASS (tsc --noEmit, 0 errors)",
+    "productionBuild": "PASS",
+    "eagerBundleKb": 444.83,
+    "eagerBundleBudgetKb": 500,
+    "baselineRegression": "934/934 PASS (Batch A 399 + Batch B 315 + Batch C 220, NODE_ENV=test)",
+    "inc02BrandingTests": "9/9 PASS",
+    "totalTests": "943/943 PASS (0 fail, 0 skipped)",
+    "priorManifestsChecked": 22,
+    "manifestAssertionsChecked": 451,
+    "dependencyAudit": "bun audit --json: 3 moderate (0 high, 0 critical; dev/lint tooling only)",
+    "newDependenciesAdded": 0,
+    "newServiceWorkerAdded": false
+  },
+  "stopConditions": [
+    "SDR-05–14: ON HOLD.",
+    "INC-03–04: NOT AUTHORIZED.",
+    "PRODUCTION READINESS — BLOCKED.",
+    "STOP AFTER INC-02 — WAIT FOR PROJECT OWNER APPROVAL."
+  ],
+  "filesSha256": {
+    "src/components/ArffSageLogo.tsx": {
+      "sha256": "7c3ea5e1311fbd215bc84a39dc5a04712213d67569956e5aaf75a81897c80f70",
+      "bytes": 1954
+    },
+    "public/manifest.webmanifest": {
+      "sha256": "76cd982da0f9ec7aad1f25c78b5fed714623bfd3855e528f5cc473aa8f1b26f7",
+      "bytes": 1126
+    },
+    "index.html": {
+      "sha256": "892d746358143e99bc77409161d5937d3d30440ce676cf23b55871abb98e3817",
+      "bytes": 2595
+    },
+    "src/pages/LoginPage.tsx": {
+      "sha256": "1f829ec50b7db61d7fc8762fc0ce9022cec733029c0e79d3bc2b35e98b906df1",
+      "bytes": 5649
+    },
+    "src/components/AppShell.tsx": {
+      "sha256": "cf22534396b66568c2448382b1d43771ed177b3364a04af5f2ca04440cc4b9bb",
+      "bytes": 30447
+    },
+    "src/App.tsx": {
+      "sha256": "4048c3ccdb2e3f50fcc428c05a97cf0f30d95b089067a239bf03dd92831248f9",
+      "bytes": 8637
+    },
+    "tests/crBrand001.inc02.loginShell.test.ts": {
+      "sha256": "effb0d0f646570cc83e9d8b6263946a7720c8b05fbffc3d895505c84afffc0f2",
+      "bytes": 8505
+    },
+    "CR_BRAND_001_INC02_IMPLEMENTATION_REPORT.md": {
+      "sha256": "27960cd422ec6ddd0a343ee73a60038c8162a388d82600d015c1e7c48ac1b5e8",
+      "bytes": 5273
+    },
+    "CR_BRAND_001_INC02_TEST_REPORT.md": {
+      "sha256": "0ecb9946b87278b9c9603a4c6b8878b159bfbe623574235e34bd021f59c73754",
+      "bytes": 3896
+    },
+    "CR_BRAND_001_INC02_OPEN_ISSUES_REGISTER.md": {
+      "sha256": "47268a65be4069beb69404667bcb8f778d5cc5d2ef71d15d9b89a52fbef8b417",
+      "bytes": 3211
+    }
+  },
+  "preservedCoreSha256": {
+    "metadata.json": {
+      "sha256": "d6d3f8f41fc6f6bfc45f0ac360044b6c3ed5d27f8312965cec98fb18d8e9df2b",
+      "bytes": 282
+    },
+    "package.json": {
+      "sha256": "0d861cb40ae2139b9a6913f695799f0435886d935f80f97b5414f11220b9512d",
+      "bytes": 2681
+    },
+    "bun.lock": {
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+      "bytes": 138310
+    },
+    "src/components/ARFFLogo.tsx": {
+      "sha256": "2aa0f7fc2e747251427a3b3e34432be7217b9808e3ca673482190b5fb5777f3b",
+      "bytes": 749
+    },
+    "public/assets/branding/arff-transparent.webp": {
+      "sha256": "913d53d2a3bae3b17ec2aceb09601f9a3354070fba63d5a5e7fcf2f8e791b7d2",
+      "bytes": 196088
+    },
+    "public/assets/branding/arff-transparent.png": {
+      "sha256": "b8de9009eb122dac71c94162156e89f33604e5068eab593190eeb93025fe1b22",
+      "bytes": 1250527
+    },
+    "public/assets/branding/arff-official.jpeg": {
+      "sha256": "bb1c97df821ce65165e615586d13040403e70f491c1973511850aa49866d274a",
+      "bytes": 290628
+    }
+  },
+  "preservedManifestsSha256": {
+    "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+    "CR_STAB_001_INC01_DEVIATION_MANIFEST.json": "a6aeda56ecc1e5dd42fce8693460b879182025284a31329d4ef4f2d9a2ccd8ce",
+    "CR_STAB_001_INC02_DEVIATION_MANIFEST.json": "493a78e126be348f53336f965f2f0c641e975bfcf49628fb9642862f45432dc6",
+    "CR_STAB_001_INC03_DEVIATION_MANIFEST.json": "b044995ab2b0c6b78c78845e16c370897cff51e246309157a6781f70d2339e74",
+    "CR_STAB_001_INC04_DEVIATION_MANIFEST.json": "b762cd9e31c2b5c311daee3892b7a4c6e040ddc651b6345c6b136d6edd743872",
+    "CR_STAB_001_INC05_DEVIATION_MANIFEST.json": "9b5883f870e94f41df70d12eb03c5df201082b64497673ba75829c87ddb2caec",
+    "CR_STAB_001_INC07_CHECKSUM_MANIFEST.json": "a60ddad6de92399b2c18756ef51cd1c76dfc4c51402d8f6ccf689458158ccbc5",
+    "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+    "CR_OPS_001_INC02_CHECKSUM_MANIFEST.json": "043c10e9f8a363100065a5a5dadde504c371b38ea4b8d8d7cc117b9eb94aaabb",
+    "CR_OPS_001_INC03_CHECKSUM_MANIFEST.json": "d2633d45c01c2d201106a7572d2e01e8496d61e120c64942a1ec3095805c8b32",
+    "CR_OPS_001_INC04_CHECKSUM_MANIFEST.json": "d40b292b604c530af3813a3d321b724b34c335e7481164db16f87b262b1b97c3",
+    "CR_OPS_001_INC05_CHECKSUM_MANIFEST.json": "0dd092c645b504439b1ff05ec93f22a28d8060add99978760f57a4faa39abb79",
+    "CR_OPS_001_INC06_CHECKSUM_MANIFEST.json": "a3beb76706d4adec7f9c9cdac220e4dece4a4073364666511f84dcbd07ffe693",
+    "CR_OPS_001_INC07_CHECKSUM_MANIFEST.json": "2d6092897b83ffbc026e05c6b8ef185e7687a98e2fffa47a1ed8c4da688e460c",
+    "CR_OPS_001_INC08_CHECKSUM_MANIFEST.json": "5026c72b13814b24d65fad2a5daba43e99defeb0d6264f91f686f846f51e5510",
+    "CR_SDR_001_SDR01_CHECKSUM_MANIFEST.json": "945d47e786b9e1f0c9623ceb9442e40811d39271bd7b71912f1d40a1faf689a6",
+    "CR_SDR_001_SDR02_CHECKSUM_MANIFEST.json": "0434f770c6fe9247e66b597b788feb90121d8697dea2986bab4ee9d5cf0298f4",
+    "CR_SDR_001_SDR03_CHECKSUM_MANIFEST.json": "b57cb0c97dfcb59221e4aca3b9c6dcf16bf2c4a96fcb89643578d92ee54a8229",
+    "CR_SDR_001_SDR04_CHECKSUM_MANIFEST.json": "5a46d09f16af0dad7a67812f940304d35db8e32e862f6ddd85a903fd15636566",
+    "CR_BRAND_001_INC00_CHECKSUM_MANIFEST.json": "7dc3ed8367a9a1c0118cfb7a835cf31e997912e1c4bbc43d0d1c9e63f3eda3a6",
+    "CR_BRAND_001_INC01_CHECKSUM_MANIFEST.json": "ef53457bf81b901cbfd7b06d2a6490e9b25b6427a704d11a7518d5c1f79be2fe",
+    "CR_BRAND_001_INC01_FINAL_CHECKSUM_MANIFEST.json": "d66bfa06e52faa48eb9132dcf5b681b4e78924f73250f7943649c6c1be69f4b9"
+  }
+}

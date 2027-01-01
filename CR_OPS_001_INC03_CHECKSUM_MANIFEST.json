@@ -1,0 +1,122 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-OPS-001",
+  "increment": "Increment 03 — Vehicle & Fleet Management",
+  "date": "2026-12-30",
+  "environment": "LOCAL SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "modifiedFrozenFiles": 0,
+  "liveDatabaseMutations": 0,
+  "increment04To11Authorized": false,
+  "productionReadiness": "BLOCKED",
+  "ownerDecisionsApplied": {
+    "increment02": "ACCEPTED WITH CONDITIONS",
+    "increment03": "APPROVED"
+  },
+  "frozenBaselinePreserved": {
+    "manifestFile": "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json",
+    "manifestSha256": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+    "verificationResult": "36/36 MATCH",
+    "baselineSubsetResult": "34/34 MATCH",
+    "drift": 0
+  },
+  "inc01Preserved": {
+    "manifestFile": "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+    "verificationResult": "18/18 MATCH",
+    "drift": 0
+  },
+  "inc02Preserved": {
+    "manifestFile": "CR_OPS_001_INC02_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "043c10e9f8a363100065a5a5dadde504c371b38ea4b8d8d7cc117b9eb94aaabb",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "newImplementationFilesSha256": {
+    "shared/opsFleet.ts": "75628c42f352465c4c5619f6a2b0e6a62e71412e350046379811ede1993710ba",
+    "server/services/ops/opsFleetSeed.ts": "25451630e663b67902e72db79fb1cb9afc5689782b196b58f64a90e47a0c0da0",
+    "server/services/ops/opsFleetRepository.ts": "ab70077968466ee309ba27a992a05b3d5df4be6f95d033c757575b95d4688583",
+    "server/services/ops/opsFleetService.ts": "06f89018b773dedae7a5a60c5e95740993c50dccaecb6aee126a8a3927c8b939",
+    "server/routes/opsFleetRoutes.ts": "85a10f1cb9ab26ba54320afe05514e2e181de633f699179bdecae435987a4b0e",
+    "ops-fleet-preview.html": "2f66bf8d7d8a538955974488204d5f85aee70eea70af57c055e7f27533b731b2",
+    "src/pages/ops/opsFleetPreviewMain.tsx": "0c811218810325af2718e53fdf0ee20985454e273a0d2440b50d3edcbfff9212",
+    "src/pages/ops/OpsFleetPreview.tsx": "d891e22bbf2d98ed19184e0dc6592df9a1607a3a9686ecff76ca06f8f256a155",
+    "tests/crOps001.inc03.opsFleet.test.ts": "37b1b146b2c57d1df64810ba2e59a88163e2054c88a957246f2e39c6c3e2a1e1"
+  },
+  "inc03ReportsSha256": {
+    "CR_OPS_001_INC03_IMPLEMENTATION_REPORT.md": "fc2a3cc49e55d719ee667ad5e00ff288aa6a67332e3345c959c0b7f949c26a3e",
+    "CR_OPS_001_INC03_TEST_REPORT.md": "f0862fe6d0b880713a5994402707573895fb039db498956965affa8ceb747a19",
+    "CR_OPS_001_INC03_OPEN_ISSUES_REGISTER.md": "f8b32f6e3cd3ac6554ceb042d3d7e522fdba7b48e268083b390e85534d68cd0d"
+  },
+  "verification": {
+    "baselineRegression": "819/819 PASS (26 suites, 129,752.95 ms)",
+    "inc01Tests": "9/9 PASS (1 suite, 485.89 ms)",
+    "inc02Tests": "9/9 PASS (1 suite, 385.93 ms)",
+    "newInc03Tests": "9/9 PASS (1 suite, 164.53 ms)",
+    "combinedTests": "846/846 PASS",
+    "typeScriptCheck": "PASS (tsc --noEmit, 0 errors)",
+    "compileApplet": "PASS",
+    "lintApplet": "PASS",
+    "productionBuild": {
+      "command": "NODE_ENV=production npm run build",
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytes": 116576,
+      "eagerCssRawBytes": 67277,
+      "eagerCssGzipBytes": 12723,
+      "eagerJsPlusCssRawBytes": 443741,
+      "eagerJsPlusCssGzipBytes": 129299,
+      "deltaFromInc02Bytes": 0,
+      "under500Kb": true,
+      "lazyDataInBoot": false
+    },
+    "dependencyAudit": "1 moderate (minimatch@11.0.21, GHSA-p9q2-3w37-w9wr, dev-tooling only via eslint@10.17.0)",
+    "visualUat": "NOT TESTED"
+  },
+  "passivePortsAndFutureContracts": [
+    {
+      "port": "AVIS_ASSET_INSPECTION",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "WHMS_MATERIAL_REFERENCE",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "INC04_EQUIPMENT_ATTACHMENT",
+      "status": "CONTRACT_ONLY_NOT_IMPLEMENTED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "INC05_AGENT_TANK_LEDGER",
+      "status": "CONTRACT_ONLY_NOT_IMPLEMENTED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "INC06_INSPECTION_WORK_ORDER",
+      "status": "CONTRACT_ONLY_NOT_IMPLEMENTED",
+      "networkCallsAllowed": false
+    }
+  ],
+  "preservedOpenBlockers": {
+    "registerFile": "CR_OPS_001_INC03_OPEN_ISSUES_REGISTER.md",
+    "ids": [
+      "INFRA-MALWARE-01",
+      "INFRA-SANDBOX-01",
+      "STORAGE-RULES-01",
+      "AEP-ACCESS-01",
+      "REG-GAP-01..09",
+      "REG-SYNC-01",
+      "QA-VIS-01",
+      "SEC-CSP-01/02",
+      "DEP-AUDIT-01",
+      "PERF-ENV-01",
+      "UX-AAR-01/02",
+      "OPS-INC01-01..04",
+      "OPS-INC02-01..06",
+      "OPS-INC03-01..04"
+    ]
+  }
+}

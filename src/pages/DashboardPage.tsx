@@ -69,6 +69,34 @@ function formatWibDate(date: Date): string {
   }).format(date);
 }
 
+function getWibClockSnapshot(date: Date): {
+  greeting: string;
+  dateLabel: string;
+} {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+
+  const rawHour = Number(parts.find((p) => p.type === 'hour')?.value ?? '0');
+  const hour = Number.isFinite(rawHour) ? rawHour % 24 : 0;
+
+  let greeting = 'Selamat Malam';
+  if (hour >= 4 && hour <= 10) {
+    greeting = 'Selamat Pagi';
+  } else if (hour >= 11 && hour <= 14) {
+    greeting = 'Selamat Siang';
+  } else if (hour >= 15 && hour <= 17) {
+    greeting = 'Selamat Sore';
+  }
+
+  return {
+    greeting,
+    dateLabel: formatWibDate(date),
+  };
+}
+
 function formatWibShortDate(iso: string | null | undefined): string {
   if (!iso) return '—';
   const date = new Date(iso);
@@ -206,7 +234,28 @@ export function DashboardPage({
     return () => mq.removeEventListener('change', update);
   }, []);
 
-  const todayWib = useMemo(() => formatWibDate(new Date()), []);
+  const [nowWib, setNowWib] = useState<Date>(() => new Date());
+
+  // Sync real-time WIB greeting and date to the wall-clock minute boundary
+  useEffect(() => {
+    let intervalId: number | undefined;
+    let timeoutId: number | undefined;
+
+    const tick = () => setNowWib(new Date());
+    const msUntilNextMinute = 60_000 - (Date.now() % 60_000);
+
+    timeoutId = window.setTimeout(() => {
+      tick();
+      intervalId = window.setInterval(tick, 60_000);
+    }, msUntilNextMinute);
+
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+    };
+  }, []);
+
+  const wibSnapshot = useMemo(() => getWibClockSnapshot(nowWib), [nowWib]);
 
   const loadStage1 = useCallback(async () => {
     if (!user) return;
@@ -331,8 +380,8 @@ export function DashboardPage({
       value: stage2Stats?.totalRegisteredRegulatory ?? null,
       subtitle: 'Seluruh dokumen regulasi CGK',
       icon: Files,
-      iconColor: '#164E78',
-      iconBg: '#EFF6FF',
+      iconColor: '#006573',
+      iconBg: '#E6F4F5',
     },
     {
       key: 'active-reg',
@@ -379,8 +428,8 @@ export function DashboardPage({
       value: stage2Stats?.sopUnderReview ?? null,
       subtitle: 'Sedang ditinjau tim teknis',
       icon: ClipboardList,
-      iconColor: '#164E78',
-      iconBg: '#EFF6FF',
+      iconColor: '#006573',
+      iconBg: '#E6F4F5',
     },
     {
       key: 'sop-approval',
@@ -580,7 +629,7 @@ export function DashboardPage({
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-[220px] animate-pulse rounded-2xl bg-[#0B1F3A]/15" />
+        <div className="h-[220px] animate-pulse rounded-2xl bg-[var(--color-brand-primary)]/15" />
         <KpiGridSkeleton count={5} />
         <KpiGridSkeleton count={5} />
         <TableSkeleton rows={5} columns={5} />
@@ -601,8 +650,8 @@ export function DashboardPage({
     <div className="min-w-0 space-y-6">
       {/* 1. Hero Banner — Landscape ARFF Foam Tender (CSS scrim overlay) */}
       <section
-        aria-label="Ringkasan selamat datang ARFF CORE"
-        className="relative flex min-h-[210px] items-center overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1F3A] via-[#102A43] to-[#164E78] text-white shadow-[0_1px_3px_rgba(11,31,58,0.18)] lg:h-[252px] xl:h-[268px]"
+        aria-label="Ringkasan selamat datang ARFF SAGE"
+        className="relative flex min-h-[210px] items-center overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--color-brand-primary-deep)] via-[var(--color-brand-primary)] to-[var(--color-brand-primary-hover)] text-white shadow-[0_1px_3px_rgba(0,101,115,0.22)] lg:h-[252px] xl:h-[268px]"
       >
         {!heroImgFailed && (
           <picture>
@@ -618,27 +667,29 @@ export function DashboardPage({
         )}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0B1F3A]/95 via-[#0B1F3A]/80 to-[#0B1F3A]/35 sm:via-[#0B1F3A]/72 sm:to-[#0B1F3A]/15"
+          className="absolute inset-0 bg-gradient-to-r from-[var(--color-brand-primary-deep)]/95 via-[var(--color-brand-primary)]/80 to-[var(--color-brand-primary)]/35 sm:via-[var(--color-brand-primary)]/72 sm:to-[var(--color-brand-primary)]/15"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0B1F3A]/60 via-transparent to-transparent sm:hidden"
+          className="absolute inset-0 bg-gradient-to-t from-[var(--color-brand-primary-deep)]/65 via-transparent to-transparent sm:hidden"
         />
 
-        <div className="relative z-10 min-w-0 max-w-2xl px-5 py-6 sm:px-8 sm:py-7 lg:px-10">
-          <p className="break-words font-mono text-[11px] font-semibold tracking-[0.1em] text-[#00C8C8] uppercase sm:tracking-[0.14em]">
-            SOEKARNO-HATTA INTERNATIONAL AIRPORT · {data.airport.airportCode} / {data.airport.icao}
-          </p>
-          <h2 className="mt-2 break-words font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Selamat Datang, {user.displayName}
-          </h2>
-          <p className="mt-1.5 text-sm font-medium text-slate-200 sm:text-[15px]">
-            Pusat Tata Kelola Regulasi dan Pengetahuan ARFF
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300 tabular-nums">
-            <span>{todayWib}</span>
-            <span aria-hidden="true" className="text-slate-500">·</span>
-            <span>{user.roleName}</span>
+        <div className="relative z-10 w-full min-w-0 px-5 py-7 sm:px-8 sm:py-8 lg:px-10">
+          <div className="min-w-0 max-w-2xl">
+            <p className="break-words font-mono text-[11px] font-semibold tracking-[0.1em] text-[var(--color-brand-accent-light)] uppercase sm:tracking-[0.14em]">
+              SOEKARNO-HATTA INTERNATIONAL AIRPORT · {data.airport.airportCode} / {data.airport.icao}
+            </p>
+            <h2 className="mt-2 break-words font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              {wibSnapshot.greeting}, {user.displayName}
+            </h2>
+            <p className="mt-1.5 text-sm font-medium text-slate-200 sm:text-[15px]">
+              Pusat Tata Kelola Regulasi dan Pengetahuan ARFF
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-300 tabular-nums">
+              <span>{wibSnapshot.dateLabel}</span>
+              <span aria-hidden="true" className="text-slate-500">·</span>
+              <span>{user.roleName}</span>
+            </div>
           </div>
         </div>
       </section>
@@ -683,7 +734,7 @@ export function DashboardPage({
           <button
             type="submit"
             disabled={!canReadDocs}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0B1F3A] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[#164E78] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--color-brand-primary)] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
             <span>Cari Pengetahuan</span>
@@ -728,7 +779,7 @@ export function DashboardPage({
               type="button"
               onClick={() => void handleConnectBackend()}
               disabled={connectingBackend}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3.5 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#164E78] disabled:opacity-60"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-brand-primary)] px-3.5 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-primary-hover)] disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${connectingBackend ? 'animate-spin' : ''}`}
@@ -955,7 +1006,7 @@ export function DashboardPage({
                   <button
                     type="button"
                     onClick={item.onClick}
-                    className="mt-1 inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#0B1F3A] whitespace-nowrap transition-colors hover:border-[#008B8B]/50 hover:bg-[#E6F8F7] hover:text-[#006B6B]"
+                    className="mt-1 inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[var(--color-brand-primary)] whitespace-nowrap transition-colors hover:border-[var(--color-brand-primary)]/40 hover:bg-[var(--color-brand-primary-soft)] hover:text-[var(--color-brand-primary-hover)]"
                   >
                     <span>{item.actionLabel}</span>
                     <ArrowRight className="h-3 w-3" aria-hidden="true" />

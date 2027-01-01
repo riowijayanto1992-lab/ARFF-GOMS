@@ -1,12 +1,14 @@
 rules_version = '2';
 
-// ARFF CORE — Firebase Storage Security Rules (CR-002C Hardened Draft)
-// STATUS: BLOCKED — MANUAL CONSOLE ACTIVATION REQUIRED (NOT PUBLISHED).
+// ARFF CORE — Firebase Storage Security Rules (CR-002C Hardened Draft — Updated CR-STAB-001 Inc. 03)
+// STATUS: BLOCKED — DRAFT ONLY — MANUAL CONSOLE ACTIVATION REQUIRED (NOT PUBLISHED).
 // Note: DeployRules RPC deploys Firestore rules only; Storage rules require Console activation.
 // .pptx intentionally excluded until malware scanning (CR-002D) and parser protection (CR-002E) are ready.
 // IMPORTANT: Before activating in staging/production, verify cross-service firestore.get() support
 // for the named Firestore database ID (ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3)
 // inside Firebase Rules Playground.
+// NOTE: L3/L4 confidentiality draft uses documents.update role parity; stricter L4 narrowing is
+// pending Corporate Policy Validation (CONFIDENTIALITY_DRAFT_NOTICE).
 
 service firebase.storage {
   match /b/{bucket}/o {
@@ -14,10 +16,38 @@ service firebase.storage {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
+    function hasValidRole(role) {
+      return role in [
+        'system_administrator',
+        'department_head',
+        'arff_supervisor',
+        'operational_officer',
+        'safety_risk_officer',
+        'exercise_controller',
+        'evaluator',
+        'planning_budget_officer',
+        'auditor',
+        'management_viewer'
+      ];
+    }
+
     function hasValidFileName(fileName) {
       return fileName.size() >= 1
         && fileName.size() <= 160
-        && fileName.matches('^[a-zA-Z0-9._-]+$');
+        && fileName.matches('^[a-zA-Z0-9._-]+$')
+        && !fileName.matches('.*\\.\\..*');
+    }
+
+    function hasAllowedExtension(fileName) {
+      return fileName.matches('.*\\.(pdf|PDF|png|PNG|jpg|JPG|jpeg|JPEG|txt|TXT|csv|CSV|docx|DOCX|xlsx|XLSX)$')
+        && !fileName.matches('.*\\.(exe|EXE|dll|DLL|sh|SH|bat|BAT|ps1|PS1|js|JS|mjs|MJS|html|HTML|htm|HTM|svg|SVG|php|PHP|jsp|JSP|pptx|PPTX|ppt|PPT|zip|ZIP|rar|RAR|7z|7Z)\\..*');
+    }
+
+    function hasAllowedMimeType(contentType) {
+      return contentType != null
+        && contentType.matches(
+          'application/pdf|image/png|image/jpeg|text/plain|text/csv|application/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet)'
+        );
     }
 
     function hasValidModuleCode(moduleCode) {
@@ -26,31 +56,67 @@ service firebase.storage {
         && moduleCode.matches('^[A-Z0-9_]+$');
     }
 
-    function isAuthorizedCgkUser() {
-      let userDoc = firestore.get(
+    function getUserDoc() {
+      return firestore.get(
         /databases/ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3/documents/users/$(request.auth.uid)
       ).data;
+    }
+
+    function isAuthorizedCgkUserData(userDoc) {
       return isSignedInVerified()
+        && userDoc != null
         && userDoc.allowlisted == true
         && userDoc.accountStatus == 'active'
+        && hasValidRole(userDoc.role)
         && 'CGK' in userDoc.airportScope;
+    }
+
+    function isAuthorizedCgkUser() {
+      return isAuthorizedCgkUserData(getUserDoc());
+    }
+
+    function canAccessConfidentiality(userDoc, docData) {
+      let isRestrictedDoc =
+        (docData.isRestricted == true)
+        || (docData.confidentialityLevel in ['L3_RESTRICTED', 'L4_CONFIDENTIAL']);
+      return !isRestrictedDoc
+        || userDoc.role in [
+          'system_administrator',
+          'department_head',
+          'arff_supervisor',
+          'safety_risk_officer',
+          'exercise_controller',
+          'planning_budget_officer'
+        ];
+    }
+
+    function isCleanVerifiedDocumentData(docData) {
+      return docData != null
+        && docData.airportCode == 'CGK'
+        && docData.fileSecurityStatus == 'CLEAN'
+        && !(docData.status in ['quarantined', 'archived', 'deletion_requested']);
     }
 
     function isCleanVerifiedDocument(documentId) {
       let docData = firestore.get(
         /databases/ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3/documents/documents/$(documentId)
       ).data;
-      return docData != null
-        && docData.airportCode == 'CGK'
-        && docData.fileSecurityStatus == 'CLEAN'
-        && docData.status != 'quarantined';
+      return isCleanVerifiedDocumentData(docData);
+    }
+
+    function canReadCgkDocument(documentId) {
+      let userDoc = getUserDoc();
+      let docData = firestore.get(
+        /databases/ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3/documents/documents/$(documentId)
+      ).data;
+      return isAuthorizedCgkUserData(userDoc)
+        && isCleanVerifiedDocumentData(docData)
+        && canAccessConfidentiality(userDoc, docData);
     }
 
     function canUploadCgkDocuments() {
-      let userDoc = firestore.get(
-        /databases/ai-studio-arffgomscgk-d8e1bcde-3ed2-4f7e-bfe1-ce8d8f2691c3/documents/users/$(request.auth.uid)
-      ).data;
-      return isAuthorizedCgkUser()
+      let userDoc = getUserDoc();
+      return isAuthorizedCgkUserData(userDoc)
         && userDoc.role in [
           'system_administrator',
           'department_head',
@@ -63,35 +129,43 @@ service firebase.storage {
         ];
     }
 
-    // Standard CGK document path (and CR-002C quarantine-gated read)
+    // Standard CGK document path (CR-002C quarantine-gated + CR-STAB-001 Inc. 03 confidentiality-gated)
     match /airports/CGK/documents/{moduleCode}/{documentId}/{fileName} {
-      // Fail-closed: direct download/preview blocked unless Firestore metadata confirms CLEAN
-      allow read: if isAuthorizedCgkUser()
-        && hasValidModuleCode(moduleCode)
+      // Fail-closed: direct download/preview blocked unless Firestore confirms CLEAN, non-archived,
+      // CGK-scoped, and authorized for document confidentiality level (L1-L4 / isRestricted).
+      allow read: if hasValidModuleCode(moduleCode)
         && hasValidFileName(fileName)
-        && isCleanVerifiedDocument(documentId);
+        && hasAllowedExtension(fileName)
+        && canReadCgkDocument(documentId);
 
-      // Direct client creation requires verified role, size limit, and allowed MIME type.
-      // Uploaded files remain quarantined in metadata until CR-002D scanner verifies CLEAN.
+      // Direct client creation requires verified role, safe filename/extension, size limit, and allowed MIME type.
+      // Uploaded files remain quarantined in metadata until a corporate scanner verifies CLEAN.
       allow create: if canUploadCgkDocuments()
         && hasValidModuleCode(moduleCode)
         && hasValidFileName(fileName)
+        && hasAllowedExtension(fileName)
         && request.resource.size > 0
         && request.resource.size <= 50 * 1024 * 1024
-        && request.resource.contentType.matches(
-          'application/pdf|image/png|image/jpeg|text/plain|text/csv|application/vnd\\.openxmlformats-officedocument\\.(wordprocessingml\\.document|spreadsheetml\\.sheet)'
-        );
+        && hasAllowedMimeType(request.resource.contentType);
 
       // Historical uploaded files are immutable
       allow update, delete: if false;
     }
 
-    // Explicit quarantine staging prefix — never directly readable by clients
-    match /airports/CGK/quarantine/{allQuarantinePaths=**} {
+    // Explicit quarantine staging prefix — never directly readable/modifiable/deletable by clients
+    match /airports/CGK/quarantine/{moduleCode}/{documentId}/{fileName} {
       allow read, update, delete: if false;
       allow create: if canUploadCgkDocuments()
+        && hasValidModuleCode(moduleCode)
+        && hasValidFileName(fileName)
+        && hasAllowedExtension(fileName)
         && request.resource.size > 0
-        && request.resource.size <= 50 * 1024 * 1024;
+        && request.resource.size <= 50 * 1024 * 1024
+        && hasAllowedMimeType(request.resource.contentType);
+    }
+
+    match /airports/CGK/quarantine/{allQuarantinePaths=**} {
+      allow read, write: if false;
     }
 
     match /{allPaths=**} {

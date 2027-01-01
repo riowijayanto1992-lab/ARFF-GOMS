@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <title>ARFF SAGE — Square 1:1 Mark Placeholder (Dark · Pending Owner Approval)</title>
+  <rect width="256" height="256" rx="44" fill="#0B1F3A"/>
+  <rect x="16" y="16" width="224" height="224" rx="34" stroke="#164E78" stroke-width="2" stroke-dasharray="6 6"/>
+  <!-- Placeholder abstract beacon/book-shield mark -->
+  <path d="M128 52L188 78V130C188 168 161 195 128 208C95 195 68 168 68 130V78L128 52Z" fill="#102A43" stroke="#00C8C8" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M128 86V172" stroke="#008B8B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M96 106C110 100 120 106 128 114C136 106 146 100 160 106V154C146 148 136 154 128 162C120 154 110 148 96 154V106Z" fill="#00C8C8" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="128" cy="84" r="9" fill="#00C8C8"/>
+</svg>

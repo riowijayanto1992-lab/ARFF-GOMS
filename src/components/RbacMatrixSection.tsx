@@ -9,7 +9,7 @@ export function RbacMatrixSection() {
           Matriks RBAC Terpusat ({ROLE_LIST.length} Peran × {ALL_PERMISSIONS.length} Izin)
         </h3>
         <p className="mt-0.5 text-xs text-slate-600">
-          Rancangan awal matriks peran dan izin akses ARFF CORE. Penetapan kewenangan resmi
+          Rancangan awal matriks peran dan izin akses ARFF SAGE. Penetapan kewenangan resmi
           menunggu persetujuan organisasi.
         </p>
       </div>

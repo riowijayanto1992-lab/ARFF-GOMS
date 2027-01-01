@@ -764,7 +764,7 @@ export function UserManagementPage({
               <div className="space-y-1.5 border-b border-slate-200 pb-5">
                 <h4 className="text-sm font-semibold text-slate-900">Metode Autentikasi</h4>
                 <p className="text-xs text-slate-600">
-                  Akun ini masuk menggunakan Google Single Sign-On (SSO). ARFF CORE tidak menyimpan
+                  Akun ini masuk menggunakan Google Single Sign-On (SSO). ARFF SAGE tidak menyimpan
                   kata sandi lokal; pemulihan akun dikelola melalui penyedia Google pengguna.
                 </p>
               </div>

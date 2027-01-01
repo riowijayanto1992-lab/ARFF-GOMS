@@ -1,0 +1,12 @@
+166f161557a1be79380c8266d1ad8fcac71c752d26931af4c168d2313487ed8a  docs/archive/pre-cr-stab-001-inc04-snapshot/App.tsx.bak
+0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c  docs/archive/pre-cr-stab-001-inc04-snapshot/AppShell.tsx.bak
+1bd342bddcbff0c0ac4f4b1888d87c3f6587ba2b478d4ebe44efc71693340717  docs/archive/pre-cr-stab-001-inc04-snapshot/AuthContext.tsx.bak
+903183d22a6c31a67438b0eeedc22dd3170424a2ef8d4736d38cc39d3ceb7de7  docs/archive/pre-cr-stab-001-inc04-snapshot/DashboardPage.tsx.bak
+f45b3734d8395eac0e6d6b877b8471707e0331c73b439e6be479f4b328703c0b  docs/archive/pre-cr-stab-001-inc04-snapshot/KnowledgePlatformPage.tsx.bak
+e40dd7f3e78a7a33a20c12a1e1d667f8cc80c30b625ae08c2708b5e1ccf39696  docs/archive/pre-cr-stab-001-inc04-snapshot/LoadingSkeleton.tsx.bak
+53f13b54435f6a180656f8afc0245d7f6da2d1d30c12b3f427a5a05bd5ffd809  docs/archive/pre-cr-stab-001-inc04-snapshot/LoginPage.tsx.bak
+a067e1a9ddae4a4a47f2a4230e47415afd0a743a95dd64d5993c83bd2b3cf647  docs/archive/pre-cr-stab-001-inc04-snapshot/SystemSettingsPage.tsx.bak
+4f08fc3c7cba67c40ee2432ba4e8baca611df741bef127a960395e723fb4b37b  docs/archive/pre-cr-stab-001-inc04-snapshot/firebase_config.ts.bak
+30d02ee59cb6576973dea4368093b2dcae692a40668f288fdbc66a114873fcd3  docs/archive/pre-cr-stab-001-inc04-snapshot/main.tsx.bak
+0d861cb40ae2139b9a6913f695799f0435886d935f80f97b5414f11220b9512d  docs/archive/pre-cr-stab-001-inc04-snapshot/package.json.bak
+a010e1eafd6b967de7ce2067cb44402e65aa27648b515440bdd5050ba5c6c810  docs/archive/pre-cr-stab-001-inc04-snapshot/vite.config.ts.bak

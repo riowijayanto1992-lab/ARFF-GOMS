@@ -1,0 +1,109 @@
+{
+  "manifestVersion": "1.0.0",
+  "freezeId": "CR-AEP-001-BASELINE-FREEZE-V1",
+  "program": "ARFF CORE",
+  "changeRequest": "CR-AEP-001",
+  "baselineStatus": "FROZEN — APPROVED WITH CONDITIONS — NON-PRODUCTION ONLY",
+  "developmentStatus": "DEVELOPMENT COMPLETED — NON-PRODUCTION ONLY",
+  "developmentRoadmap": "13/13 COMPLETED",
+  "increment12Decision": "ACCEPTED WITH CONDITIONS",
+  "freezeDate": "2026-12-29",
+  "organization": "PT Angkasa Pura Indonesia",
+  "airport": "CGK / WIII — Soekarno-Hatta International Airport",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "visualUatStatus": "NOT TESTED — NO LIVE BROWSER TOOL",
+  "notAuthorized": [
+    "AI API",
+    "Actual CGK data",
+    "Production deployment",
+    "Billing",
+    "Stage 04"
+  ],
+  "mountedInProductionServerApp": false,
+  "productionGuardBehavior": "FAIL_CLOSED_403_SYNTHETIC_MODULE_BLOCKED_IN_PRODUCTION",
+  "finalReVerification": {
+    "regressionCommand": "NODE_ENV=test npm test -- --test-concurrency=1",
+    "pass": 790,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "suites": 23,
+    "total": 790,
+    "durationMs": 116416.336026,
+    "typeScriptCheck": "PASS (tsc --noEmit)",
+    "build": "PASS (vite build)",
+    "dependencyAudit": "0 findings (bun audit --json -> {})",
+    "dependenciesCount": 19,
+    "devDependenciesCount": 9
+  },
+  "priorManifestsPreservedUnchangedSha256": {
+    "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "CR_AEP_001_INC03B_DEVIATION_MANIFEST.json": "7d61b4b5c208824e30d6e99ed31ba820db581dde4c7b4c6bf9d9f375f5ce0172",
+    "CR_AEP_001_INC04_DEVIATION_MANIFEST.json": "f78bd174ec0aa1d335f785bc2975870e3ec977114713dfeb3007042bf65acf08",
+    "CR_AEP_001_INC05_DEVIATION_MANIFEST.json": "1984a7ca5dfa31eba9b2fd512ed058f59b99b8d64a7c4a46aa21d672b9869edd",
+    "CR_AEP_001_INC06_DEVIATION_MANIFEST.json": "d434d45d1d170a1d96beaefc790967cabca5a9975aea49a444090749753bfcd6",
+    "CR_AEP_001_INC07_DEVIATION_MANIFEST.json": "29a3615bd1bc8006c55c983d8a2f546eef0f4306b7933aa27cabe1019b37612a",
+    "CR_AEP_001_INC08_DEVIATION_MANIFEST.json": "383b96ef41f4246dda937e15d4bb52da8eba25f5c18e506dd8ff4266e7163304",
+    "CR_AEP_001_INC09_DEVIATION_MANIFEST.json": "e9b54950ae2becc6266b9a8d78001f90ef038513d6017252e205b418c77c6ee1",
+    "CR_AEP_001_INC10_DEVIATION_MANIFEST.json": "6829f03398ead6c9969d517757d40ecaa8826b619b408356bd33ce1afcd56c24",
+    "CR_AEP_001_INC11_DEVIATION_MANIFEST.json": "217c8d78c9b4026158122d1779fee24df7e8cf3ab658a4562cf6968bf2c2c5cf",
+    "CR_AEP_001_INC12_CHECKSUM_MANIFEST.json": "51d348ef08240393c4647d2e1480e9eb9d6b8001e2fff282b58c091ad72fde5c",
+    "CR_AEP_001_BASELINE_FREEZE_V1_CANDIDATE.json": "e4d211df9282572367612a18fba901fa46db3afa890ae74e861afb8af9b927ba"
+  },
+  "controlledDeviations": [
+    {
+      "id": "DEV-PKG-01",
+      "file": "package.json",
+      "line": 13,
+      "field": "scripts.test",
+      "description": "Only controlled deviation against CR_002F_BASELINE_FREEZE_V1_MANIFEST.json (19/20 MATCH): appended CR-AEP-001 test files (Inc. 01-12) to scripts.test; zero dependency changes.",
+      "cr002fOriginalSha256": "b6d5194e8eef0b912f1133cc9e2a83ad052aac5ab989dcadca8e9b4c03a2966c",
+      "frozenV1Sha256": "7d7b6f12bed80766d330444752740fb93e367525c6aa3a052b056449e9a36a6c",
+      "bunLockSha256Unchanged": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290"
+    }
+  ],
+  "checksumVerificationSummary": {
+    "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json": "19/20 MATCH (diff: package.json line 13 scripts.test only)",
+    "CR_AEP_001_INC11_DEVIATION_MANIFEST.json": "7/7 MATCH",
+    "CR_AEP_001_INC12_CHECKSUM_MANIFEST.json": "20/20 MATCH (5/5 code/test, 6/6 deliverables, 9/9 preserved)",
+    "CR_AEP_001_BASELINE_FREEZE_V1_CANDIDATE.json": "15/15 MATCH"
+  },
+  "isolatedPreviewPagesSha256": {
+    "aep-scenario-builder-preview.html": "67a60a28c89a1b4c23926c8414438794922bce1908558e6bbbae123ab9cefba6",
+    "aep-scenario-generator-preview.html": "fbbe68776bceed9311038827e93c4193bc66250353d635ea903a2d043f6052d7",
+    "aep-msel-builder-preview.html": "05fefd4ad7a23cd4e74c98223b059698ab76818e3a47419619970bd1bcde3d51",
+    "aep-tabletop-sim-preview.html": "92493945cb1487bb9a43921a1936d45f91e1d17bfc8ed677b2cb073d77829053",
+    "aep-coordination-preview.html": "3f1cfeb3ff62478e2069f68e0371f47c8167e17ae0b3d4754142f597b79645d3",
+    "aep-evaluation-preview.html": "4b0f1967786a86f635ed62d1fc4a62fb13bffd368c8d154930be5ffb178c285b",
+    "aep-aar-preview.html": "0b89ae1aba60aa03f7cd090fc4a4ed42501b7ed2e553f8189fc92df00d67ba04",
+    "aep-capa-preview.html": "dd223ae49ef38fd02867a200fa66ee2f11f00c29f1ca5407d46be45bbc7d87a0",
+    "aep-compliance-preview.html": "107b1f1d744693993ee76bb42feea4bde5efcca6c56fd5b05beef61a73d888d0",
+    "aep-intelligence-preview.html": "b52dfd631b477a09e4ba7f4ac5f78d8c67fcdbd00fbe5615d1ae0669fc024173",
+    "aep-workspace-preview.html": "48176ce1c672b1331e2116dd5626e088eff276d1a65bf386fb6c7ac6d1fab2a1"
+  },
+  "preservedCoreFilesSha256": {
+    "server/app.ts": "81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718",
+    "server/routes/regulatoryRoutes.ts": "0bfd9ad8406bebc9f7b3fc159f979771372162ade4359ce7707eadc3a1093dfe",
+    "src/components/AppShell.tsx": "0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c",
+    "src/pages/DashboardPage.tsx": "903183d22a6c31a67438b0eeedc22dd3170424a2ef8d4736d38cc39d3ceb7de7",
+    "src/pages/ExerciseManagementPage.tsx": "2c55e097b467f4211d7e9f30669a4a98af4b04ef9f466a1e4b8022484706913d",
+    "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3"
+  },
+  "openSecurityBlockersAndRegulatoryGaps": [
+    "SEC-BYPASS-01..05",
+    "ISS-EXT-003",
+    "Antivirus/scanner & OS sandbox enforcement PENDING IT/SOC",
+    "productionSandboxReady = false",
+    "Document processing BLOCKED",
+    "PPTX DISABLED",
+    "Visual UAT: NOT TESTED — NO LIVE BROWSER TOOL",
+    "UX-06..11 DEFERRED",
+    "AEP & SOP CGK internal sources PENDING_INTERNAL_CGK_SOURCE",
+    "Detailed clause-level text verification for UU 1/2009, PM 95/2021, and KP 172/2017 PENDING_VERIFICATION"
+  ],
+  "approvalGate": "STOP — WAIT FOR PROJECT OWNER APPROVAL"
+}

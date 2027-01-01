@@ -1,18 +1,12 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { auth, firebaseApp, googleProvider } from './authClient.ts';
 
-const app = initializeApp(firebaseConfig);
-
-export const auth = getAuth(app);
+export { auth, googleProvider };
 // WAJIB menyertakan firestoreDatabaseId secara eksplisit agar terhubung ke database Enterprise yang tepat
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const storage = getStorage(app);
-
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+export const db = getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId);
+export const storage = getStorage(firebaseApp);
 
 export enum OperationType {
   CREATE = 'create',

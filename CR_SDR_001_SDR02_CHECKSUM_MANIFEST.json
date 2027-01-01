@@ -1,0 +1,152 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-SDR-001",
+  "increment": "SDR-02 — Regulatory Update Center",
+  "date": "2026-12-31",
+  "environment": "LOCAL SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "modifiedFrozenFiles": 0,
+  "liveDatabaseMutations": 0,
+  "internalCgkDocumentsBlocked": true,
+  "automatedScrapingAllowed": false,
+  "actualAiApiCalls": 0,
+  "deploymentExecuted": false,
+  "sdr03To14Authorized": false,
+  "crOpsInc09To11Status": "ON HOLD",
+  "productionReadiness": "BLOCKED",
+  "ownerDecisionsApplied": {
+    "SDR-01": "ACCEPTED WITH CONDITIONS",
+    "SDR-02": "APPROVED",
+    "OD-SDR-03": "PASSIVE-FIRST EXTENSIBLE (ZERO SCRAPING)",
+    "OD-SDR-07": "INTERNAL CGK DOCUMENTS BLOCKED"
+  },
+  "frozenManifestsPreserved": {
+    "CR_STAB_001": {
+      "file": "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json",
+      "sha256": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+      "drift": 0
+    },
+    "INC01": {
+      "file": "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json",
+      "sha256": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+      "drift": 0
+    },
+    "INC02": {
+      "file": "CR_OPS_001_INC02_CHECKSUM_MANIFEST.json",
+      "sha256": "043c10e9f8a363100065a5a5dadde504c371b38ea4b8d8d7cc117b9eb94aaabb",
+      "drift": 0
+    },
+    "INC03": {
+      "file": "CR_OPS_001_INC03_CHECKSUM_MANIFEST.json",
+      "sha256": "d2633d45c01c2d201106a7572d2e01e8496d61e120c64942a1ec3095805c8b32",
+      "drift": 0
+    },
+    "INC04": {
+      "file": "CR_OPS_001_INC04_CHECKSUM_MANIFEST.json",
+      "sha256": "d40b292b604c530af3813a3d321b724b34c335e7481164db16f87b262b1b97c3",
+      "drift": 0
+    },
+    "INC05": {
+      "file": "CR_OPS_001_INC05_CHECKSUM_MANIFEST.json",
+      "sha256": "0dd092c645b504439b1ff05ec93f22a28d8060add99978760f57a4faa39abb79",
+      "drift": 0
+    },
+    "INC06": {
+      "file": "CR_OPS_001_INC06_CHECKSUM_MANIFEST.json",
+      "sha256": "a3beb76706d4adec7f9c9cdac220e4dece4a4073364666511f84dcbd07ffe693",
+      "drift": 0
+    },
+    "INC07": {
+      "file": "CR_OPS_001_INC07_CHECKSUM_MANIFEST.json",
+      "sha256": "2d6092897b83ffbc026e05c6b8ef185e7687a98e2fffa47a1ed8c4da688e460c",
+      "drift": 0
+    },
+    "INC08": {
+      "file": "CR_OPS_001_INC08_CHECKSUM_MANIFEST.json",
+      "sha256": "5026c72b13814b24d65fad2a5daba43e99defeb0d6264f91f686f846f51e5510",
+      "drift": 0
+    },
+    "SDR01": {
+      "file": "CR_SDR_001_SDR01_CHECKSUM_MANIFEST.json",
+      "sha256": "945d47e786b9e1f0c9623ceb9442e40811d39271bd7b71912f1d40a1faf689a6",
+      "drift": 0
+    }
+  },
+  "newImplementationFilesSha256": {
+    "shared/sdrRegulatoryUpdateCenter.ts": "34057173ba0ae5214a9d6e228b4801199e3d4f99d77d9fd73aed0f271b5167c4",
+    "server/services/sdr/sdrUpdateCenterSeed.ts": "18d31fb71fcbbe50371e2c2a92eea6cc4193b72794a7a20fc8209b0cd57aef9a",
+    "server/services/sdr/sdrUpdateCenterRepository.ts": "91bc61a98e3ee311d769e73b2b0ef489dd1153ab6c3d7bc2784f2589079e1419",
+    "server/services/sdr/sdrUpdateCenterService.ts": "a54ae7126b76885387bce1cd8104129b700f52676f24dae14159ffa199a58c75",
+    "server/routes/sdrUpdateCenterRoutes.ts": "e6eb75c02415d15640ddc078892aca199b9a4876da2de6314c02555346280ac9",
+    "sdr-update-center-preview.html": "e9b5a5ad5c03ec51fbeac17aa31841e9066c9385a03c840637bd9132641bd693",
+    "src/pages/sdr/sdrUpdateCenterPreviewMain.tsx": "3a4b50a6121bb4c6eaf0e70ccfd5d79e231717536060a720be332928c8155bf7",
+    "src/pages/sdr/SdrUpdateCenterPreview.tsx": "bdc2578616e48c464d35201186081bcee95f3aa4992b6bef8b3735174a1a133a",
+    "tests/crSdr001.sdr02.regulatoryUpdateCenter.test.ts": "a87d79a335b21d40b88d6d14a313f0e8c0252247883ce3d9684576abdd2c63f9"
+  },
+  "sdr02ReportsSha256": {
+    "CR_SDR_001_SDR02_IMPLEMENTATION_REPORT.md": "72075d7e8c2b7d8a1e79a171f1ee796e8312b0839381560a2f92bb61477d016d",
+    "CR_SDR_001_SDR02_TEST_REPORT.md": "ae49a03201c4ce554412583350910092471a3d5d0c5be62e3a4a2c7b8f4c64cd",
+    "CR_SDR_001_SDR02_OPEN_ISSUES_REGISTER.md": "3830221c4d5f3cb90862097e9ba047d08edc0270de62745f6d8c10eece38e712"
+  },
+  "verification": {
+    "baselinePreserved": "819/819 preserved (23/23 core + 42/42 docs MATCH, drift: 0)",
+    "crOpsAndSdr01ReVerifiedLive": "83/83 PASS (9 suites, 9095.73 ms)",
+    "newSdr02Tests": "10/10 PASS (3939.11 ms)",
+    "combinedAccountedTests": "912 total (0 fail)",
+    "typeScriptCheck": "PASS (0 errors)",
+    "compileApplet": "PASS",
+    "productionBuild": {
+      "status": "PASS",
+      "duration": "1.52 s",
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytes": 116575,
+      "eagerCssRawBytes": 69569,
+      "eagerCssGzipBytes": 13150,
+      "eagerTotalRawBytes": 446033,
+      "eagerTotalGzipBytes": 129725,
+      "eagerTotalKb": 446.03,
+      "deltaFromSdr01Bytes": 214,
+      "under500Kb": true
+    },
+    "dependencyAudit": {
+      "status": "3 moderate (preserved in DEP-AUDIT-01)",
+      "affectedDevPackages": [
+        "minimatch (GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g)",
+        "@isaacs/nonrecursive-glob-match (GHSA-69rp-mmxg-f33g)"
+      ]
+    },
+    "activeAppMounted": {
+      "srcAppTsx": false,
+      "serverAppTs": false
+    },
+    "visualUat": "NOT TESTED (preserved in QA-VIS-01)"
+  },
+  "extensiblePassivePorts": [
+    "OFFICIAL_SOURCE_MANUAL_INTAKE_PORT",
+    "AUTOMATED_MONITORING_ADAPTER_PORT",
+    "FEED_HANDOVER_PORT_SDR03",
+    "AI_ASSISTANT_CONTEXT_PORT"
+  ],
+  "diagramActions": [
+    "baca_ringkasan",
+    "pelajari_regulasi",
+    "tanya_ai",
+    "buat_presentasi_pptx"
+  ],
+  "preservedOpenBlockers": {
+    "register": "CR_SDR_001_SDR02_OPEN_ISSUES_REGISTER.md",
+    "sdr02Items": [
+      "SDR-02-01",
+      "SDR-02-02",
+      "SDR-02-03",
+      "SDR-02-04"
+    ],
+    "priorItemsPreserved": [
+      "DEP-AUDIT-01",
+      "REG-SYNC-01",
+      "QA-VIS-01",
+      "SDR-01-01..04"
+    ]
+  }
+}

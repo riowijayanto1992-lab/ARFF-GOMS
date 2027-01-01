@@ -1,0 +1,11 @@
+{
+  "snapshot": "pre-cr-002f-phase1-snapshot",
+  "createdBefore": "CR-002F Phase 1 — Remediation & Synthetic E2E Integration",
+  "sha256": {
+    "package.json.bak": "a5b075d1cbf47bd0a6bfad455dcebb76663e6303c9e52f09cdcf32e4bb8c4f2a",
+    "bun.lock.bak": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "knowledgeService.ts.bak": "2899e3f7f44f5527b301e43ae43b3895b62cfbc2eec9b5f84a6638105fec8a75",
+    "knowledgeTypes.ts.bak": "4002adc1dc311a14e458586fcb4584189ceb790ed5b1c7c6edb2c935cdc265fd",
+    "crAuth002b.persistence.test.ts.bak": "fcbbb856e3b1ede0821d72b6b47f7b3c371fa7744590093009bd1d5b66809d01"
+  }
+}

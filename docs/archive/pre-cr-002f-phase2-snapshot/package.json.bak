@@ -1,0 +1,47 @@
+{
+  "name": "react-example",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "node server.ts",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist server.js",
+    "lint": "tsc --noEmit",
+    "test": "tsx --test tests/stage1.acceptance.test.ts tests/stage2.acceptance.test.ts tests/remediation.security.test.ts tests/waveA.security.test.ts tests/cr001.acceptance.test.ts tests/cr002a.alignment.test.ts tests/cr002b.taxonomy.test.ts tests/cr002c.lifecycle.test.ts tests/crAuth001.sso.test.ts tests/crAuth002b.persistence.test.ts tests/crAuth002c.hardening.test.ts tests/authFreezeV1.acceptance.test.ts tests/cr002d.malwareFoundation.test.ts tests/cr002e.extractionContract.test.ts tests/cr002e.pdfAdapter.test.ts tests/cr002e.docxAdapter.test.ts tests/cr002e.parserIsolation.test.ts tests/cr002e.pptxAdapter.test.ts tests/cr002e.securityCitation.test.ts tests/cr002e.persistenceOcr.test.ts tests/cr002f.phase1.e2e.test.ts"
+  },
+  "dependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@google/genai": "^2.4.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/multer": "^2.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "dotenv": "^17.2.3",
+    "eslint": "^10.17.0",
+    "express": "^4.21.2",
+    "fast-xml-parser": "5.12.2",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
+    "lucide-react": "^0.546.0",
+    "multer": "^2.5.0",
+    "pdfjs-dist": "6.5.438",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0",
+    "yauzl": "3.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "@types/express": "^4.17.21"
+  }
+}

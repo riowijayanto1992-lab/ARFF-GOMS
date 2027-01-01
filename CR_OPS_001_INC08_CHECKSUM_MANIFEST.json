@@ -1,0 +1,151 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-OPS-001",
+  "increment": "Increment 08 — Resource & Budget Planning",
+  "date": "2026-12-31",
+  "environment": "LOCAL SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "modifiedFrozenFiles": 0,
+  "liveDatabaseMutations": 0,
+  "increment09To11Authorized": false,
+  "productionReadiness": "BLOCKED",
+  "ownerDecisionsApplied": {
+    "increment07": "ACCEPTED WITH CONDITIONS",
+    "increment08": "APPROVED"
+  },
+  "frozenBaselinePreserved": {
+    "manifestFile": "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json",
+    "manifestSha256": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+    "verificationResult": "unchangedCoreFiles 23/23 MATCH, allStabDocsSha256 42/42 MATCH",
+    "drift": 0
+  },
+  "inc01Preserved": {
+    "manifestFile": "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc02Preserved": {
+    "manifestFile": "CR_OPS_001_INC02_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "043c10e9f8a363100065a5a5dadde504c371b38ea4b8d8d7cc117b9eb94aaabb",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc03Preserved": {
+    "manifestFile": "CR_OPS_001_INC03_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "d2633d45c01c2d201106a7572d2e01e8496d61e120c64942a1ec3095805c8b32",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc04Preserved": {
+    "manifestFile": "CR_OPS_001_INC04_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "d40b292b604c530af3813a3d321b724b34c335e7481164db16f87b262b1b97c3",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc05Preserved": {
+    "manifestFile": "CR_OPS_001_INC05_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "0dd092c645b504439b1ff05ec93f22a28d8060add99978760f57a4faa39abb79",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc06Preserved": {
+    "manifestFile": "CR_OPS_001_INC06_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "a3beb76706d4adec7f9c9cdac220e4dece4a4073364666511f84dcbd07ffe693",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc07Preserved": {
+    "manifestFile": "CR_OPS_001_INC07_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "2d6092897b83ffbc026e05c6b8ef185e7687a98e2fffa47a1ed8c4da688e460c",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "newImplementationFilesSha256": {
+    "shared/opsBudget.ts": "cc2773c223fefbc1799df3c7c5f544e7985f71332c481dbee288e783fdea603e",
+    "server/services/ops/opsBudgetSeed.ts": "45fdff823b9ea58c8fac205ae556de43c2c9dac3451a31d7e7c7802a0553e35e",
+    "server/services/ops/opsBudgetRepository.ts": "adda42e71c8332e1d074da4214250d5d2770c2adc66d9ac49d2d5fdb00f598ad",
+    "server/services/ops/opsBudgetService.ts": "2fd8644312738277fd3fc2fcbcbae80755e3ada66f3844879c5b84c67f705ee1",
+    "server/routes/opsBudgetRoutes.ts": "2e483e8014e536a04fe26c46c6cdd940bb8f21c0979f647a9de255282e6f5e9c",
+    "ops-budget-preview.html": "ad7ca792f727a065929775bb8888890c7192987006b3205490c4f7313bce0f0f",
+    "src/pages/ops/opsBudgetPreviewMain.tsx": "b5e4a0ea0132df1735811a0f28df05eac850f4d7570a70ba0750c0c620e8af10",
+    "src/pages/ops/OpsBudgetPreview.tsx": "930be1969ba140c24e6e0c872548ca44bd2ac4d47fbce75eb2d6a974046d6196",
+    "tests/crOps001.inc08.opsBudget.test.ts": "8fdd555fa00017f91ffc058d22324e602f4163fe834b2f5e4c8cd6d485dfba2e"
+  },
+  "inc08ReportsSha256": {
+    "CR_OPS_001_INC08_IMPLEMENTATION_REPORT.md": "9e4fa7a5aebea3621911ccbb4e353c0bc9458573972c4588141814dc04e7552a",
+    "CR_OPS_001_INC08_TEST_REPORT.md": "006a770db211d07c039e3d5e59c61f67290677990e3bcbe0b896daf38d0a394a",
+    "CR_OPS_001_INC08_OPEN_ISSUES_REGISTER.md": "69537b1d4f5e5031a0f89bcaa1f2e8122a8a0a060c93572fa59613d19b19998b"
+  },
+  "verification": {
+    "baselineRegression": "819/819 PASS (176 + 346 + 297, 0 fail)",
+    "inc01To07Tests": "63/63 PASS (7 suites)",
+    "newInc08Tests": "10/10 PASS (222.08 ms; standalone 411.71 ms)",
+    "inc01To08Combined": "73/73 PASS (8 suites, 7,987.49 ms)",
+    "combinedTests": "892/892 PASS",
+    "typeScriptCheck": "PASS (tsc --noEmit, 0 errors)",
+    "compileApplet": "PASS",
+    "lintApplet": "PASS",
+    "productionBuild": {
+      "command": "NODE_ENV=production npm run build",
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytes": 116575,
+      "eagerCssRawBytes": 69058,
+      "eagerCssGzipBytes": 13065,
+      "eagerJsPlusCssRawBytes": 445522,
+      "eagerJsPlusCssGzipBytes": 129640,
+      "deltaFromInc07Bytes": 509,
+      "under500Kb": true,
+      "lazyDataInBoot": false
+    },
+    "dependencyAudit": "3 moderate (2 dev-tooling packages: minimatch GHSA-p9q2-3w37-w9wr & GHSA-69rp-mmxg-f33g, @isaacs/nonrecursive-glob-match GHSA-69rp-mmxg-f33g)",
+    "visualUat": "NOT TESTED"
+  },
+  "passivePorts": [
+    {
+      "port": "ERP_FINANCE_GL_PORT",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "E_PROCUREMENT_PORT",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "CORPORATE_RKAP_PORT",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "ASSET_DEPRECIATION_PORT",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    }
+  ],
+  "preservedOpenBlockers": {
+    "registerFile": "CR_OPS_001_INC08_OPEN_ISSUES_REGISTER.md",
+    "ids": [
+      "INFRA-MALWARE-01",
+      "INFRA-SANDBOX-01",
+      "STORAGE-RULES-01",
+      "AEP-ACCESS-01",
+      "REG-GAP-01..09",
+      "REG-SYNC-01",
+      "QA-VIS-01",
+      "SEC-CSP-01/02",
+      "DEP-AUDIT-01",
+      "PERF-ENV-01",
+      "UX-AAR-01/02",
+      "OPS-INC01-01..04",
+      "OPS-INC02-01..06",
+      "OPS-INC03-01..04",
+      "OPS-INC04-01..04",
+      "OPS-INC05-01..04",
+      "OPS-INC06-01..04",
+      "OPS-INC07-01..04",
+      "OPS-INC08-01..04"
+    ]
+  }
+}

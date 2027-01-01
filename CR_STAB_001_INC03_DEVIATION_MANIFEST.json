@@ -1,0 +1,149 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-STAB-001",
+  "increment": "03",
+  "title": "Storage & Document Security — Controlled Deviation Manifest",
+  "generatedAt": "2026-12-29T05:50:06Z",
+  "environment": "NON-PRODUCTION ONLY",
+  "airport": "CGK / WIII",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "nextIncrementAuthorization": "Increment 04 dan Stage 04: NOT AUTHORIZED",
+  "rollbackSnapshot": {
+    "path": "docs/archive/pre-cr-stab-001-inc03-snapshot/",
+    "checksumListFile": "docs/archive/pre-cr-stab-001-inc03-snapshot/SNAPSHOT_SHA256.txt",
+    "checksumListSha256": "bf39b92ec236df7b748dada3339a57def3059d54e7323583f1dcbd758adbdb40"
+  },
+  "preservedPriorManifests": {
+    "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json": {
+      "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+      "overwritten": false,
+      "matchCount": "16/20",
+      "deviations": [
+        "package.json",
+        "server/routes/knowledgeRoutes.ts",
+        "server/services/knowledgeService.ts",
+        "shared/knowledgeTypes.ts"
+      ]
+    },
+    "CR_AEP_001_BASELINE_FREEZE_V1_MANIFEST.json": {
+      "sha256": "91697f0f6b6a6abd822b3b957a3581ebc2aeca06a05e2974a7ed66406f37584b",
+      "overwritten": false,
+      "preservedCoreFilesMatchCount": "7/8",
+      "preservedCoreFilesDeviations": [
+        "server/routes/regulatoryRoutes.ts"
+      ],
+      "isolatedPreviewPagesMatchCount": "11/11",
+      "priorManifestsPreservedUnchangedMatchCount": "12/12"
+    },
+    "CR_STAB_001_INC01_DEVIATION_MANIFEST.json": {
+      "sha256": "a6aeda56ecc1e5dd42fce8693460b879182025284a31329d4ef4f2d9a2ccd8ce",
+      "overwritten": false
+    },
+    "CR_STAB_001_INC02_DEVIATION_MANIFEST.json": {
+      "sha256": "493a78e126be348f53336f965f2f0c641e975bfcf49628fb9642862f45432dc6",
+      "overwritten": false
+    }
+  },
+  "preservedUnchangedCoreFiles": {
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+    "shared/types.ts": "0446a699d00a1fbd52c7939c7a383c8dbafe98d7e6a539fc13d1c83a4569f3a0",
+    "server/app.ts": "81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718",
+    "server/services/malwareScanner.ts": "dad48119a47a6f041f36e366a918278c1e67a563d7f5c89053ca583799198a77",
+    "server/services/parserIsolationContracts.ts": "bc3020c0e664425553f0823bedd938f172336ba41a8e8035ee5a4cd1c310167c"
+  },
+  "newFilesCreated": [
+    {
+      "path": "tests/crStab001.inc03.storageSecurity.test.ts",
+      "sha256": "9b57d4eeffee638659779d89cc9855b839d8f276899ad4fe608681d8c92a920e",
+      "purpose": "12 negative security tests (STGSEC-001..012) using synthetic fixtures only."
+    }
+  ],
+  "modifiedFiles": [
+    {
+      "path": "storage.rules",
+      "publishedToCloud": false,
+      "beforeSha256": "04a2c745f79b34f714414707e72d2f5e1de2b2efed5f8f6e293c89721ddb3f6a",
+      "afterSha256": "29b732bc56cd95e7609b270c978494a7025e5b870c0572827eede17507df8d0",
+      "changeSummary": "Hardened local draft ONLY (NOT published): valid role check, dangerous/double extension rejection, shared MIME allowlist, L3/L4 confidentiality & archived/deletion_requested read block, quarantine upload validation, deduplicated firestore.get()."
+    },
+    {
+      "path": "server/security/fileValidation.ts",
+      "beforeSha256": "aebb17ae72bd1ef6d6e6a9dc080af5bab626d01e31ac7d2fc2815cd804cfd334",
+      "afterSha256": "39df2e277ccabfbc7c9b96f32ce946ecbdcbc3ac6371019d45f5f2b277281a48",
+      "changeSummary": "Rejected NUL bytes in filenames, size/buffer length mismatch, dangerous double extensions, short PDF stubs (<8 bytes), and Mach-O binary headers disguised as text/csv."
+    },
+    {
+      "path": "server/routes/documentRoutes.ts",
+      "beforeSha256": "410ec0c00e60196f247673330b9ff93015849c6fd88f06cbeefddda64bafe943",
+      "afterSha256": "21c426c2d28d6a32aa26a1d5ba28b113760d9c6567a1eb7266bce347cc4c5279",
+      "changeSummary": "Sanitized Content-Disposition filenames, added X-File-Security-Status/X-Document-Sha256 headers, and applied sandboxed CSP on inline text/csv previews."
+    },
+    {
+      "path": "server/services/documentService.ts",
+      "beforeSha256": "96189b279286237c4b0c0bac8b7fc76af1de7105e9498ea11abd497c2ec25d2c",
+      "afterSha256": "1ec3aae32813e3d96320d996290dec34bab040e65e1f9edd2e6cdb57ad9115b2",
+      "changeSummary": "Enforced current-version quarantined status gate (preserving CLEAN historical version download per DOC-T09), fail-closed CHECKSUM_MISSING, airport storagePath confinement, and normalizeModuleCode on updateMetadata."
+    },
+    {
+      "path": "package.json",
+      "frozenBaselineImpact": "CR_002F.frozenChecksumsSha256 (existing controlled deviation on scripts.test line 13 only)",
+      "beforeSha256": "0b6eb5513b632468a1fa9bfe17a906363c23c4e06458876427f068ac5d4e175c",
+      "afterSha256": "0d861cb40ae2139b9a6913f695799f0435886d935f80f97b5414f11220b9512d",
+      "changeSummary": "Appended tests/crStab001.inc03.storageSecurity.test.ts to scripts.test only; zero dependency changes."
+    }
+  ],
+  "runtimeIsolationProbe": {
+    "nodeVersion": "v22.24.0",
+    "platform": "linux",
+    "kernelRelease": "4.19.0-gvisor",
+    "arch": "x64",
+    "cpuCount": 2,
+    "totalMemoryMb": 4096,
+    "osCgroupCpuQuota": "UNSUPPORTED",
+    "osCgroupMemoryLimit": "UNSUPPORTED",
+    "networkNamespaceRoot": "BLOCKED",
+    "mountNamespace": "BLOCKED",
+    "dedicatedSandboxBinary": "UNSUPPORTED",
+    "productionSandboxReady": false
+  },
+  "verificationResults": {
+    "regressionTests": {
+      "command": "NODE_ENV=test npm test -- --test-concurrency=1",
+      "total": 819,
+      "suites": 26,
+      "pass": 819,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "durationMs": 127896.52,
+      "baselineBeforeInc03": 807,
+      "newTestsAdded": 12
+    },
+    "typescriptCheck": {
+      "command": "tsc --noEmit",
+      "status": "PASS"
+    },
+    "build": {
+      "command": "vite build",
+      "status": "PASS"
+    },
+    "dependencyAudit": {
+      "command": "bun audit --json",
+      "findings": 0,
+      "rawOutput": "{}"
+    }
+  },
+  "restrictionsObserved": {
+    "storageRulesPublished": false,
+    "syntheticScannerEnabledInProduction": false,
+    "actualCgkDocumentsProcessed": false,
+    "osSandboxClaimedReady": false,
+    "noIamChanges": true,
+    "noNewDependencies": true,
+    "noAiApiAdded": true,
+    "noBilling": true,
+    "noDeployment": true
+  }
+}

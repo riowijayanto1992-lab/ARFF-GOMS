@@ -1,0 +1,98 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-OPS-001",
+  "increment": "Increment 02 — Personnel & Shift Management",
+  "date": "2026-12-30",
+  "environment": "LOCAL SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "modifiedFrozenFiles": 0,
+  "liveDatabaseMutations": 0,
+  "increment03To11Authorized": false,
+  "productionReadiness": "BLOCKED",
+  "ownerDecisionsApplied": {
+    "increment01": "ACCEPTED WITH CONDITIONS",
+    "increment02": "APPROVED"
+  },
+  "frozenBaselinePreserved": {
+    "manifestFile": "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json",
+    "manifestSha256": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+    "verificationResult": "36/36 MATCH",
+    "baselineSubsetResult": "34/34 MATCH",
+    "drift": 0
+  },
+  "inc01Preserved": {
+    "manifestFile": "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+    "verificationResult": "18/18 MATCH",
+    "drift": 0
+  },
+  "newImplementationFilesSha256": {
+    "shared/opsPersonnel.ts": "cdf9897ea46fd9d305c5492630980c62e2713b8c46570b96f7a2bbd54dadadea",
+    "server/services/ops/opsPersonnelSeed.ts": "63714bd6a705bc3d8197c2f69ed588fc8f04dc52bf25ed808ccfacea7b15ec41",
+    "server/services/ops/opsPersonnelRepository.ts": "296e9363cc34a69ae7edfee44bfbb209c65b5b7609b6795d9ba6c7eb2e2a27bc",
+    "server/services/ops/opsPersonnelService.ts": "83a751bd49b9286cb846d54b3dae1f70913ec9b6857d5b0841219e58d4b34286",
+    "server/routes/opsPersonnelRoutes.ts": "efcdee981b67bc9053aa56c95cce553233842c184b704e43bb512ddb4d9130a2",
+    "ops-personnel-preview.html": "88c6cecf3089627dcb30e2ad4c58d41f29ab8bd865cb810a32c2f48ee23a8982",
+    "src/pages/ops/opsPersonnelPreviewMain.tsx": "fc8d32424bca121ae00a095134e755fc369f9ed68b22317bfe6e4ccda3e4637b",
+    "src/pages/ops/OpsPersonnelPreview.tsx": "59ec64133c1c62a44d0a169dd68bde7d152315f9205ed9d31b1a0e8491da60c2",
+    "tests/crOps001.inc02.opsPersonnel.test.ts": "4f138d5c5fd1d23d7df48c4bea6598372c731d21b45636d4d0af3b25f15a6ab7"
+  },
+  "inc02ReportsSha256": {
+    "CR_OPS_001_INC02_IMPLEMENTATION_REPORT.md": "04f7354349aad3e107da937482fe894f77918259bc18cfd925d0fa368df170ed",
+    "CR_OPS_001_INC02_TEST_REPORT.md": "02b1487312504605f52ce16b553979127f48cafcb2e835a003b6865e8e2c606f",
+    "CR_OPS_001_INC02_OPEN_ISSUES_REGISTER.md": "aeaa1ac64e15aea66059db1c0682cfe30773cbbaec749be411cc95597f162f6b"
+  },
+  "verification": {
+    "baselineRegression": "819/819 PASS (26 suites, 130,509.99 ms)",
+    "inc01Tests": "9/9 PASS (1 suite, 412.89 ms)",
+    "newInc02Tests": "9/9 PASS (1 suite, 306.13 ms)",
+    "combinedTests": "837/837 PASS",
+    "typeScriptCheck": "PASS (tsc --noEmit, 0 errors)",
+    "compileApplet": "PASS",
+    "lintApplet": "PASS",
+    "productionBuild": {
+      "command": "NODE_ENV=production npm run build",
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytes": 116576,
+      "eagerCssRawBytes": 67277,
+      "eagerCssGzipBytes": 12723,
+      "eagerJsPlusCssRawBytes": 443741,
+      "eagerJsPlusCssGzipBytes": 129299,
+      "under500Kb": true,
+      "lazyDataInBoot": false
+    },
+    "dependencyAudit": "1 moderate (minimatch@11.0.21, GHSA-p9q2-3w37-w9wr, dev-tooling only via eslint@10.17.0)",
+    "visualUat": "NOT TESTED"
+  },
+  "passiveExternalPorts": [
+    {
+      "port": "CR_OPS_001_INC01_STATION_READONLY",
+      "status": "INTERNAL_READONLY_CONNECTED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "ARFF_ACADEMY_QUALIFICATION",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    }
+  ],
+  "preservedOpenBlockers": {
+    "registerFile": "CR_OPS_001_INC02_OPEN_ISSUES_REGISTER.md",
+    "ids": [
+      "INFRA-MALWARE-01",
+      "INFRA-SANDBOX-01",
+      "STORAGE-RULES-01",
+      "AEP-ACCESS-01",
+      "REG-GAP-01..09",
+      "REG-SYNC-01",
+      "QA-VIS-01",
+      "SEC-CSP-01/02",
+      "DEP-AUDIT-01",
+      "PERF-ENV-01",
+      "UX-AAR-01/02",
+      "OPS-INC01-01..04",
+      "OPS-INC02-01..06"
+    ]
+  }
+}

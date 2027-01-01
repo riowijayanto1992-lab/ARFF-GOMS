@@ -10,7 +10,7 @@ import {
   setUnauthorizedHandler,
   type AuthStatusResponse,
 } from '../api/client.ts';
-import { auth, googleProvider } from '../firebase/config.ts';
+import { auth, googleProvider } from '../firebase/authClient.ts';
 import { useToast } from './ToastContext.tsx';
 
 export { mapAuthErrorToUserMessage };

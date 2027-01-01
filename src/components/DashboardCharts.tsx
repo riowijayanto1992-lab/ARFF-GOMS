@@ -9,7 +9,7 @@ interface DonutSegment {
   color: string;
 }
 
-const BAR_COLORS = ['#0B1F3A', '#164E78', '#008B8B', '#00C8C8', '#2563EB', '#64748B'];
+const BAR_COLORS = ['#006573', '#008B8B', '#164E78', '#00C8C8', '#2563EB', '#64748B'];
 
 export function DocumentStatusDonutChart({
   stats,

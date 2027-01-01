@@ -1,0 +1,94 @@
+{
+  "manifestVersion": "1.0.0",
+  "program": "ARFF CORE",
+  "changeRequest": "CR-STAB-001",
+  "increment": "05 — UI/UX & Visual UAT",
+  "date": "2026-12-30",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "sourceFilesModifiedInInc05": 0,
+  "newFrozenFileDeviationsInInc05": 0,
+  "productionReadiness": "BLOCKED",
+  "increment06Authorized": false,
+  "stage04Authorized": false,
+  "visualUatStatus": {
+    "actualBrowserTesting": "NOT TESTED",
+    "reason": "NO_BROWSER_BINARIES and NO_HEADLESS_PACKAGES in runtime environment.",
+    "manualChecklistPublished": "CR_STAB_001_INC05_MANUAL_VISUAL_UAT_CHECKLIST.md"
+  },
+  "cspEvaluationStatus": {
+    "apiRoutesHeader": "Content-Security-Policy (enforcing: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none')",
+    "htmlRoutesHeader": "Content-Security-Policy-Report-Only (not yet enforcing)",
+    "liveBrowserConsoleVerification": "NOT TESTED",
+    "inlineStyleAttributeOccurrencesInSrc": 80,
+    "dangerousHtmlOrEvalInSrc": 0
+  },
+  "rollbackSnapshot": {
+    "path": "docs/archive/pre-cr-stab-001-inc05-snapshot/",
+    "manifestFile": "docs/archive/pre-cr-stab-001-inc05-snapshot/SNAPSHOT_SHA256.txt",
+    "manifestSha256": "efc1ce8f0de896cb4347c92ef6d6a73aadba9b9f73cb18dce7e5a6c85dc8c7f4"
+  },
+  "priorManifestsPreservedUnchangedSha256": {
+    "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "CR_AEP_001_BASELINE_FREEZE_V1_MANIFEST.json": "91697f0f6b6a6abd822b3b957a3581ebc2aeca06a05e2974a7ed66406f37584b",
+    "CR_STAB_001_INC01_DEVIATION_MANIFEST.json": "a6aeda56ecc1e5dd42fce8693460b879182025284a31329d4ef4f2d9a2ccd8ce",
+    "CR_STAB_001_INC02_DEVIATION_MANIFEST.json": "493a78e126be348f53336f965f2f0c641e975bfcf49628fb9642862f45432dc6",
+    "CR_STAB_001_INC03_DEVIATION_MANIFEST.json": "b044995ab2b0c6b78c78845e16c370897cff51e246309157a6781f70d2339e74",
+    "CR_STAB_001_INC04_DEVIATION_MANIFEST.json": "b762cd9e31c2b5c311daee3892b7a4c6e040ddc651b6345c6b136d6edd743872"
+  },
+  "productionBundleVerification": {
+    "command": "NODE_ENV=production npm run build",
+    "buildTimeSeconds": 1.27,
+    "jsChunks": 27,
+    "chunkSizeWarnings": 0,
+    "mainEntryRawBytes": 35233,
+    "mainEntryGzipBytesNode": 11365,
+    "eagerJsRawBytes": 376464,
+    "eagerJsGzipBytesNode": 116576,
+    "eagerJsPlusCssRawBytes": 441651,
+    "eagerJsPlusCssGzipBytesNode": 129013,
+    "allJsRawBytes": 1222292,
+    "allJsGzipBytesNode": 351424,
+    "firebaseDataOrDataServiceInIndexHtml": false,
+    "under500KbTargetMet": true
+  },
+  "verificationResults": {
+    "compileApplet": "PASS",
+    "typeScriptLint": "PASS (tsc --noEmit, 0 errors)",
+    "regressionTests": {
+      "command": "NODE_ENV=test npm test -- --test-concurrency=1",
+      "total": 819,
+      "passed": 819,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "suites": 26,
+      "durationSeconds": 132.99
+    },
+    "dependencyAudit": {
+      "command": "bun audit --json",
+      "findingsCount": 1,
+      "findings": [
+        {
+          "package": "minimatch",
+          "installedVersion": "11.0.21",
+          "advisory": "GHSA-p9q2-3w37-w9wr",
+          "severity": "moderate",
+          "cvssScore": 5.9,
+          "cwe": "CWE-407",
+          "vulnerableVersions": ">=11.0.0 <11.0.25",
+          "dependencyChain": "dev/lint tooling only via eslint@10.17.0, @eslint/config-array@0.23.7, @typescript-eslint/typescript-estree@8.77.0",
+          "loggedInOpenIssuesRegister": "DEP-AUDIT-01",
+          "dependencyModified": false
+        }
+      ]
+    }
+  },
+  "deliverablesPublished": [
+    "CR_STAB_001_INC05_UI_UX_AUDIT_REPORT.md",
+    "CR_STAB_001_INC05_MANUAL_VISUAL_UAT_CHECKLIST.md",
+    "CR_STAB_001_INC05_OPEN_ISSUES_REGISTER.md",
+    "CR_STAB_001_INC05_DEVIATION_MANIFEST.json"
+  ]
+}

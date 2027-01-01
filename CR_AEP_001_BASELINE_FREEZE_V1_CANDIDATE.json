@@ -1,0 +1,103 @@
+{
+  "manifestVersion": "1.0.0-candidate",
+  "candidateId": "CR-AEP-001-BASELINE-FREEZE-V1-CANDIDATE",
+  "program": "ARFF CORE",
+  "changeRequest": "CR-AEP-001",
+  "scope": "Increments 01-12 + Dashboard UI Enhancement",
+  "date": "2026-12-29",
+  "organization": "PT Angkasa Pura Indonesia",
+  "airport": "CGK / WIII — Soekarno-Hatta International Airport",
+  "status": "CANDIDATE — PENDING FINAL PROJECT OWNER APPROVAL",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "aiApiActive": false,
+  "databaseMutations": false,
+  "mountedInProductionServerApp": false,
+  "productionGuardBehavior": "FAIL_CLOSED_403_SYNTHETIC_MODULE_BLOCKED_IN_PRODUCTION",
+  "referenceManifests": {
+    "cr002fFrozenBaseline": {
+      "file": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+      "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+      "verification": "19/20 MATCH",
+      "controlledDeviationFile": "package.json",
+      "controlledDeviationDetail": "Line 13 scripts.test only; zero dependency changes; bun.lock unchanged."
+    },
+    "inc10DeviationManifest": {
+      "file": "CR_AEP_001_INC10_DEVIATION_MANIFEST.json",
+      "sha256": "6829f03398ead6c9969d517757d40ecaa8826b619b408356bd33ce1afcd56c24"
+    },
+    "inc11DeviationManifest": {
+      "file": "CR_AEP_001_INC11_DEVIATION_MANIFEST.json",
+      "sha256": "217c8d78c9b4026158122d1779fee24df7e8cf3ab658a4562cf6968bf2c2c5cf",
+      "verification": "7/7 MATCH"
+    },
+    "inc12ChecksumManifest": {
+      "file": "CR_AEP_001_INC12_CHECKSUM_MANIFEST.json"
+    }
+  },
+  "verificationSummary": {
+    "inc12TargetedTests": "16/16 PASS",
+    "fullSequentialRegression": "790/790 PASS",
+    "suites": 23,
+    "failed": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "durationMs": 121530.88438,
+    "typeScriptCheck": "PASS (tsc --noEmit)",
+    "build": "PASS (vite build)",
+    "dependencyAudit": "0 findings (bun audit --json -> {})",
+    "dependenciesCount": 19,
+    "devDependenciesCount": 9,
+    "visualBrowserUat": "NOT TESTED — NO LIVE BROWSER TOOL"
+  },
+  "keyChecksumsSha256": {
+    "package.json": "7d7b6f12bed80766d330444752740fb93e367525c6aa3a052b056449e9a36a6c",
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "server/app.ts": "81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718",
+    "server/routes/regulatoryRoutes.ts": "0bfd9ad8406bebc9f7b3fc159f979771372162ade4359ce7707eadc3a1093dfe",
+    "src/components/AppShell.tsx": "0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c",
+    "src/pages/DashboardPage.tsx": "903183d22a6c31a67438b0eeedc22dd3170424a2ef8d4736d38cc39d3ceb7de7",
+    "src/pages/ExerciseManagementPage.tsx": "2c55e097b467f4211d7e9f30669a4a98af4b04ef9f466a1e4b8022484706913d",
+    "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3",
+    "server/routes/aepWorkspaceRoutes.ts": "0283dd0c3c114d5e8d13290fcdac121d65faaa715d890bc0990f86b83481f687",
+    "aep-workspace-preview.html": "48176ce1c672b1331e2116dd5626e088eff276d1a65bf386fb6c7ac6d1fab2a1",
+    "src/pages/aep/workspacePreviewMain.tsx": "aaea5f54fd41df5c0334b44f38c44169537fe01643021ccb4856465c240cae89",
+    "src/pages/aep/AepWorkspacePreview.tsx": "be63b99ec51497fc9d4bd09ceaffaf5abbbb6d7b1dd32e4602d0349ad1de5a76",
+    "tests/crAep001.inc12.integrationUat.test.ts": "959566614ca8cacf890f108ab7e14be441234fc3fd4fbf86f195a3a633e182db"
+  },
+  "preservedExistingModules": [
+    "Jadwal Latihan PKP-PK",
+    "Skenario AEP",
+    "Kehadiran Personel"
+  ],
+  "integratedSyntheticModules": [
+    "INC-01 Master Data Latihan",
+    "INC-02 Scenario Builder",
+    "INC-03 Scenario Generator (Deterministic/Non-AI)",
+    "INC-04 MSEL Builder",
+    "INC-05 Tabletop Simulation",
+    "INC-06 Resource & Agency Coordination",
+    "INC-07 Exercise Evaluation",
+    "INC-08 After Action Report (AAR)",
+    "INC-09 Corrective Action Monitoring (CAPA)",
+    "INC-10 Regulatory Compliance Mapping",
+    "INC-11 Exercise Intelligence Dashboard",
+    "INC-12 Unified Workspace Shell"
+  ],
+  "openBlockersRetained": [
+    "SEC-BYPASS-01..05",
+    "ISS-EXT-003",
+    "Antivirus/scanner & OS sandbox enforcement PENDING IT/SOC",
+    "productionSandboxReady = false",
+    "Visual browser UAT NOT TESTED — NO LIVE BROWSER TOOL",
+    "Document processing BLOCKED",
+    "PPTX DISABLED",
+    "UX-06..11 DEFERRED",
+    "AEP & SOP CGK internal sources PENDING_INTERNAL_CGK_SOURCE",
+    "Detailed clause-level text verification for UU 1/2009, PM 95/2021, and KP 172/2017 PENDING_VERIFICATION"
+  ],
+  "approvalGate": "STOP — WAIT FOR FINAL PROJECT OWNER APPROVAL"
+}

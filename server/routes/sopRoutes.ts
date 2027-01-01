@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Permission } from '../../shared/types.ts';
 import type { SopService } from '../services/sopService.ts';
 import type { KnowledgeService } from '../services/knowledgeService.ts';
+import { requireGovernanceAction } from '../security/governancePolicy.ts';
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD.');
 
@@ -19,6 +20,11 @@ const createSopSchema = z.object({
   relatedRegulationIds: z.array(z.string().trim().min(1)).max(20).optional(),
   linkedFormRefs: z.array(z.string().trim().min(1).max(120)).max(20).optional(),
   contentText: z.string().trim().min(10, 'Isi prosedur SOP minimal 10 karakter.').max(100000),
+  isRestricted: z.boolean().optional(),
+  confidentialityLevel: z
+    .enum(['L1_PUBLIC', 'L2_INTERNAL', 'L3_RESTRICTED', 'L4_CONFIDENTIAL'])
+    .nullable()
+    .optional(),
 });
 
 const reviewSchema = z.object({
@@ -107,7 +113,7 @@ export function createSopRoutes(
     }
   });
 
-  router.post('/:id/approve', requirePermission('documents.delete'), (req, res, next) => {
+  router.post('/:id/approve', requireGovernanceAction('sop.approve'), (req, res, next) => {
     try {
       const parsed = approveSchema.parse(req.body);
       const id = String(req.params.id);
@@ -125,7 +131,7 @@ export function createSopRoutes(
     }
   });
 
-  router.post('/:id/publish', requirePermission('documents.delete'), (req, res, next) => {
+  router.post('/:id/publish', requireGovernanceAction('sop.publish'), (req, res, next) => {
     try {
       const id = String(req.params.id);
       const sop = sopService.publish(req.principal!, id, req.correlationId);

@@ -1,0 +1,76 @@
+{
+  "manifestVersion": "1.0",
+  "recordId": "CR-AEP-001-INC09-MANIFEST",
+  "program": "CR-AEP-001",
+  "increment": "Increment 09 — Corrective Action Monitoring (CAPA)",
+  "date": "2026-12-28",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "increment10Status": "NOT AUTHORIZED",
+  "frozenBaselineManifest": {
+    "path": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "overwritten": false,
+    "verifiedFrozenEntries": "19/20 MATCH (1 controlled deviation: package.json scripts.test only, 0 missing)"
+  },
+  "priorIncrementManifest": {
+    "path": "CR_AEP_001_INC08_DEVIATION_MANIFEST.json",
+    "verifiedNewFiles": "7/7 MATCH (0 diff)"
+  },
+  "rollbackSnapshot": {
+    "directory": "docs/archive/pre-cr-aep-001-inc9-snapshot",
+    "checksumFile": "docs/archive/pre-cr-aep-001-inc9-snapshot/SNAPSHOT_SHA256.txt"
+  },
+  "newFilesSha256": {
+    "shared/aepCapa.ts": "259ff237eb1db4415eb71e30b7e41461e26d37b7798a4ce9802d229230c8c349",
+    "server/services/aep/aepCapaService.ts": "e964d23939e6925203fcc5c7b8a1f2f4c3a293127339e0a25a82ed452672b899",
+    "server/routes/aepCapaRoutes.ts": "0ce41767dd6c3a8dda167b6bb2723b6fd98ad463a15aacd3b18f67999a0dfb5a",
+    "aep-capa-preview.html": "dd223ae49ef38fd02867a200fa66ee2f11f00c29f1ca5407d46be45bbc7d87a0",
+    "src/pages/aep/capaPreviewMain.tsx": "40b2808f2da443532cea9d9143344c0054e50745fa92d12c7965e90d7260742c",
+    "src/pages/aep/AepCapaPreview.tsx": "69e6e5cf7f4ae81cd6096cd0faebb6979bb1d27f78c3e65ad47e5da989aff8f1",
+    "tests/crAep001.inc09.capa.test.ts": "07b83a80c6ca121f8a14348836080b06ca3358cca0637f6209529233a3bfb81c"
+  },
+  "controlledDeviation": {
+    "file": "package.json",
+    "previousSha256": "adac6492fcaafa36a614bd9c441ac103980ae13a6a0311567acdbb7142afa4dd",
+    "newSha256": "28026b7987442e9db870bb938aa34da7e860dae5de77ab8c8c18d73b6fc947c2",
+    "change": "Appended tests/crAep001.inc09.capa.test.ts to scripts.test (line 13 only). dependencies (19), devDependencies (9), and bun.lock unchanged."
+  },
+  "preservedUnchangedFiles": {
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3"
+  },
+  "verification": {
+    "fullRegression": {
+      "total": 730,
+      "pass": 730,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "suites": 20,
+      "durationMs": 93492.151718
+    },
+    "inc09Targeted": {
+      "total": 22,
+      "pass": 22,
+      "fail": 0,
+      "durationMs": 1152.845698
+    },
+    "typeCheck": "PASS (tsc --noEmit)",
+    "productionBuild": "PASS (vite build)",
+    "dependencyAudit": "{} (bun audit --json)",
+    "newDependencies": 0
+  },
+  "runtimeBoundary": {
+    "independentHumanVerificationRequired": true,
+    "requiresApprovedAarForIntegration": true,
+    "officialCgkDataClaimed": false,
+    "operationalMandateEnabled": false,
+    "mountedOnFrozenServerApp": false,
+    "activeAiApi": false,
+    "activeDbMutation": false
+  }
+}

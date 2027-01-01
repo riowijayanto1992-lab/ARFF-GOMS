@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ARFF CORE — After Action Report (Isolated Synthetic Preview)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Public+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      @page {
+        size: A4 portrait;
+        margin: 14mm;
+      }
+      @media print {
+        body {
+          background: #ffffff !important;
+          color: #101828 !important;
+        }
+        .print-break-avoid {
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-[#F5F7FA] text-[#101828] antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/pages/aep/aarPreviewMain.tsx"></script>
+  </body>
+</html>

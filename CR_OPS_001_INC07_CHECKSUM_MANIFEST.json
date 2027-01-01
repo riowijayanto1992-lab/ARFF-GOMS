@@ -1,0 +1,144 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-OPS-001",
+  "increment": "Increment 07 — Operational Activity & Daily Reporting",
+  "date": "2026-12-31",
+  "environment": "LOCAL SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "modifiedFrozenFiles": 0,
+  "liveDatabaseMutations": 0,
+  "increment08To11Authorized": false,
+  "productionReadiness": "BLOCKED",
+  "ownerDecisionsApplied": {
+    "increment06": "ACCEPTED WITH CONDITIONS",
+    "increment07": "APPROVED"
+  },
+  "frozenBaselinePreserved": {
+    "manifestFile": "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json",
+    "manifestSha256": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+    "verificationResult": "53/53 MATCH",
+    "drift": 0
+  },
+  "inc01Preserved": {
+    "manifestFile": "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc02Preserved": {
+    "manifestFile": "CR_OPS_001_INC02_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "043c10e9f8a363100065a5a5dadde504c371b38ea4b8d8d7cc117b9eb94aaabb",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc03Preserved": {
+    "manifestFile": "CR_OPS_001_INC03_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "d2633d45c01c2d201106a7572d2e01e8496d61e120c64942a1ec3095805c8b32",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc04Preserved": {
+    "manifestFile": "CR_OPS_001_INC04_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "d40b292b604c530af3813a3d321b724b34c335e7481164db16f87b262b1b97c3",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc05Preserved": {
+    "manifestFile": "CR_OPS_001_INC05_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "0dd092c645b504439b1ff05ec93f22a28d8060add99978760f57a4faa39abb79",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "inc06Preserved": {
+    "manifestFile": "CR_OPS_001_INC06_CHECKSUM_MANIFEST.json",
+    "manifestSha256": "a3beb76706d4adec7f9c9cdac220e4dece4a4073364666511f84dcbd07ffe693",
+    "verificationResult": "12/12 MATCH",
+    "drift": 0
+  },
+  "newImplementationFilesSha256": {
+    "shared/opsReporting.ts": "0210865dca11909cf9f947ba0ba5405b134eaafd05e78cd2e80e95c4309de809",
+    "server/services/ops/opsReportingSeed.ts": "c407b43787cc6c9bdcebeb2f1eed667bbe98433ac57cf718bd9f0b2e7b89cca0",
+    "server/services/ops/opsReportingRepository.ts": "69b6106e384be859c01c7d1af26c15e5d62e6dc0b3102a028943a4cd6911217e",
+    "server/services/ops/opsReportingService.ts": "11a81aa110a6f1f099118ceab865509c6105a44267833f4e333605dfcd60ccca",
+    "server/routes/opsReportingRoutes.ts": "b14195a8fbd2d2322fc6aa1877e51416a9cd87ef29ba98a96fe0e154e6521c49",
+    "ops-reporting-preview.html": "befe5f1b10fd54a4d394029e86ed9a8ac24b7fa3aac143687487d91ab90e2a74",
+    "src/pages/ops/opsReportingPreviewMain.tsx": "4da91b4937b99a97f91cd341c5b7fd7abe5206173fd7b162644753848fd6104e",
+    "src/pages/ops/OpsReportingPreview.tsx": "2cb2473d7eeecbd693351ea9c0705dd336c8f6a0e01a77f8748b6acd4a0f89ba",
+    "tests/crOps001.inc07.opsReporting.test.ts": "781cf561819847cf145e2f97fdef87217ff696948b3fefa599d92da8c82158f3"
+  },
+  "inc07ReportsSha256": {
+    "CR_OPS_001_INC07_IMPLEMENTATION_REPORT.md": "7fbe34fe123c741e1c7b79c393a732d374cee15c3048663c59717640ef394fff",
+    "CR_OPS_001_INC07_TEST_REPORT.md": "4031ac3319d3716db32c1451a186016a0c221fc2fb843f747225894b591aec93",
+    "CR_OPS_001_INC07_OPEN_ISSUES_REGISTER.md": "5a3b4cb88b7407dde21d74d6af20e8c03926597e128b38240eaf3db535dd4efc"
+  },
+  "verification": {
+    "baselineRegression": "819/819 PASS (26 suites, 144,728.21 ms)",
+    "inc01To06Tests": "54/54 PASS (6 suites, 9/9 each)",
+    "newInc07Tests": "9/9 PASS (237.36 ms)",
+    "inc01To07Combined": "63/63 PASS (7 suites, 12,349.56 ms)",
+    "combinedTests": "882/882 PASS",
+    "typeScriptCheck": "PASS (tsc --noEmit, 0 errors)",
+    "compileApplet": "PASS",
+    "lintApplet": "PASS",
+    "productionBuild": {
+      "command": "NODE_ENV=production npm run build",
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytes": 116574,
+      "eagerCssRawBytes": 68549,
+      "eagerCssGzipBytes": 12973,
+      "eagerJsPlusCssRawBytes": 445013,
+      "eagerJsPlusCssGzipBytes": 129547,
+      "deltaFromInc06Bytes": 114,
+      "under500Kb": true,
+      "lazyDataInBoot": false
+    },
+    "dependencyAudit": "3 moderate (2 dev-tooling packages: minimatch GHSA-p9q2-3w37-w9wr & GHSA-69rp-mmxg-f33g, @isaacs/nonrecursive-glob-match GHSA-69rp-mmxg-f33g)",
+    "visualUat": "NOT TESTED"
+  },
+  "passivePorts": [
+    {
+      "port": "DGCA_PERIODIC_REPORT_PORT",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "CORPORATE_MIS_BI_PORT",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "AODB_OPS_LOG_PORT",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    },
+    {
+      "port": "ARCHIVAL_DMS_HANDOVER_PORT",
+      "status": "CONTRACT_DEFINED_NOT_INTEGRATED",
+      "networkCallsAllowed": false
+    }
+  ],
+  "preservedOpenBlockers": {
+    "registerFile": "CR_OPS_001_INC07_OPEN_ISSUES_REGISTER.md",
+    "ids": [
+      "INFRA-MALWARE-01",
+      "INFRA-SANDBOX-01",
+      "STORAGE-RULES-01",
+      "AEP-ACCESS-01",
+      "REG-GAP-01..09",
+      "REG-SYNC-01",
+      "QA-VIS-01",
+      "SEC-CSP-01/02",
+      "DEP-AUDIT-01",
+      "PERF-ENV-01",
+      "UX-AAR-01/02",
+      "OPS-INC01-01..04",
+      "OPS-INC02-01..06",
+      "OPS-INC03-01..04",
+      "OPS-INC04-01..04",
+      "OPS-INC05-01..04",
+      "OPS-INC06-01..04",
+      "OPS-INC07-01..04"
+    ]
+  }
+}

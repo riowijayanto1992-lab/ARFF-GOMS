@@ -1,0 +1,85 @@
+{
+  "manifestVersion": "1.0",
+  "recordId": "CR-AEP-001-INC11-DEVIATION",
+  "program": "ARFF CORE — CR-AEP-001",
+  "increment": "Increment 11 — Exercise Intelligence Dashboard",
+  "date": "2026-12-29",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "increment12Status": "NOT AUTHORIZED",
+  "noDataEnforced": true,
+  "fabricatedTargetsOrScores": false,
+  "frozenBaselineManifest": {
+    "path": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "status": "PRESERVED_UNMODIFIED",
+    "matched": 19,
+    "total": 20,
+    "diff": ["package.json"]
+  },
+  "priorIncrementManifest": {
+    "path": "CR_AEP_001_INC10_DEVIATION_MANIFEST.json",
+    "matched": 7,
+    "total": 7,
+    "diff": []
+  },
+  "rollbackSnapshot": {
+    "directory": "docs/archive/pre-cr-aep-001-inc11-snapshot",
+    "filesCount": 7,
+    "checksumIndex": "docs/archive/pre-cr-aep-001-inc11-snapshot/SNAPSHOT_SHA256.txt"
+  },
+  "newFilesSha256": {
+    "shared/aepIntelligence.ts": "966ab618cb976d9ba6b6bf3f520ae5a05d006d0d7ec5f67adc767a1c99156854",
+    "server/services/aep/aepIntelligenceService.ts": "3fb46823644136405b260115de0d813a15897f462b178b36bec02f944065e1d9",
+    "server/routes/aepIntelligenceRoutes.ts": "3274a06bc6cb10746ebe6c8307a50191a9732568c8fcf59daa205a8210dc736f",
+    "aep-intelligence-preview.html": "b52dfd631b477a09e4ba7f4ac5f78d8c67fcdbd00fbe5615d1ae0669fc024173",
+    "src/pages/aep/intelligencePreviewMain.tsx": "4eebf471fa98d3b02a36e98f73756e4610ca4e0fbcc884275e9562b577abfffb",
+    "src/pages/aep/AepIntelligencePreview.tsx": "d3f57bd12b9fb6cf45090ddcb5f33ae16314af2cdec36d713fe5dc6641f958f5",
+    "tests/crAep001.inc11.intelligence.test.ts": "1f6bb1e806e121c619ef3768d731ad3202fd1e62edb63997748ed94ffb61bf0a"
+  },
+  "controlledDeviation": {
+    "file": "package.json",
+    "line": 13,
+    "field": "scripts.test",
+    "change": "Appended tests/crAep001.inc11.intelligence.test.ts only; zero dependency mutations.",
+    "previousSha256": "5c6e82921fe771613322d6580d653fb5203b3911bcc0f6881364ff71eccca24f",
+    "newSha256": "443f8d800d4d2c4cd568fa5fc9c97b603862b30abdf5e6427971dbe8c9971769"
+  },
+  "preservedUnchangedFiles": {
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3",
+    "server/app.ts": "81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718",
+    "server/routes/regulatoryRoutes.ts": "0bfd9ad8406bebc9f7b3fc159f979771372162ade4359ce7707eadc3a1093dfe"
+  },
+  "verification": {
+    "dependenciesCount": 19,
+    "devDependenciesCount": 9,
+    "inc11TargetedTests": { "pass": 22, "fail": 0, "total": 22 },
+    "fullSequentialRegression": { "pass": 774, "fail": 0, "cancelled": 0, "skipped": 0, "suites": 22, "durationMs": 118960.97 },
+    "typeScriptCheck": "PASS (tsc --noEmit exit 0)",
+    "viteBuild": "PASS",
+    "dependencyAudit": "PASS (bun audit --json -> {})"
+  },
+  "runtimeBoundary": {
+    "readOnlyAggregationAcrossInc01To10": true,
+    "mountedOnFrozenServerApp": false,
+    "activeAiApiCalls": false,
+    "activeDatabaseMutations": false,
+    "cloudBillingDeploymentChanges": false,
+    "productionSandboxReady": false
+  },
+  "openIssuesRetained": [
+    "SEC-BYPASS-01..05",
+    "ISS-EXT-003",
+    "Antivirus/scanner & OS sandbox enforcement PENDING IT/SOC",
+    "productionSandboxReady = false",
+    "Visual verification NOT TESTED",
+    "Document processing BLOCKED",
+    "PPTX DISABLED",
+    "UX-06..11 DEFERRED",
+    "AEP & SOP CGK internal sources PENDING_INTERNAL_CGK_SOURCE",
+    "Detailed clause-level text verification for UU 1/2009, PM 95/2021, and KP 172/2017 PENDING_VERIFICATION"
+  ]
+}

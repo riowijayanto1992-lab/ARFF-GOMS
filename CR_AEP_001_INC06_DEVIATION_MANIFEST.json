@@ -1,0 +1,76 @@
+{
+  "manifestVersion": "1.0",
+  "recordId": "CR-AEP-001-INC06-MANIFEST",
+  "program": "CR-AEP-001",
+  "increment": "Increment 06 — Resource & Agency Coordination",
+  "date": "2026-12-28",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "increment07Status": "NOT AUTHORIZED",
+  "frozenBaselineManifest": {
+    "path": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "overwritten": false,
+    "verifiedFrozenEntries": "19/20 MATCH (1 controlled deviation: package.json scripts.test only, 0 missing)"
+  },
+  "priorIncrementManifest": {
+    "path": "CR_AEP_001_INC05_DEVIATION_MANIFEST.json",
+    "verifiedNewFiles": "7/7 MATCH (0 diff)"
+  },
+  "rollbackSnapshot": {
+    "directory": "docs/archive/pre-cr-aep-001-inc6-snapshot",
+    "checksumFile": "docs/archive/pre-cr-aep-001-inc6-snapshot/SNAPSHOT_SHA256.txt"
+  },
+  "newFilesSha256": {
+    "shared/aepCoordination.ts": "b4d773149b513f94633f4a5a6759846953012883badae76e6b82a1e557b28bf0",
+    "server/services/aep/aepCoordinationService.ts": "fbe997a7d113d63e88ffc7d5351ddc7db413894ea00912ac7a1734dd7327f7c9",
+    "server/routes/aepCoordinationRoutes.ts": "73bc329ecd59731d6b57d303b3b83291e4b0b925af8b2cf05d94c0a748d291b0",
+    "aep-coordination-preview.html": "3f1cfeb3ff62478e2069f68e0371f47c8167e17ae0b3d4754142f597b79645d3",
+    "src/pages/aep/coordPreviewMain.tsx": "1175a74f34eb2cb2979a08d9210f2651f25410a94f7f6c01b95e53297f35318a",
+    "src/pages/aep/AepCoordinationPreview.tsx": "00e18fd4afc462ee8fc9ae880577de644209bb486c0671ef19f291c76b347993",
+    "tests/crAep001.inc06.coordination.test.ts": "9bca92d70f6b53894fbc79e0f7e5123266c94e2dcb1c8f49844a221dddbeb2dc"
+  },
+  "controlledDeviation": {
+    "file": "package.json",
+    "previousSha256": "efb8ba449aee688cf52a1fb38741bb4bcfb17ab30f623b25a665abf055d7fa3f",
+    "newSha256": "e1692e17fe2795da2bc646df14a9d79f95d50637d3728659992cdb93aed61154",
+    "change": "Appended tests/crAep001.inc06.coordination.test.ts to scripts.test (line 13 only). dependencies (19), devDependencies (9), and bun.lock unchanged."
+  },
+  "preservedUnchangedFiles": {
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3"
+  },
+  "verification": {
+    "fullRegression": {
+      "total": 664,
+      "pass": 664,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "suites": 17,
+      "durationMs": 90633.228181
+    },
+    "inc06Targeted": {
+      "total": 22,
+      "pass": 22,
+      "fail": 0,
+      "durationMs": 3352.578026
+    },
+    "typeCheck": "PASS (tsc --noEmit)",
+    "productionBuild": "PASS (vite build)",
+    "dependencyAudit": "{} (bun audit --json)",
+    "newDependencies": 0
+  },
+  "runtimeBoundary": {
+    "liveDispatchConnected": false,
+    "realMobilizationEnabled": false,
+    "externalCommsConnected": false,
+    "officialCgkCapacityClaimed": false,
+    "mountedOnFrozenServerApp": false,
+    "activeAiApi": false,
+    "activeDbMutation": false
+  }
+}

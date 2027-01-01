@@ -1,0 +1,7 @@
+410ec0c00e60196f247673330b9ff93015849c6fd88f06cbeefddda64bafe943  docs/archive/pre-cr-stab-001-inc03-snapshot/documentRoutes.ts.bak
+96189b279286237c4b0c0bac8b7fc76af1de7105e9498ea11abd497c2ec25d2c  docs/archive/pre-cr-stab-001-inc03-snapshot/documentService.ts.bak
+aebb17ae72bd1ef6d6e6a9dc080af5bab626d01e31ac7d2fc2815cd804cfd334  docs/archive/pre-cr-stab-001-inc03-snapshot/fileValidation.ts.bak
+dad48119a47a6f041f36e366a918278c1e67a563d7f5c89053ca583799198a77  docs/archive/pre-cr-stab-001-inc03-snapshot/malwareScanner.ts.bak
+0b6eb5513b632468a1fa9bfe17a906363c23c4e06458876427f068ac5d4e175c  docs/archive/pre-cr-stab-001-inc03-snapshot/package.json.bak
+bc3020c0e664425553f0823bedd938f172336ba41a8e8035ee5a4cd1c310167c  docs/archive/pre-cr-stab-001-inc03-snapshot/parserIsolationContracts.ts.bak
+04a2c745f79b34f714414707e72d2f5e1de2b2efed5f8f6e293c89721ddb3f6a  docs/archive/pre-cr-stab-001-inc03-snapshot/storage.rules.bak

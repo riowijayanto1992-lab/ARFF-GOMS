@@ -1,0 +1,107 @@
+{
+  "manifestVersion": "1.0.0",
+  "recordId": "CR-AEP-001-INC12-CHECKSUM-MANIFEST",
+  "program": "ARFF CORE",
+  "changeRequest": "CR-AEP-001",
+  "increment": "Increment 12 — Integration, UAT & Baseline Freeze",
+  "date": "2026-12-29",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "freezeCandidateStatus": "CANDIDATE — PENDING FINAL PROJECT OWNER APPROVAL",
+  "frozenBaselineVerification": {
+    "manifest": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "manifestSha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "totalEntries": 20,
+    "matched": 19,
+    "deviatedFiles": [
+      "package.json"
+    ]
+  },
+  "priorIncrementManifestVerification": {
+    "manifest": "CR_AEP_001_INC11_DEVIATION_MANIFEST.json",
+    "manifestSha256": "217c8d78c9b4026158122d1779fee24df7e8cf3ab658a4562cf6968bf2c2c5cf",
+    "totalEntries": 7,
+    "matched": 7,
+    "deviatedFiles": []
+  },
+  "controlledDeviation": {
+    "file": "package.json",
+    "line": 13,
+    "field": "scripts.test",
+    "change": "Appended tests/crAep001.inc12.integrationUat.test.ts only; zero dependency mutations.",
+    "cr002fOriginalSha256": "b6d5194e8eef0b912f1133cc9e2a83ad052aac5ab989dcadca8e9b4c03a2966c",
+    "previousInc11Sha256": "443f8d800d4d2c4cd568fa5fc9c97b603862b30abdf5e6427971dbe8c9971769",
+    "newInc12Sha256": "7d7b6f12bed80766d330444752740fb93e367525c6aa3a052b056449e9a36a6c",
+    "bunLockSha256Unchanged": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "dependenciesCount": 19,
+    "devDependenciesCount": 9
+  },
+  "rollbackSnapshot": {
+    "directory": "docs/archive/pre-cr-aep-001-inc12-snapshot/",
+    "checksumFile": "docs/archive/pre-cr-aep-001-inc12-snapshot/SNAPSHOT_SHA256.txt",
+    "checksumFileSha256": "92c04bdafdbd95aba92a53599d1079a2548182bea05e40695e4f0a7d51714359",
+    "backupFilesCount": 6
+  },
+  "newCodeAndTestFilesSha256": {
+    "server/routes/aepWorkspaceRoutes.ts": "0283dd0c3c114d5e8d13290fcdac121d65faaa715d890bc0990f86b83481f687",
+    "aep-workspace-preview.html": "48176ce1c672b1331e2116dd5626e088eff276d1a65bf386fb6c7ac6d1fab2a1",
+    "src/pages/aep/workspacePreviewMain.tsx": "aaea5f54fd41df5c0334b44f38c44169537fe01643021ccb4856465c240cae89",
+    "src/pages/aep/AepWorkspacePreview.tsx": "be63b99ec51497fc9d4bd09ceaffaf5abbbb6d7b1dd32e4602d0349ad1de5a76",
+    "tests/crAep001.inc12.integrationUat.test.ts": "959566614ca8cacf890f108ab7e14be441234fc3fd4fbf86f195a3a633e182db"
+  },
+  "deliverablesSha256": {
+    "CR_AEP_001_FINAL_INTEGRATION_REPORT.md": "5d8cd2a6c53d69a8e5bb3f10434dfa620b996b2ec7f71d5016198e87fe3fade0",
+    "CR_AEP_001_UAT_ACCEPTANCE_REPORT.md": "0553b7dc1811ee231379b44116922751a263771bd48ad8050ce93267752099e6",
+    "CR_AEP_001_USER_ADMIN_GUIDE.md": "97620c93bc9ec76e33313cf9d60188463ec909fb5854dc0e66d867d439b23e6e",
+    "CR_AEP_001_OPEN_ISSUES_REGISTER.md": "1f1f5b0f05f3954b735a5e2879beb8be74bdcb1f8d2e51d7b968e6c2e358b2eb",
+    "CR_AEP_001_PRODUCTION_READINESS_ASSESSMENT.md": "e34f015aee40cb98d2d4c8b3c3f5e270d6436bf4eef0100eb59179df25ad1be1",
+    "CR_AEP_001_BASELINE_FREEZE_V1_CANDIDATE.json": "e4d211df9282572367612a18fba901fa46db3afa890ae74e861afb8af9b927ba"
+  },
+  "preservedUnchangedFilesSha256": {
+    "server/app.ts": "81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718",
+    "server/routes/regulatoryRoutes.ts": "0bfd9ad8406bebc9f7b3fc159f979771372162ade4359ce7707eadc3a1093dfe",
+    "src/components/AppShell.tsx": "0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c",
+    "src/pages/DashboardPage.tsx": "903183d22a6c31a67438b0eeedc22dd3170424a2ef8d4736d38cc39d3ceb7de7",
+    "src/pages/ExerciseManagementPage.tsx": "2c55e097b467f4211d7e9f30669a4a98af4b04ef9f466a1e4b8022484706913d",
+    "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3",
+    "CR_AEP_001_INC10_DEVIATION_MANIFEST.json": "6829f03398ead6c9969d517757d40ecaa8826b619b408356bd33ce1afcd56c24"
+  },
+  "verification": {
+    "inc12TargetedTests": {
+      "command": "NODE_ENV=test npx tsx --test tests/crAep001.inc12.integrationUat.test.ts",
+      "pass": 16,
+      "fail": 0,
+      "total": 16,
+      "durationMs": 1866.670717
+    },
+    "fullSequentialRegression": {
+      "command": "NODE_ENV=test npm test -- --test-concurrency=1",
+      "pass": 790,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "suites": 23,
+      "total": 790,
+      "durationMs": 121530.88438
+    },
+    "typeScriptCheck": "PASS (tsc --noEmit)",
+    "build": "PASS (vite build)",
+    "dependencyAudit": "0 findings (bun audit --json -> {})",
+    "visualBrowserUat": "NOT TESTED — NO LIVE BROWSER TOOL"
+  },
+  "openIssuesRetained": [
+    "SEC-BYPASS-01..05",
+    "ISS-EXT-003",
+    "Antivirus/scanner & OS sandbox enforcement PENDING IT/SOC",
+    "productionSandboxReady = false",
+    "Visual browser UAT NOT TESTED — NO LIVE BROWSER TOOL",
+    "Document processing BLOCKED",
+    "PPTX DISABLED",
+    "UX-06..11 DEFERRED",
+    "AEP & SOP CGK internal sources PENDING_INTERNAL_CGK_SOURCE",
+    "Detailed clause-level text verification for UU 1/2009, PM 95/2021, and KP 172/2017 PENDING_VERIFICATION"
+  ]
+}

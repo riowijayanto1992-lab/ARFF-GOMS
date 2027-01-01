@@ -1,0 +1,131 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-STAB-001",
+  "increment": "02",
+  "title": "Authentication & Authorization Hardening — Controlled Deviation Manifest",
+  "generatedAt": "2026-12-29T05:22:41Z",
+  "environment": "NON-PRODUCTION ONLY",
+  "airport": "CGK / WIII",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "nextIncrementAuthorization": "Increment 03 dan Stage 04: NOT AUTHORIZED",
+  "rollbackSnapshot": {
+    "path": "docs/archive/pre-cr-stab-001-inc02-snapshot/",
+    "checksumListFile": "docs/archive/pre-cr-stab-001-inc02-snapshot/SNAPSHOT_SHA256.txt",
+    "checksumListSha256": "9a0f59733b9eb33c1c029fa53ad0306761f259e7b5a7e17bbd9868f68f642b55"
+  },
+  "preservedPriorManifests": {
+    "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json": {
+      "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+      "overwritten": false,
+      "matchCount": "16/20",
+      "deviations": [
+        "package.json",
+        "server/routes/knowledgeRoutes.ts",
+        "server/services/knowledgeService.ts",
+        "shared/knowledgeTypes.ts"
+      ]
+    },
+    "CR_AEP_001_BASELINE_FREEZE_V1_MANIFEST.json": {
+      "sha256": "91697f0f6b6a6abd822b3b957a3581ebc2aeca06a05e2974a7ed66406f37584b",
+      "overwritten": false,
+      "preservedCoreFilesMatchCount": "7/8",
+      "preservedCoreFilesDeviations": [
+        "server/routes/regulatoryRoutes.ts"
+      ],
+      "isolatedPreviewPagesMatchCount": "11/11",
+      "priorManifestsPreservedUnchangedMatchCount": "12/12"
+    },
+    "CR_STAB_001_INC01_DEVIATION_MANIFEST.json": {
+      "sha256": "a6aeda56ecc1e5dd42fce8693460b879182025284a31329d4ef4f2d9a2ccd8ce",
+      "overwritten": false
+    }
+  },
+  "preservedUnchangedCoreFiles": {
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "shared/rbac.ts": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+    "shared/types.ts": "0446a699d00a1fbd52c7939c7a383c8dbafe98d7e6a539fc13d1c83a4569f3a0",
+    "server/app.ts": "81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718"
+  },
+  "newFilesCreated": [
+    {
+      "path": "server/security/governancePolicy.ts",
+      "sha256": "0d312be0cb0d781a6f8cc7454d75ec807278ff8b9554ebc4d42301b40284eff9",
+      "purpose": "Dedicated Regulatory/Comparison/SOP governance authorization policy decoupling approve/publish/status-change actions from documents.delete proxy with zero privilege expansion."
+    },
+    {
+      "path": "tests/crStab001.inc02.authHardening.test.ts",
+      "sha256": "718c7a946a4f35bb1b9a27223141e30764ba5d23c2bf713e995970499bb02e9b",
+      "purpose": "10 negative security tests (AUTHZ-001..010) verifying governance policy, SoD, privilege escalation, airport scope isolation, session/CSRF revocation, fail-closed production guards, and CSP headers."
+    }
+  ],
+  "modifiedFiles": [
+    {
+      "path": "server/routes/regulatoryRoutes.ts",
+      "frozenBaselineImpact": "CR_AEP_001.preservedCoreFilesSha256 (controlled deviation authorized by CR-STAB-001 Inc. 02)",
+      "beforeSha256": "0bfd9ad8406bebc9f7b3fc159f979771372162ade4359ce7707eadc3a1093dfe",
+      "afterSha256": "3ede29e96a6e0fcc592fb4d10e42547916555ef78526dc877f366b780943d486",
+      "changeSummary": "Replaced 3 documents.delete proxy checks on analysis review, high-risk transitions, and SUPERSEDES/REVOKES relationships with requireGovernanceAction()."
+    },
+    {
+      "path": "server/routes/sopRoutes.ts",
+      "frozenBaselineImpact": "Not listed in CR_002F or CR_AEP_001 preserved file checksum maps",
+      "beforeSha256": "7f7d0fc14ac33de76bee9826f1fa0de84fd6f39b2e844555d5baa24a0a854563",
+      "afterSha256": "aac429da3c7c174ede0e9f9ce1d27f79da3d2982187bb44b1f8f2e1de00d2186",
+      "changeSummary": "Replaced 2 documents.delete proxy checks on /:id/approve and /:id/publish with requireGovernanceAction('sop.approve') and requireGovernanceAction('sop.publish')."
+    },
+    {
+      "path": "server/middleware/requestContext.ts",
+      "frozenBaselineImpact": "Not listed in CR_002F or CR_AEP_001 preserved file checksum maps",
+      "beforeSha256": "2863d5dc5854a295b8593bbe2736098d9ad74385d4aa0bebb345c26a262455db",
+      "afterSha256": "df2110721e9403ec7904a10b02a667df3a60d6def3ba85f0cf7bb2a480e3a2d5",
+      "changeSummary": "Added enforcing Content-Security-Policy for /api and /api/* and Content-Security-Policy-Report-Only for non-API routes (SEC-CSP-01)."
+    },
+    {
+      "path": "package.json",
+      "frozenBaselineImpact": "CR_002F.frozenChecksumsSha256 (existing controlled deviation on scripts.test line 13 only)",
+      "beforeSha256": "e40c83358c46e80cf39f46e3cc2f5f6fbe07c5fa11c5e0d74ebd0bbe2067a301",
+      "afterSha256": "0b6eb5513b632468a1fa9bfe17a906363c23c4e06458876427f068ac5d4e175c",
+      "changeSummary": "Appended tests/crStab001.inc02.authHardening.test.ts to scripts.test only; zero dependency changes."
+    }
+  ],
+  "verificationResults": {
+    "regressionTests": {
+      "command": "NODE_ENV=test npm test -- --test-concurrency=1",
+      "total": 807,
+      "suites": 25,
+      "pass": 807,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "durationMs": 128698.61,
+      "baselineBeforeInc02": 797,
+      "newTestsAdded": 10
+    },
+    "typescriptCheck": {
+      "command": "tsc --noEmit",
+      "status": "PASS"
+    },
+    "build": {
+      "command": "vite build",
+      "status": "PASS"
+    },
+    "dependencyAudit": {
+      "command": "bun audit --json",
+      "findings": 0,
+      "rawOutput": "{}"
+    }
+  },
+  "restrictionsObserved": {
+    "googleSsoPreserved": true,
+    "zeroPrivilegeExpansion": true,
+    "rbacAllPermissionsLength": 18,
+    "noDatabaseMutations": true,
+    "noIamOrConsoleChanges": true,
+    "noStorageRulesPublished": true,
+    "noNewDependencies": true,
+    "noAiApiAdded": true,
+    "noBilling": true,
+    "noDeployment": true
+  }
+}

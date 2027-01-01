@@ -24,6 +24,7 @@ import { firebaseData } from '../firebase/dataService.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { formatBytes, formatDateTime, triggerBlobDownload } from '../utils/format.ts';
+import { resolveConfidentialityDisplay } from '../utils/sourceLocator.ts';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { ErrorBanner } from '../components/ErrorBanner.tsx';
@@ -561,6 +562,7 @@ export function DocumentManagementPage() {
               <tr>
                 <th className="px-4 py-3">Dokumen</th>
                 <th className="px-4 py-3">Tipe / Modul</th>
+                <th className="px-4 py-3">Kerahasiaan</th>
                 <th className="px-4 py-3">Versi</th>
                 <th className="px-4 py-3">Ukuran</th>
                 <th className="px-4 py-3">Pemilik &amp; Tanggal</th>
@@ -578,6 +580,14 @@ export function DocumentManagementPage() {
                   <td className="px-4 py-3 text-xs">
                     <p className="text-slate-900">{doc.documentType}</p>
                     <p className="text-slate-500">{getModuleLabel(doc.moduleCode)}</p>
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    {(() => {
+                      const conf = resolveConfidentialityDisplay(
+                        doc as { confidentialityLevel?: null; isRestricted?: boolean }
+                      );
+                      return <StatusText label={conf.label} tone={conf.tone} className="text-[11px]" />;
+                    })()}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-slate-700 whitespace-nowrap tabular-nums">
                     <button

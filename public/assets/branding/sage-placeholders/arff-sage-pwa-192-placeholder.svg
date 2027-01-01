@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
+  <title>ARFF SAGE — PWA Icon 192x192 Placeholder (Maskable Safe · Pending Owner Approval)</title>
+  <!-- Full-bleed Midnight Navy background for Android/iOS maskable safe zone -->
+  <rect width="192" height="192" fill="#0B1F3A"/>
+  <!-- 80% centered safe zone (x/y: 19.2..172.8) -->
+  <g transform="translate(32, 26)">
+    <path d="M64 8L114 30V72C114 103 92 125 64 136C36 125 14 103 14 72V30L64 8Z" fill="#102A43" stroke="#00C8C8" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M36 52C48 47 57 52 64 59C71 52 80 47 92 52V92C80 87 71 92 64 99C57 92 48 87 36 92V52Z" fill="#00C8C8" fill-opacity="0.25" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="round"/>
+    <circle cx="64" cy="36" r="7" fill="#00C8C8"/>
+  </g>
+</svg>

@@ -43,6 +43,7 @@ import { knowledgeApi } from '../api/knowledgeClient.ts';
 import { ApiClientError } from '../api/client.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { ErrorBanner } from '../components/ErrorBanner.tsx';
 import { fiveDimensionTone, StatusText } from '../components/StatusText.tsx';
@@ -54,7 +55,13 @@ import {
   QUARANTINE_NOTICE_TEXT,
   regulatoryValidityStatusLabel,
   resolveRegulatoryFiveDimensions,
+  resolveSopFiveDimensions,
 } from '../../shared/documentLifecycle.ts';
+import {
+  formatCitationLocation,
+  isHistoricalSourceStatus,
+  resolveConfidentialityDisplay,
+} from '../utils/sourceLocator.ts';
 import { KnowledgeAssistantTab } from './knowledge/KnowledgeAssistantTab.tsx';
 import { RegulatoryComparisonTab } from './knowledge/RegulatoryComparisonTab.tsx';
 import {
@@ -188,6 +195,15 @@ export function KnowledgePlatformPage({
   const [sopRevText, setSopRevText] = useState('');
   const [sopRevNote, setSopRevNote] = useState('');
 
+  // UX-01: Explicit confirmation state for emergency bypass indexing
+  const [bypassTarget, setBypassTarget] = useState<{
+    sourceType: 'regulatory' | 'sop';
+    id: string;
+    label: string;
+  } | null>(null);
+  const [bypassAcknowledged, setBypassAcknowledged] = useState(false);
+  const [bypassBusy, setBypassBusy] = useState(false);
+
   // Search tab state
   const [searchQ, setSearchQ] = useState(() => (initialSearchQuery ?? '').trim());
   const [searchDocNum, setSearchDocNum] = useState('');
@@ -299,7 +315,7 @@ export function KnowledgePlatformPage({
                 type="button"
                 disabled={syncingSession}
                 onClick={() => void handleRetryBackendSession()}
-                className="inline-flex items-center rounded-lg bg-[#0B1F3A] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#164E78] disabled:opacity-50"
+                className="inline-flex items-center rounded-lg bg-[var(--color-brand-primary)] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[var(--color-brand-primary-hover)] disabled:opacity-50"
               >
                 {syncingSession ? 'Menyambungkan...' : 'Coba Sambungkan Ulang'}
               </button>
@@ -592,7 +608,7 @@ export function KnowledgePlatformPage({
             <button
               type="button"
               onClick={() => setShowRegModal(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3.5 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#164E78]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-brand-primary)] px-3.5 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-primary-hover)]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Tambah Regulasi</span>
@@ -1110,42 +1126,63 @@ export function KnowledgePlatformPage({
                     <th className="px-4 py-3">Nomor SOP</th>
                     <th className="px-4 py-3">Judul &amp; Unit</th>
                     <th className="px-4 py-3">Pemilik Proses</th>
+                    <th className="px-4 py-3">Kerahasiaan</th>
                     <th className="px-4 py-3">Versi</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]/70">
-                  {sopDocs.map((s) => (
-                    <tr key={s.sopId} className="transition-colors hover:bg-[#F5F7FA]/70">
-                      <td className="px-4 py-3 font-mono font-semibold text-[#101828] whitespace-nowrap">
-                        {s.sopNumber}
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-[#101828]">{s.sopTitle}</p>
-                        <p className="text-[#667085]">{s.department}</p>
-                      </td>
-                      <td className="px-4 py-3 text-[#475467]">{s.processOwner}</td>
-                      <td className="px-4 py-3 font-mono text-[#475467] tabular-nums whitespace-nowrap">
-                        v{s.currentVersion}
-                      </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <StatusText
-                          label={regulatoryStatusLabel(s.status)}
-                          tone={regTone(s.status)}
-                        />
-                      </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => void openSopDetail(s.sopId)}
-                          className="font-medium text-[#006B6B] hover:text-[#008B8B]"
-                        >
-                          Alur &amp; Detail
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {sopDocs.map((s) => {
+                    const sopDims = resolveSopFiveDimensions(s);
+                    const sopConf = resolveConfidentialityDisplay(
+                      s as { confidentialityLevel?: null; isRestricted?: boolean }
+                    );
+                    return (
+                      <tr key={s.sopId} className="transition-colors hover:bg-[#F5F7FA]/70">
+                        <td className="px-4 py-3 font-mono font-semibold text-[#101828] whitespace-nowrap">
+                          {s.sopNumber}
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-[#101828]">{s.sopTitle}</p>
+                          <p className="text-[#667085]">{s.department}</p>
+                        </td>
+                        <td className="px-4 py-3 text-[#475467]">{s.processOwner}</td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <StatusText
+                            label={sopConf.label}
+                            tone={sopConf.tone}
+                            className="text-[11px]"
+                          />
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[#475467] tabular-nums whitespace-nowrap">
+                          v{s.currentVersion}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <div className="flex flex-col gap-0.5">
+                            <StatusText
+                              label={regulatoryStatusLabel(s.status)}
+                              tone={regTone(s.status)}
+                            />
+                            <StatusText
+                              label={fileSecurityStatusLabel(sopDims.fileSecurityStatus)}
+                              tone={fiveDimensionTone(sopDims.fileSecurityStatus)}
+                              className="text-[10px]"
+                            />
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => void openSopDetail(s.sopId)}
+                            className="font-medium text-[#006B6B] hover:text-[#008B8B]"
+                          >
+                            Alur &amp; Detail
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1224,10 +1261,18 @@ export function KnowledgePlatformPage({
                       {can('documents.delete') && (
                         <button
                           type="button"
-                          onClick={() => void handleProcess('regulatory', d.documentId, true)}
-                          className="rounded-lg bg-[#0B1F3A] px-2.5 py-1 text-[11px] font-medium text-white whitespace-nowrap transition-colors hover:bg-[#164E78]"
+                          title="Peringatan: melewati pemeriksaan karantina otomatis (wajib konfirmasi eksplisit)"
+                          onClick={() => {
+                            setBypassAcknowledged(false);
+                            setBypassTarget({
+                              sourceType: 'regulatory',
+                              id: d.documentId,
+                              label: `[REG] ${d.documentNumber} v${d.currentVersionNumber}`,
+                            });
+                          }}
+                          className="rounded-lg border border-amber-400 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900 whitespace-nowrap transition-colors hover:bg-amber-100"
                         >
-                          Indeks Teks
+                          Indeks Darurat (Bypass)
                         </button>
                       )}
                     </div>
@@ -1257,10 +1302,18 @@ export function KnowledgePlatformPage({
                       {can('documents.delete') && (
                         <button
                           type="button"
-                          onClick={() => void handleProcess('sop', s.sopId, true)}
-                          className="rounded-lg bg-[#0B1F3A] px-2.5 py-1 text-[11px] font-medium text-white whitespace-nowrap transition-colors hover:bg-[#164E78]"
+                          title="Peringatan: melewati pemeriksaan karantina otomatis (wajib konfirmasi eksplisit)"
+                          onClick={() => {
+                            setBypassAcknowledged(false);
+                            setBypassTarget({
+                              sourceType: 'sop',
+                              id: s.sopId,
+                              label: `[SOP] ${s.sopNumber} v${s.currentVersion}`,
+                            });
+                          }}
+                          className="rounded-lg border border-amber-400 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900 whitespace-nowrap transition-colors hover:bg-amber-100"
                         >
-                          Indeks Teks
+                          Indeks Darurat (Bypass)
                         </button>
                       )}
                     </div>
@@ -1412,7 +1465,7 @@ export function KnowledgePlatformPage({
               <button
                 type="submit"
                 disabled={searching}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#0B1F3A] px-4 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#164E78] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-primary-hover)] disabled:opacity-50"
               >
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{searching ? 'Mencari...' : 'Cari Sumber'}</span>
@@ -1433,42 +1486,64 @@ export function KnowledgePlatformPage({
             />
           ) : (
             <div className="space-y-3">
-              {searchResults.map((hit) => (
-                <article
-                  key={hit.chunkId}
-                  className="rounded-xl border border-[#E2E8F0] bg-white p-4 text-xs shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors hover:border-[#CBD5E1]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="min-w-0 break-words font-mono font-semibold text-[#0B1F3A] tabular-nums">
-                      {hit.documentNumber} v{hit.versionNumber}
-                      <span aria-hidden="true" className="mx-1.5 text-[#CBD5E1]">·</span>
-                      Hal. {hit.page}
-                      <span aria-hidden="true" className="mx-1.5 text-[#CBD5E1]">·</span>
-                      {hit.article}
-                    </span>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-[11px] text-[#667085] tabular-nums">
-                        Skor Relevansi: <strong className="text-[#101828]">{hit.relevanceScore}</strong>
+              {searchResults.map((hit) => {
+                const isHist = isHistoricalSourceStatus(hit.status, hit.isHistorical);
+                const loc = formatCitationLocation({
+                  sourceReference: hit.documentNumber,
+                  chapter: hit.chapter,
+                  article: hit.article,
+                  page: hit.page,
+                });
+                return (
+                  <article
+                    key={hit.chunkId}
+                    className={`rounded-xl border p-4 text-xs shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors ${
+                      isHist
+                        ? 'border-amber-300 bg-amber-50/30 hover:border-amber-400'
+                        : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="min-w-0 break-words font-mono font-semibold text-[#0B1F3A] tabular-nums">
+                        {hit.documentNumber} v{hit.versionNumber}
+                        <span aria-hidden="true" className="mx-1.5 text-[#CBD5E1]">·</span>
+                        {loc.label}
+                        <span aria-hidden="true" className="mx-1.5 text-[#CBD5E1]">·</span>
+                        {hit.article}
                       </span>
-                      <StatusText
-                        label={regulatoryStatusLabel(hit.status)}
-                        tone={regTone(hit.status)}
-                      />
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-[11px] text-[#667085] tabular-nums">
+                          Skor Relevansi: <strong className="text-[#101828]">{hit.relevanceScore}</strong>
+                        </span>
+                        <StatusText
+                          label={
+                            isHist
+                              ? `HISTORIS · ${regulatoryStatusLabel(hit.status)}`
+                              : regulatoryStatusLabel(hit.status)
+                          }
+                          tone={isHist ? 'warning' : regTone(hit.status)}
+                        />
+                      </div>
                     </div>
-                  </div>
-                  <p className="mt-1.5 font-display text-sm font-semibold text-[#101828]">
-                    {hit.documentTitle}
-                  </p>
-                  <p className="mt-1.5 rounded-lg bg-[#F5F7FA]/80 p-3 leading-relaxed text-[#475467] whitespace-pre-wrap">
-                    {hit.snippet}
-                  </p>
-                  <p className="mt-2 text-[11px] text-[#667085]">
-                    Otoritas: <span className="font-medium text-[#475467]">{hit.issuingAuthority}</span>
-                    <span aria-hidden="true" className="mx-1.5 text-[#CBD5E1]">·</span>
-                    {hit.authorityDisclaimer}
-                  </p>
-                </article>
-              ))}
+                    {isHist && (
+                      <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-900">
+                        Dokumen historis ({regulatoryStatusLabel(hit.status)}): bukan ketentuan aktif terkini.
+                      </p>
+                    )}
+                    <p className="mt-1.5 font-display text-sm font-semibold text-[#101828]">
+                      {hit.documentTitle}
+                    </p>
+                    <p className="mt-1.5 rounded-lg bg-[#F5F7FA]/80 p-3 leading-relaxed text-[#475467] whitespace-pre-wrap">
+                      {hit.snippet}
+                    </p>
+                    <p className="mt-2 text-[11px] text-[#667085]">
+                      Otoritas: <span className="font-medium text-[#475467]">{hit.issuingAuthority}</span>
+                      <span aria-hidden="true" className="mx-1.5 text-[#CBD5E1]">·</span>
+                      {hit.authorityDisclaimer}
+                    </p>
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
@@ -1485,7 +1560,7 @@ export function KnowledgePlatformPage({
       {/* MODAL: BUAT SOP */}
       {showSopModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F3A]/45 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-brand-primary)]/45 p-4 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
         >
@@ -1560,7 +1635,7 @@ export function KnowledgePlatformPage({
                 <button
                   type="submit"
                   disabled={savingSop}
-                  className="rounded-lg bg-[#0B1F3A] px-4 py-2 font-medium text-white transition-colors hover:bg-[#164E78] disabled:opacity-50"
+                  className="rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 font-medium text-white transition-colors hover:bg-[var(--color-brand-primary-hover)] disabled:opacity-50"
                 >
                   {savingSop ? 'Menyimpan...' : 'Simpan Draf SOP'}
                 </button>
@@ -1573,7 +1648,7 @@ export function KnowledgePlatformPage({
       {/* DRAWER: DETAIL REGULASI */}
       {selectedReg && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-[#0B1F3A]/40 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex justify-end bg-[var(--color-brand-primary)]/40 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
         >
@@ -1737,7 +1812,7 @@ export function KnowledgePlatformPage({
                   />
                   <button
                     type="submit"
-                    className="rounded-lg bg-[#0B1F3A] px-3 py-1.5 font-medium text-white transition-colors hover:bg-[#164E78]"
+                    className="rounded-lg bg-[var(--color-brand-primary)] px-3 py-1.5 font-medium text-white transition-colors hover:bg-[var(--color-brand-primary-hover)]"
                   >
                     Simpan Versi Baru
                   </button>
@@ -1814,7 +1889,7 @@ export function KnowledgePlatformPage({
       {/* DRAWER: DETAIL SOP */}
       {selectedSop && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-[#0B1F3A]/40 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex justify-end bg-[var(--color-brand-primary)]/40 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
         >
@@ -1844,6 +1919,63 @@ export function KnowledgePlatformPage({
                   Versi Aktif: v{selectedSop.sop.currentVersion}
                 </span>
               </div>
+
+              {(() => {
+                const sopDims = resolveSopFiveDimensions(selectedSop.sop);
+                const sopConf = resolveConfidentialityDisplay(
+                  selectedSop.sop as { confidentialityLevel?: null; isRestricted?: boolean }
+                );
+                return (
+                  <div className="space-y-2.5">
+                    {sopDims.fileSecurityStatus !== 'CLEAN' && (
+                      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 leading-relaxed text-amber-900">
+                        {QUARANTINE_NOTICE_TEXT}
+                      </div>
+                    )}
+                    <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-[#E2E8F0] bg-[#F5F7FA]/60 p-3 sm:grid-cols-3">
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Keamanan File</p>
+                        <StatusText
+                          label={fileSecurityStatusLabel(sopDims.fileSecurityStatus)}
+                          tone={fiveDimensionTone(sopDims.fileSecurityStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Pemrosesan</p>
+                        <StatusText
+                          label={documentProcessingStatusLabel(sopDims.processingStatus)}
+                          tone={fiveDimensionTone(sopDims.processingStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Persetujuan</p>
+                        <StatusText
+                          label={documentApprovalStatusLabel(sopDims.approvalStatus)}
+                          tone={fiveDimensionTone(sopDims.approvalStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Keberlakuan</p>
+                        <StatusText
+                          label={regulatoryValidityStatusLabel(sopDims.validityStatus)}
+                          tone={fiveDimensionTone(sopDims.validityStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Publikasi Pengetahuan</p>
+                        <StatusText
+                          label={knowledgePublicationStatusLabel(sopDims.publicationStatus)}
+                          tone={fiveDimensionTone(sopDims.publicationStatus)}
+                        />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-medium text-[#667085]">Kerahasiaan</p>
+                        <StatusText label={sopConf.label} tone={sopConf.tone} />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
                 <p className="font-semibold text-slate-800">
@@ -1903,7 +2035,7 @@ export function KnowledgePlatformPage({
                       <button
                         type="button"
                         onClick={() => void handleSopAction('publish')}
-                        className="rounded-lg bg-[#0B1F3A] px-2.5 py-1 font-medium text-white transition-colors hover:bg-[#164E78]"
+                        className="rounded-lg bg-[var(--color-brand-primary)] px-2.5 py-1 font-medium text-white transition-colors hover:bg-[var(--color-brand-primary-hover)]"
                       >
                         Terbitkan
                       </button>
@@ -1958,7 +2090,7 @@ export function KnowledgePlatformPage({
                   />
                   <button
                     type="submit"
-                    className="rounded-lg bg-[#0B1F3A] px-3 py-1.5 font-medium text-white transition-colors hover:bg-[#164E78]"
+                    className="rounded-lg bg-[var(--color-brand-primary)] px-3 py-1.5 font-medium text-white transition-colors hover:bg-[var(--color-brand-primary-hover)]"
                   >
                     Simpan Revisi
                   </button>
@@ -1968,6 +2100,44 @@ export function KnowledgePlatformPage({
           </div>
         </div>
       )}
+
+      {/* UX-01: Mandatory Explicit Confirmation Dialog for Bypass Indexing */}
+      <ConfirmDialog
+        open={Boolean(bypassTarget)}
+        title="Konfirmasi Indeks Darurat (Bypass Keamanan)"
+        description={`Tindakan ini akan memicu pemrosesan teks pada ${bypassTarget?.label ?? ''} dengan melewati pemeriksaan karantina otomatis (allowBypass = true). Hanya gunakan bila dokumen telah diverifikasi manual sesuai otoritas Anda.`}
+        confirmLabel="Jalankan Indeks Darurat"
+        danger
+        busy={bypassBusy}
+        confirmDisabled={!bypassAcknowledged}
+        onCancel={() => {
+          setBypassTarget(null);
+          setBypassAcknowledged(false);
+        }}
+        onConfirm={() => {
+          if (!bypassTarget || !bypassAcknowledged) return;
+          const target = bypassTarget;
+          setBypassBusy(true);
+          void handleProcess(target.sourceType, target.id, true).finally(() => {
+            setBypassBusy(false);
+            setBypassTarget(null);
+            setBypassAcknowledged(false);
+          });
+        }}
+      >
+        <label className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+          <input
+            type="checkbox"
+            checked={bypassAcknowledged}
+            onChange={(e) => setBypassAcknowledged(e.target.checked)}
+            className="mt-0.5 shrink-0"
+          />
+          <span>
+            Saya memahami tindakan ini melewati pemeriksaan karantina otomatis, dicatat dalam
+            jejak audit, dan tidak menggantikan pemindaian malware maupun OS sandbox produksi.
+          </span>
+        </label>
+      </ConfirmDialog>
     </div>
   );
 }

@@ -1021,12 +1021,13 @@ describe('CR-002E Increment 6 — Persistence & OCR Handover (PERS-OCR-001..040)
     assert.equal(report.needsManualReview, true);
   });
 
-  it('PERS-OCR-037: confirms active knowledgeService.ts:559 was NOT modified (ISS-EXT-002 remains OPEN)', () => {
+  it('PERS-OCR-037: confirms hardcoded extractionQualityScore: 0.92 was remediated in CR-002F Phase 1 (ISS-EXT-002)', () => {
     const content = fs.readFileSync(
       path.resolve(process.cwd(), 'server/services/knowledgeService.ts'),
       'utf8'
     );
-    assert.ok(content.includes('extractionQualityScore: 0.92'));
+    assert.equal(content.includes('extractionQualityScore: 0.92'), false);
+    assert.ok(content.includes('evaluateStructuredTextFactualSummary'));
   });
 
   // ---- GOVERNANCE, ACTUAL DOC BLOCK, PPTX DISABLED, NO LIVE MUTATION ----

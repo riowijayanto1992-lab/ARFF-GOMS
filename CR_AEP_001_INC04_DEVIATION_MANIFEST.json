@@ -1,0 +1,63 @@
+{
+  "manifestVersion": "1.0",
+  "recordId": "CR-AEP-001-INC04-MANIFEST",
+  "program": "CR-AEP-001",
+  "increment": "Increment 04 — Master Scenario Events List (MSEL)",
+  "date": "2026-12-28",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "increment05Status": "NOT AUTHORIZED",
+  "frozenBaselineManifest": {
+    "path": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "overwritten": false,
+    "verifiedFrozenEntries": "19/20 MATCH (1 controlled deviation: package.json scripts.test only, 0 missing)"
+  },
+  "rollbackSnapshot": {
+    "directory": "docs/archive/pre-cr-aep-001-inc4-snapshot",
+    "checksumFile": "docs/archive/pre-cr-aep-001-inc4-snapshot/SNAPSHOT_SHA256.txt"
+  },
+  "newFilesSha256": {
+    "shared/aepMsel.ts": "cd2c12878ec4ae4c8e86c5f9e355c0c988eecbef63e964b9e8a0bd7a90540ed2",
+    "server/services/aep/aepMselService.ts": "df1bee4764b7aca34052e2fcd7d7964d17ac8028b57f86a55a142b3466391e65",
+    "server/routes/aepMselRoutes.ts": "8f55d5cb37111a72635d7fb004d7d22a9479f61c387f8e9dc9a48b51f6213786",
+    "aep-msel-builder-preview.html": "05fefd4ad7a23cd4e74c98223b059698ab76818e3a47419619970bd1bcde3d51",
+    "src/pages/aep/mselPreviewMain.tsx": "52f50a37b116234b26240deb33cff459d41a1ff405c7d03038565274cfc4f7e6",
+    "src/pages/aep/AepMselBuilderPreview.tsx": "006a6efcf700493f025c058f0b9e212c1a3b130ea4255183ba9f2c91f9b28f15",
+    "tests/crAep001.inc04.msel.test.ts": "550e0fa3337636dd995befa541181015bcb0bd7bf17f4ddc5eb3a0042e14adf7"
+  },
+  "controlledDeviation": {
+    "file": "package.json",
+    "previousSha256": "d404cc0bc785a58f4337943fe374764e4809cb1b1c27feb59245b12e7d6fe1ba",
+    "newSha256": "c2d8680f2a53615d69019466563fc126324685d75401febec3d979fef5e0bb70",
+    "change": "Appended tests/crAep001.inc04.msel.test.ts to scripts.test (line 13 only). dependencies (19), devDependencies (9), and bun.lock unchanged."
+  },
+  "preservedUnchangedFiles": {
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3"
+  },
+  "verification": {
+    "fullRegression": {
+      "total": 618,
+      "pass": 618,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "suites": 15,
+      "durationMs": 84123.382547
+    },
+    "inc04TargetedPostPatch": {
+      "total": 22,
+      "pass": 22,
+      "fail": 0,
+      "durationMs": 1180.640414
+    },
+    "typeCheck": "PASS (tsc --noEmit)",
+    "productionBuild": "PASS (vite build)",
+    "dependencyAudit": "{} (bun audit --json)",
+    "newDependencies": 0
+  }
+}

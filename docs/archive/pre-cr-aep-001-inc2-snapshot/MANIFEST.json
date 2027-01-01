@@ -1,0 +1,41 @@
+{
+  "snapshotName": "pre-cr-aep-001-inc2-snapshot",
+  "program": "CR-AEP-001",
+  "targetIncrement": "Increment 02 — Exercise Scenario Builder",
+  "createdAt": "2026-12-28T07:59:03-08:00",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "previousFrozenBaseline": "CR-002F Baseline V1.0 (CR_002F_BASELINE_FREEZE_V1_MANIFEST.json — untouched)",
+  "files": [
+    {
+      "originalPath": "package.json",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc2-snapshot/package.json.bak",
+      "sha256": "c98809118d21197d8facfb6ca83f0766136d26db843a2029ca7ebae5b2612cb6",
+      "note": "Contains controlled Increment 01 test-script-only deviation vs CR-002F Baseline V1.0."
+    },
+    {
+      "originalPath": "bun.lock",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc2-snapshot/bun.lock.bak",
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+      "note": "Identical to CR-002F Baseline V1.0 (zero new dependencies)."
+    },
+    {
+      "originalPath": "shared/aepMasterData.ts",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc2-snapshot/aepMasterData.ts.bak",
+      "sha256": "177ef0723d621505543771f81f70c113f8ec0ada1e760297dbd5a03579f3a3d3",
+      "note": "Increment 01 frozen contract backup (kept read-only in Increment 02)."
+    },
+    {
+      "originalPath": "server/services/aep/aepMasterDataService.ts",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc2-snapshot/aepMasterDataService.ts.bak",
+      "sha256": "100a695d296707cfa11a0becdbfd3605f3666cf0cb9c23571d9a37d6e59eb2fb",
+      "note": "Increment 01 service backup (kept read-only in Increment 02)."
+    }
+  ],
+  "rollbackProcedure": [
+    "Restore package.json from docs/archive/pre-cr-aep-001-inc2-snapshot/package.json.bak.",
+    "Remove additive Increment 02 files: shared/aepScenarioBuilder.ts, shared/aepSyntheticFixtures.ts, server/services/aep/aepScenarioBuilderService.ts, server/routes/aepScenarioBuilderRoutes.ts, src/pages/aep/, aep-scenario-builder-preview.html, tests/crAep001.inc02.scenarioBuilder.test.ts, CR_AEP_001_INC02_REPORT.md.",
+    "Confirm bun.lock and all 19 remaining CR-002F Baseline V1.0 files match CR_002F_BASELINE_FREEZE_V1_MANIFEST.json.",
+    "Re-run npm test -- --test-concurrency=1, npm run lint, and npm run build."
+  ]
+}

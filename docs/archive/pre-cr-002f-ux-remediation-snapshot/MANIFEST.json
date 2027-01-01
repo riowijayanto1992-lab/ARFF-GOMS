@@ -1,0 +1,171 @@
+{
+  "manifestVersion": "1.0",
+  "phase": "CR-002F Phase 3 — Focused UX Remediation (Opsi 1: P0–P1, UX-01 s/d UX-05 ONLY)",
+  "organization": "PT Angkasa Pura Indonesia",
+  "airport": "Soekarno-Hatta International Airport (CGK / WIII)",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "snapshotDirectory": "docs/archive/pre-cr-002f-ux-remediation-snapshot",
+  "createdBeforeUxRemediationEdits": true,
+  "backupExtensionNote": "Backup files carry .bak extension (matching pre-cr-002f-phase3-snapshot convention) so tsc --noEmit excludes archival backups without modifying tsconfig.json.",
+  "backups": [
+    {
+      "originalPath": "src/components/AppShell.tsx",
+      "backupPath": "docs/archive/pre-cr-002f-ux-remediation-snapshot/AppShell.tsx.bak",
+      "sha256": "c20fccc8355ae75835afd83dffb11e18d5addc59c1c577e1e9513055b9e81d0e"
+    },
+    {
+      "originalPath": "src/components/ConfirmDialog.tsx",
+      "backupPath": "docs/archive/pre-cr-002f-ux-remediation-snapshot/ConfirmDialog.tsx.bak",
+      "sha256": "f66c5b6bb19fa58fc424e5b37f9cbde51142045a96f86b718977b75fd0dfef04"
+    },
+    {
+      "originalPath": "src/pages/DocumentManagementPage.tsx",
+      "backupPath": "docs/archive/pre-cr-002f-ux-remediation-snapshot/DocumentManagementPage.tsx.bak",
+      "sha256": "47634224d8c518f2ba96d1eaf34975ca601216e49b587e4ef8518fa710ecb87c"
+    },
+    {
+      "originalPath": "src/pages/knowledge/KnowledgeAssistantTab.tsx",
+      "backupPath": "docs/archive/pre-cr-002f-ux-remediation-snapshot/KnowledgeAssistantTab.tsx.bak",
+      "sha256": "b82ff8578f23214435ff7a93f8df8e91a5cdcc2ca42b194bdd5d789f94e69ec6"
+    },
+    {
+      "originalPath": "src/pages/KnowledgePlatformPage.tsx",
+      "backupPath": "docs/archive/pre-cr-002f-ux-remediation-snapshot/KnowledgePlatformPage.tsx.bak",
+      "sha256": "508f3bdf4683a8337807f39be9d0c31fedce692ad8ca4c659a5f093905ab560e"
+    },
+    {
+      "originalPath": "package.json",
+      "backupPath": "docs/archive/pre-cr-002f-ux-remediation-snapshot/package.json.bak",
+      "sha256": "67ea91d1ba85f008f0e41fdbb3ae949ff8b805da95e822ae7d562d7337b8c704"
+    }
+  ],
+  "modifiedOrAddedFiles": [
+    {
+      "path": "src/utils/sourceLocator.ts",
+      "changeType": "added (pure UX-02/03/04/05 helper: formatCitationLocation, isHistoricalSourceStatus, resolveConfidentialityDisplay, resolveActiveAirportBreadcrumb)",
+      "sha256": "92844b5e0f4759bcaab82ff696e23b5fa5e92763bf9d423741357a601edba31d"
+    },
+    {
+      "path": "src/components/AppShell.tsx",
+      "changeType": "modified (UX-03: dynamic activeAirportCode breadcrumb via resolveActiveAirportBreadcrumb)",
+      "sha256": "0ffb715978f684652224515e9f527d8bcf7313093c886fbd2736fed786dcd01c"
+    },
+    {
+      "path": "src/components/ConfirmDialog.tsx",
+      "changeType": "modified (UX-01 support: optional backward-compatible confirmDisabled prop)",
+      "sha256": "3fa41ff34390c2f4344411a02785224ca4e0b27046eb9b598dc50ea68a1bb2d3"
+    },
+    {
+      "path": "src/pages/DocumentManagementPage.tsx",
+      "changeType": "modified (UX-05: fail-closed Kerahasiaan column via resolveConfidentialityDisplay)",
+      "sha256": "9985ce743e2b58f82ed71611ebdadb8d4e6f9ed825040bbef80d7957d483515d"
+    },
+    {
+      "path": "src/pages/knowledge/KnowledgeAssistantTab.tsx",
+      "changeType": "modified (UX-02: formatCitationLocation; UX-04: explicit HISTORIS status & warning banner)",
+      "sha256": "e995732daf33aea0575acf3ef3720a743e98c9783ef49465249867f1d79cdae3"
+    },
+    {
+      "path": "src/pages/KnowledgePlatformPage.tsx",
+      "changeType": "modified (UX-01: bypass confirm dialog + acknowledgement checkbox; UX-02: formatCitationLocation; UX-04: historical disclosure; UX-05: SOP Kerahasiaan, fileSecurityStatus, and 5-dimension drawer)",
+      "sha256": "f45b3734d8395eac0e6d6b877b8471707e0331c73b439e6be479f4b328703c0b"
+    },
+    {
+      "path": "tests/cr002f.uxRemediation.test.ts",
+      "changeType": "added (UXR-001..010 automated verification)",
+      "sha256": "4a84679807c536a24a1aa3386d39f7f19f2760317096a9cf4bbace27a04de4df"
+    },
+    {
+      "path": "package.json",
+      "changeType": "modified (test script only — added tests/cr002f.uxRemediation.test.ts)",
+      "sha256": "b6d5194e8eef0b912f1133cc9e2a83ad052aac5ab989dcadca8e9b4c03a2966c"
+    }
+  ],
+  "protectedBaselineVerification": [
+    {
+      "path": "bun.lock",
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "shared/knowledgeTypes.ts",
+      "sha256": "94ee3968b35677b8ac7f38141d2bca61a2dccf2d3e01b7833b7ec5ab5a960154",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "shared/storagePolicy.ts",
+      "sha256": "93f1875036bd210777777f79b8d54426c3047467edaf52ecbdebb5343d5572a6",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "shared/extractionContract.ts",
+      "sha256": "6fbfc384087ea4516d0982f9c7bfe6e518df4c30bc3bd8965d2756d5b12f220f",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "shared/rbac.ts",
+      "sha256": "217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "shared/documentLifecycle.ts",
+      "sha256": "1e05fb54d69f40d3c5c0736bf0a120ad339e3fa7232760fbd55388f6d4c532e9",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "server/services/knowledgeService.ts",
+      "sha256": "213cad120f0b53e644667094b34f90b2c628eb211f3464e9c5d241feabc15132",
+      "status": "UNCHANGED_CLEAN_NO_092"
+    },
+    {
+      "path": "server/services/documentIntelligenceIntegration.ts",
+      "sha256": "3d0bbdfb999251dda845f34af323cc4c6467c8e2816f089e74302a520faa6c4c",
+      "status": "UNCHANGED"
+    },
+    {
+      "path": "server/services/advancedSyntheticIntegration.ts",
+      "sha256": "69cf9e13b4f88da02f2cac21f81708c07ff7fdc681696e3a93e76ae85abea258",
+      "status": "UNCHANGED"
+    }
+  ],
+  "verification": {
+    "uxRemediationSuite": "10/10 PASS (tests/cr002f.uxRemediation.test.ts, 515.76 ms)",
+    "fullSequentialRegression": "522/522 PASS (10 suites, 24 files, 0 fail, 0 cancelled, 0 skipped, 0 todo, 107693.020928 ms)",
+    "typeCheck": "PASS (tsc --noEmit, 0 errors)",
+    "productionBuild": "PASS (vite build)",
+    "dependencyAudit": "{} (bun audit --json)",
+    "dependencyCounts": {
+      "dependencies": 19,
+      "devDependencies": 9,
+      "newDependenciesAdded": 0
+    },
+    "pptxUploadAcceptCheck": "NO_PPTX_IN_ACCEPT",
+    "liveBrowserVisualScreenshots": "NOT TESTED (NO_BROWSER_SCREENSHOT_TOOL)"
+  },
+  "outOfScopeUntouched": [
+    "UX-06",
+    "UX-07",
+    "UX-08",
+    "UX-09",
+    "UX-10",
+    "UX-11"
+  ],
+  "issueStatus": {
+    "ISS-EXT-001": "CLOSED",
+    "ISS-EXT-002": "CLOSED",
+    "ISS-EXT-003": "OPEN"
+  },
+  "livePrerequisites": {
+    "corporateMalwareScanner": "PENDING_IT_SOC_CONFIRMATION",
+    "productionOsSandbox": "PENDING_IT_SOC_CONFIRMATION",
+    "actualDocumentProcessing": "BLOCKED",
+    "pptxUpload": "DISABLED",
+    "ocrImplementation": "DEFERRED",
+    "activeAiAndVectorIndexing": "NOT AUTHORIZED",
+    "crAep001": "PROPOSED_ONLY_NOT_AUTHORIZED",
+    "storageRulesPublication": "NOT AUTHORIZED",
+    "phase4": "NOT AUTHORIZED",
+    "productionDeployment": "NOT AUTHORIZED"
+  }
+}

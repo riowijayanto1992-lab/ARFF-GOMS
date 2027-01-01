@@ -212,6 +212,9 @@ export interface SopDocument {
   validityStatus?: RegulatoryValidityStatus;
   publicationStatus?: KnowledgePublicationStatus;
   scanRecord?: MalwareScanRecord | null;
+  // CR-STAB-001 (SEC-BYPASS-04): Optional backward-compatible confidentiality classification
+  isRestricted?: boolean;
+  confidentialityLevel?: ConfidentialityLevel | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -276,7 +279,15 @@ export interface ProcessingJob {
   status: ProcessingStatus;
   malwareScanStatus: 'PENDING_INTEGRATION' | 'SKIPPED_TEST_TEXT' | 'CLEAN' | 'FAILED';
   ocrStatus: 'NOT_REQUIRED' | 'OCR_REQUIRED' | 'COMPLETED' | 'LOW_QUALITY';
-  extractionQualityScore: number; // 0..1
+  extractionQualityScore: number | null; // null when unmeasured (no hardcoded score — ISS-EXT-002)
+  qualityBasis?: 'UNMEASURED' | 'FACTUAL_INDICATORS_ONLY' | 'GROUND_TRUTH_VERIFIED';
+  factualQualitySummary?: {
+    chunkCount: number;
+    characterCount: number;
+    wordCount: number;
+    promptInjectionFlagCount: number;
+    needsManualReview: boolean;
+  };
   chunkCount: number;
   idempotencyKey: string;
   processingVersion: string;

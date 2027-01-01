@@ -1,0 +1,8 @@
+892654e717dacc920add0aad30d240c617f4d7f07663167d5a4d47b9585a6221  docs/archive/pre-cr-stab-001-inc01-snapshot/knowledgeRoutes.ts.bak
+213cad120f0b53e644667094b34f90b2c628eb211f3464e9c5d241feabc15132  docs/archive/pre-cr-stab-001-inc01-snapshot/knowledgeService.ts.bak
+7d7b6f12bed80766d330444752740fb93e367525c6aa3a052b056449e9a36a6c  docs/archive/pre-cr-stab-001-inc01-snapshot/package.json.bak
+94ee3968b35677b8ac7f38141d2bca61a2dccf2d3e01b7833b7ec5ab5a960154  docs/archive/pre-cr-stab-001-inc01-snapshot/shared.knowledgeTypes.ts.bak
+217bec49974f713b42149b475c503dbfe36d9a4b5033013ca229c40efed9827d  docs/archive/pre-cr-stab-001-inc01-snapshot/shared.rbac.ts.bak
+0446a699d00a1fbd52c7939c7a383c8dbafe98d7e6a539fc13d1c83a4569f3a0  docs/archive/pre-cr-stab-001-inc01-snapshot/shared.types.ts.bak
+f00544d1e37d8512c383fe129ebe01ebb3942632c8630a302acc7604b721ce6a  docs/archive/pre-cr-stab-001-inc01-snapshot/sopRoutes.ts.bak
+288c69e36ddfe08e00f6074e37337e600f04d06d9f5c8749fa79a4913be717e6  docs/archive/pre-cr-stab-001-inc01-snapshot/sopService.ts.bak

@@ -299,7 +299,7 @@ export function RegisterRegulatoryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1F3A]/45 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-brand-primary-deep)]/45 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="register-regulatory-title"
@@ -310,12 +310,12 @@ export function RegisterRegulatoryModal({
           <div>
             <h3
               id="register-regulatory-title"
-              className="font-display text-base font-bold text-[#0B1F3A]"
+              className="font-display text-base font-bold text-[var(--color-brand-primary)]"
             >
               Registrasi Dokumen Regulasi Baru
             </h3>
             <p className="mt-0.5 text-[11px] text-[#667085]">
-              Form terstruktur 8 bagian sesuai taksonomi dokumen ARFF CORE (CR-002B). Bidang bertanda{' '}
+              Form terstruktur 8 bagian sesuai taksonomi dokumen ARFF SAGE (CR-002B). Bidang bertanda{' '}
               <span className="font-semibold text-[#DC2626]">*</span> wajib diisi.
             </p>
           </div>
@@ -843,7 +843,7 @@ export function RegisterRegulatoryModal({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-[#0B1F3A] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#164E78] disabled:opacity-50"
+              className="rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--color-brand-primary-hover)] disabled:opacity-50"
             >
               {saving ? 'Menyimpan...' : 'Simpan Regulasi sebagai Draf'}
             </button>

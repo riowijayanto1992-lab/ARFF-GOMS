@@ -1,9 +1,11 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { ARFFLogo } from '../components/ARFFLogo.tsx';
+import { ArffSageLogo } from '../components/ArffSageLogo.tsx';
 
 const HERO_IMAGE_URL = '/src/assets/images/arff_cgk_station_hero_1797937528603.jpg';
+const HERO_IMAGE_WEBP_URL = '/src/assets/images/arff_cgk_station_hero_1797937528603.webp';
 
 export function LoginPage() {
   const { loginWithGoogle, backendSessionError } = useAuth();
@@ -36,19 +38,24 @@ export function LoginPage() {
   return (
     <main className="grid min-h-screen grid-cols-1 bg-[#F5F7FA] lg:grid-cols-12">
       {/* Visual panel — preserved corporate aviation identity */}
-      <div className="relative hidden overflow-hidden bg-[#0B1F3A] lg:col-span-6 lg:block xl:col-span-7">
+      <div className="relative hidden overflow-hidden bg-[var(--color-brand-primary)] lg:col-span-6 lg:block xl:col-span-7">
         {!imgFailed ? (
-          <img
-            src={HERO_IMAGE_URL}
-            alt="Stasiun dan armada ARFF Bandara Internasional Soekarno-Hatta"
-            referrerPolicy="no-referrer"
-            onError={() => setImgFailed(true)}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          <picture>
+            <source srcSet={HERO_IMAGE_WEBP_URL} type="image/webp" />
+            <img
+              src={HERO_IMAGE_URL}
+              alt="Stasiun dan armada ARFF Bandara Internasional Soekarno-Hatta"
+              referrerPolicy="no-referrer"
+              decoding="async"
+              fetchPriority="high"
+              onError={() => setImgFailed(true)}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          </picture>
         ) : null}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0B1F3A]/95 via-[#0B1F3A]/60 to-[#0B1F3A]/45"
+          className="absolute inset-0 bg-gradient-to-t from-[var(--color-brand-primary-deep)]/95 via-[var(--color-brand-primary)]/72 to-[var(--color-brand-primary)]/40"
         />
       </div>
 
@@ -56,14 +63,19 @@ export function LoginPage() {
       <section className="flex min-h-screen flex-col items-center justify-center bg-white px-6 py-10 sm:px-12 lg:col-span-6 lg:px-16 xl:col-span-5">
         <div className="w-full max-w-sm text-center">
           <div className="flex justify-center">
-            <ARFFLogo className="h-24 sm:h-28" />
+            <ARFFLogo className="h-20 sm:h-24" />
           </div>
 
-          <h1 className="mt-6 font-display text-3xl font-extrabold tracking-[0.06em] text-[#0B1F3A]">
-            ARFF <span className="text-[#008B8B]">CORE</span>
-          </h1>
+          <h1 className="sr-only">ARFF SAGE</h1>
+          <div className="mt-5 flex justify-center">
+            <ArffSageLogo
+              variant="light"
+              eager
+              className="h-[68px] sm:h-[78px] lg:h-[84px]"
+            />
+          </div>
 
-          <p className="mt-2 text-sm font-medium text-[#164E78]">
+          <p className="mt-4 text-sm font-medium text-[#164E78]">
             Aircraft Rescue and Fire Fighting
           </p>
           <p className="mt-0.5 text-sm text-[#475467]">
@@ -86,11 +98,11 @@ export function LoginPage() {
               onClick={() => void handleGoogleLogin()}
               disabled={busy}
               aria-busy={busy}
-              className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-lg border border-[#747775]/40 bg-white px-5 py-3 text-sm font-semibold text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B1F3A] disabled:cursor-not-allowed disabled:opacity-65"
+              className="flex min-h-[48px] w-full items-center justify-center gap-3 rounded-lg border border-[#747775]/40 bg-white px-5 py-3 text-sm font-semibold text-[#1F1F1F] shadow-sm transition-colors hover:bg-[#F8FAFC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand-primary)] disabled:cursor-not-allowed disabled:opacity-65"
             >
               {busy ? (
                 <>
-                  <Loader2 className="h-5 w-5 animate-spin text-[#0B1F3A]" aria-hidden="true" />
+                  <Loader2 className="h-5 w-5 animate-spin text-[var(--color-brand-primary)]" aria-hidden="true" />
                   <span>Memverifikasi akun Google...</span>
                 </>
               ) : (

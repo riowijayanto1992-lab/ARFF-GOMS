@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <title>ARFF SAGE — Square 1:1 Mark Placeholder (Transparent · Pending Owner Approval)</title>
+  <path d="M128 32L204 66V132C204 179 170 212 128 228C86 212 52 179 52 132V66L128 32Z" stroke="#0B1F3A" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M128 74V184" stroke="#008B8B" stroke-width="7" stroke-linecap="round"/>
+  <path d="M88 100C106 92 118 100 128 110C138 100 150 92 168 100V162C150 154 138 162 128 172C118 162 106 154 88 162V100Z" fill="#00C8C8" fill-opacity="0.28" stroke="#008B8B" stroke-width="6" stroke-linejoin="round"/>
+  <circle cx="128" cy="72" r="11" fill="#00C8C8"/>
+</svg>

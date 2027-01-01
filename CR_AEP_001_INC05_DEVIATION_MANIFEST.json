@@ -1,0 +1,75 @@
+{
+  "manifestVersion": "1.0",
+  "recordId": "CR-AEP-001-INC05-MANIFEST",
+  "program": "CR-AEP-001",
+  "increment": "Increment 05 — Tabletop Exercise Simulation",
+  "date": "2026-12-28",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "increment06Status": "NOT AUTHORIZED",
+  "frozenBaselineManifest": {
+    "path": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "overwritten": false,
+    "verifiedFrozenEntries": "19/20 MATCH (1 controlled deviation: package.json scripts.test only, 0 missing)"
+  },
+  "priorIncrementManifest": {
+    "path": "CR_AEP_001_INC04_DEVIATION_MANIFEST.json",
+    "verifiedNewFiles": "7/7 MATCH (0 diff)"
+  },
+  "rollbackSnapshot": {
+    "directory": "docs/archive/pre-cr-aep-001-inc5-snapshot",
+    "checksumFile": "docs/archive/pre-cr-aep-001-inc5-snapshot/SNAPSHOT_SHA256.txt"
+  },
+  "newFilesSha256": {
+    "shared/aepTabletopSim.ts": "faf350d5f908619d230bfcc6915a716f8c0649bf08ccb2b74350eb37fde279f0",
+    "server/services/aep/aepTabletopSimService.ts": "637bb502b7106cdfc9426e1337771c2a33903032ab61df7f4bbe9e13c53ef4d3",
+    "server/routes/aepTabletopSimRoutes.ts": "7fcd61f9489cff8075b244992cd40c8488419c35421125df8e397d229757caad",
+    "aep-tabletop-sim-preview.html": "92493945cb1487bb9a43921a1936d45f91e1d17bfc8ed677b2cb073d77829053",
+    "src/pages/aep/ttxPreviewMain.tsx": "3066fa2fc416ca3a4f22950041438ecd18aa9be936159d2c66d0e639709bae15",
+    "src/pages/aep/AepTabletopSimPreview.tsx": "c25df2bca7e67748bfeb8b1ce61d2c638343c91bd6b9e8e80884f858b3134ff1",
+    "tests/crAep001.inc05.tabletopSim.test.ts": "dd6c04e2197d34f5770b4177d46c112b8f7cf5b969fb3a3894e8a7e36b96032c"
+  },
+  "controlledDeviation": {
+    "file": "package.json",
+    "previousSha256": "c2d8680f2a53615d69019466563fc126324685d75401febec3d979fef5e0bb70",
+    "newSha256": "efb8ba449aee688cf52a1fb38741bb4bcfb17ab30f623b25a665abf055d7fa3f",
+    "change": "Appended tests/crAep001.inc05.tabletopSim.test.ts to scripts.test (line 13 only). dependencies (19), devDependencies (9), and bun.lock unchanged."
+  },
+  "preservedUnchangedFiles": {
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3"
+  },
+  "verification": {
+    "fullRegression": {
+      "total": 642,
+      "pass": 642,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "suites": 16,
+      "durationMs": 86185.28796
+    },
+    "inc05Targeted": {
+      "total": 24,
+      "pass": 24,
+      "fail": 0,
+      "durationMs": 2540.840772
+    },
+    "typeCheck": "PASS (tsc --noEmit)",
+    "productionBuild": "PASS (vite build)",
+    "dependencyAudit": "{} (bun audit --json)",
+    "newDependencies": 0
+  },
+  "runtimeBoundary": {
+    "liveDispatchConnected": false,
+    "externalCommsConnected": false,
+    "autoScoringEnabled": false,
+    "mountedOnFrozenServerApp": false,
+    "activeAiApi": false,
+    "activeDbMutation": false
+  }
+}

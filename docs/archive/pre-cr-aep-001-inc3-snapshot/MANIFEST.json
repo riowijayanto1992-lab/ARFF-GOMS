@@ -1,0 +1,48 @@
+{
+  "snapshotName": "pre-cr-aep-001-inc3-snapshot",
+  "program": "CR-AEP-001",
+  "targetIncrement": "Increment 03 — AI Scenario Generator",
+  "createdAt": "2026-12-28T15:13:06-08:00",
+  "environment": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "previousFrozenBaseline": "CR-002F Baseline V1.0 (CR_002F_BASELINE_FREEZE_V1_MANIFEST.json — untouched)",
+  "controlledDeviationReference": "CR_AEP_001_PACKAGE_JSON_DEVIATION.md",
+  "files": [
+    {
+      "originalPath": "package.json",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc3-snapshot/package.json.bak",
+      "sha256": "ded69d823bbfb2b3a24719d047b74e15c7a46802358a4c2bd9d74948e19ff64f",
+      "note": "Contains controlled Inc. 01–02 test-script-only deviation vs CR-002F Baseline V1.0."
+    },
+    {
+      "originalPath": "bun.lock",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc3-snapshot/bun.lock.bak",
+      "sha256": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+      "note": "Identical to CR-002F Baseline V1.0 (zero new dependencies)."
+    },
+    {
+      "originalPath": "shared/aepMasterData.ts",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc3-snapshot/aepMasterData.ts.bak",
+      "sha256": "177ef0723d621505543771f81f70c113f8ec0ada1e760297dbd5a03579f3a3d3",
+      "note": "Increment 01 contract (read-only)."
+    },
+    {
+      "originalPath": "shared/aepScenarioBuilder.ts",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc3-snapshot/aepScenarioBuilder.ts.bak",
+      "sha256": "529802ea884780198f1dceaafa7aecba728095f7bd4b72b325e3545d3fa9c26e",
+      "note": "Increment 02 contract (read-only)."
+    },
+    {
+      "originalPath": "server/services/aep/aepScenarioBuilderService.ts",
+      "backupPath": "docs/archive/pre-cr-aep-001-inc3-snapshot/aepScenarioBuilderService.ts.bak",
+      "sha256": "22874671360235620d2c6fb8031ec8a2a73c662d6fe640f86735705410ceac35",
+      "note": "Increment 02 service (read-only)."
+    }
+  ],
+  "rollbackProcedure": [
+    "Restore package.json from docs/archive/pre-cr-aep-001-inc3-snapshot/package.json.bak.",
+    "Remove additive Increment 03 files: shared/aepScenarioGenerator.ts, server/services/aep/aepScenarioProviders.ts, server/services/aep/aepScenarioGeneratorService.ts, server/routes/aepScenarioGeneratorRoutes.ts, src/pages/aep/AepScenarioGeneratorPreview.tsx, src/pages/aep/generatorPreviewMain.tsx, aep-scenario-generator-preview.html, tests/crAep001.inc03.scenarioGenerator.test.ts, CR_AEP_001_INC03_REPORT.md.",
+    "Verify Inc. 01 & Inc. 02 SHA-256 checksums and CR-002F Baseline V1.0 19/20 match.",
+    "Re-run npm test -- --test-concurrency=1, npm run lint, and npm run build."
+  ]
+}

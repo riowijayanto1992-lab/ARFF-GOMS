@@ -40,3 +40,38 @@ export function KpiGridSkeleton({ count = 5 }: { count?: number }) {
     </div>
   );
 }
+
+export function ShellLoadingFallback() {
+  return (
+    <div
+      className="flex min-h-screen flex-col items-center justify-center bg-[#F5F7FA] px-6 text-center"
+      aria-busy="true"
+      aria-label="Memuat ruang kerja ARFF SAGE"
+    >
+      <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-[#E2E8F0] border-t-[var(--color-brand-primary)]" />
+      <p className="mt-4 text-sm font-semibold text-[var(--color-brand-primary)]">Memuat ARFF SAGE...</p>
+      <p className="mt-1 text-xs text-[#667085]">Menyiapkan modul ruang kerja terotorisasi.</p>
+    </div>
+  );
+}
+
+export function RoutePageFallback() {
+  return (
+    <div
+      className="space-y-5"
+      aria-busy="true"
+      aria-label="Memuat halaman"
+    >
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-2">
+          <div className="h-6 w-56 animate-pulse rounded bg-slate-200" />
+          <div className="h-3.5 w-80 max-w-full animate-pulse rounded bg-slate-100" />
+        </div>
+        <div className="h-9 w-36 animate-pulse rounded-lg bg-slate-100" />
+      </div>
+      <KpiGridSkeleton count={4} />
+      <TableSkeleton rows={5} columns={4} />
+    </div>
+  );
+}
+

@@ -20,14 +20,14 @@ export function RoleManagementPage({
           </h2>
           <p className="mt-1 text-sm text-[#475467]">
             Tinjauan baca-saja atas {ROLE_LIST.length} peran dan {ALL_PERMISSIONS.length} izin
-            terpusat yang aktif pada ARFF CORE.
+            terpusat yang aktif pada ARFF SAGE.
           </p>
         </div>
         {canReadUsers && (
           <button
             type="button"
             onClick={() => onNavigate('/users')}
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#0B1F3A] px-4 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#164E78]"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-primary-hover)]"
           >
             <Users className="h-4 w-4" aria-hidden="true" />
             <span>Penetapan Peran Pengguna</span>

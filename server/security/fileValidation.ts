@@ -9,7 +9,7 @@ function matchesMagicBytes(ext: string, buffer: Buffer): boolean {
 
   switch (ext) {
     case '.pdf':
-      return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+      return buffer.length >= 8 && buffer.subarray(0, 5).toString('ascii') === '%PDF-';
     case '.png':
       return (
         buffer.length >= 8 &&
@@ -37,8 +37,8 @@ function matchesMagicBytes(ext: string, buffer: Buffer): boolean {
       );
     case '.txt':
     case '.csv': {
-      // Reject binary NUL bytes and obvious executable signatures (MZ, ELF)
-      const sample = buffer.subarray(0, Math.min(buffer.length, 4096));
+      // Reject binary NUL bytes and obvious executable signatures (MZ, ELF, Mach-O)
+      const sample = buffer.subarray(0, Math.min(buffer.length, 8192));
       if (sample.includes(0x00)) return false;
       if (sample.length >= 2 && sample[0] === 0x4d && sample[1] === 0x5a) return false;
       if (
@@ -50,12 +50,46 @@ function matchesMagicBytes(ext: string, buffer: Buffer): boolean {
       ) {
         return false;
       }
+      if (sample.length >= 4) {
+        const magicBe = sample.readUInt32BE(0);
+        if (
+          magicBe === 0xfeedface ||
+          magicBe === 0xfeedfacf ||
+          magicBe === 0xcefaedfe ||
+          magicBe === 0xcffaedfe
+        ) {
+          return false;
+        }
+      }
       return true;
     }
     default:
       return false;
   }
 }
+
+const DANGEROUS_SECONDARY_EXTENSIONS = new Set([
+  'exe',
+  'dll',
+  'sh',
+  'bat',
+  'cmd',
+  'ps1',
+  'vbs',
+  'js',
+  'mjs',
+  'cjs',
+  'php',
+  'jsp',
+  'aspx',
+  'html',
+  'htm',
+  'svg',
+  'pptx',
+  'ppt',
+  'scr',
+  'msi',
+]);
 
 export function sanitizeFileName(rawName: string): string {
   const base = path.basename(rawName || 'document');
@@ -101,17 +135,29 @@ export function validateUploadedFile(
   file: { originalname: string; mimetype: string; size: number; buffer: Buffer },
   config: SystemConfig
 ): { extension: string; sanitizedName: string } {
-  if (!file || !file.buffer || file.size <= 0) {
+  if (!file || !file.buffer || file.size <= 0 || file.buffer.length <= 0) {
     throw new AppError(400, 'FILE_REQUIRED', 'File dokumen wajib diunggah dan tidak boleh kosong.');
   }
 
-  if (file.size > config.maxUploadSizeBytes) {
+  if (file.size !== file.buffer.length) {
+    throw new AppError(
+      400,
+      'FILE_SIZE_MISMATCH',
+      'Ukuran file tidak cocok dengan panjang konten biner yang diterima.'
+    );
+  }
+
+  if (file.size > config.maxUploadSizeBytes || file.buffer.length > config.maxUploadSizeBytes) {
     const maxMb = (config.maxUploadSizeBytes / (1024 * 1024)).toFixed(0);
     throw new AppError(
       400,
       'FILE_TOO_LARGE',
       `Ukuran file melebihi batas maksimum ${maxMb} MB.`
     );
+  }
+
+  if (typeof file.originalname === 'string' && file.originalname.includes('\0')) {
+    throw new AppError(400, 'INVALID_FILE_NAME', 'Nama file mengandung karakter kontrol tidak sah.');
   }
 
   const sanitizedName = sanitizeFileName(file.originalname);
@@ -123,6 +169,18 @@ export function validateUploadedFile(
       'FILE_TYPE_NOT_ALLOWED',
       `Ekstensi file ${ext || '(tanpa ekstensi)'} tidak diizinkan.`
     );
+  }
+
+  const stemSegments = sanitizedName.slice(0, -ext.length).toLowerCase().split('.').filter(Boolean);
+  if (stemSegments.length > 1) {
+    const secondaryExts = stemSegments.slice(1);
+    if (secondaryExts.some((seg) => DANGEROUS_SECONDARY_EXTENSIONS.has(seg))) {
+      throw new AppError(
+        400,
+        'FILE_TYPE_NOT_ALLOWED',
+        'Nama file mengandung ekstensi ganda berbahaya yang tidak diizinkan.'
+      );
+    }
   }
 
   const declaredMime = (file.mimetype || '').toLowerCase().trim();

@@ -1,0 +1,153 @@
+{
+  "manifestVersion": "1.0.0",
+  "changeRequest": "CR-SDR-001",
+  "increment": "SDR-01 — Regulatory Knowledge Architecture",
+  "date": "2026-12-31",
+  "environment": "LOCAL SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "newDependenciesAdded": 0,
+  "modifiedFrozenFiles": 0,
+  "liveDatabaseMutations": 0,
+  "internalCgkDocumentsBlocked": true,
+  "automatedScrapingAllowed": false,
+  "sdr02To14Authorized": false,
+  "crOpsInc09To11Status": "ON HOLD",
+  "productionReadiness": "BLOCKED",
+  "ownerDecisionsApplied": {
+    "CR-OPS-001_Inc08": "ACCEPTED WITH CONDITIONS",
+    "CR-OPS-001_Inc09_11": "ON HOLD",
+    "SDR-00": "ACCEPTED WITH CONDITIONS",
+    "OD-SDR-01": "OPTION A — APPROVED",
+    "OD-SDR-02": "OPTION A — APPROVED",
+    "OD-SDR-03": "OPTION A — APPROVED WITH CONDITIONS",
+    "OD-SDR-04": "OPTION A — APPROVED WITH CONDITIONS",
+    "OD-SDR-05": "OPTION A — APPROVED WITH CONDITIONS",
+    "OD-SDR-06": "OPTION A — APPROVED",
+    "OD-SDR-07": "OPTION A — APPROVED WITH CONDITIONS",
+    "OD-SDR-08": "OPTION A — APPROVED"
+  },
+  "frozenBaselinePreserved": {
+    "file": "CR_STAB_001_BASELINE_FREEZE_V1_MANIFEST.json",
+    "sha256": "9276b2972910f66829c8d01f6b395fb82e760f36ab057dec63fa5dee5d461e39",
+    "drift": 0
+  },
+  "inc01Preserved": {
+    "file": "CR_OPS_001_INC01_CHECKSUM_MANIFEST.json",
+    "sha256": "7702dbe668a06a1fcf4c5515d5b7192033eb8827990551e1207cd92d6abe22e1",
+    "drift": 0
+  },
+  "inc02Preserved": {
+    "file": "CR_OPS_001_INC02_CHECKSUM_MANIFEST.json",
+    "sha256": "043c10e9f8a363100065a5a5dadde504c371b38ea4b8d8d7cc117b9eb94aaabb",
+    "drift": 0
+  },
+  "inc03Preserved": {
+    "file": "CR_OPS_001_INC03_CHECKSUM_MANIFEST.json",
+    "sha256": "d2633d45c01c2d201106a7572d2e01e8496d61e120c64942a1ec3095805c8b32",
+    "drift": 0
+  },
+  "inc04Preserved": {
+    "file": "CR_OPS_001_INC04_CHECKSUM_MANIFEST.json",
+    "sha256": "d40b292b604c530af3813a3d321b724b34c335e7481164db16f87b262b1b97c3",
+    "drift": 0
+  },
+  "inc05Preserved": {
+    "file": "CR_OPS_001_INC05_CHECKSUM_MANIFEST.json",
+    "sha256": "0dd092c645b504439b1ff05ec93f22a28d8060add99978760f57a4faa39abb79",
+    "drift": 0
+  },
+  "inc06Preserved": {
+    "file": "CR_OPS_001_INC06_CHECKSUM_MANIFEST.json",
+    "sha256": "a3beb76706d4adec7f9c9cdac220e4dece4a4073364666511f84dcbd07ffe693",
+    "drift": 0
+  },
+  "inc07Preserved": {
+    "file": "CR_OPS_001_INC07_CHECKSUM_MANIFEST.json",
+    "sha256": "2d6092897b83ffbc026e05c6b8ef185e7687a98e2fffa47a1ed8c4da688e460c",
+    "drift": 0
+  },
+  "inc08Preserved": {
+    "file": "CR_OPS_001_INC08_CHECKSUM_MANIFEST.json",
+    "sha256": "5026c72b13814b24d65fad2a5daba43e99defeb0d6264f91f686f846f51e5510",
+    "drift": 0
+  },
+  "sdr00DeliverablesSha256": {
+    "CR_SDR_001_SDR00_STRATEGIC_VISION_AND_SCOPE.md": "116f443f26422b1fb039d993eba80fff87c1675d96d82ed7aa7cccb475136f53",
+    "CR_SDR_001_SDR00_EXISTING_SYSTEM_ALIGNMENT_AUDIT.md": "eedab8c304daafe44e4fe9ad97b8df84cc8c977ff97550f5345ed1a08391870e",
+    "CR_SDR_001_SDR00_TARGET_ARCHITECTURE.md": "d4dc5df7534c8126a26eb54169c63f966495dc5183e4ee90e2f81f15f20b61da",
+    "CR_SDR_001_SDR00_KNOWLEDGE_AND_REGULATORY_ARCHITECTURE.md": "ca4f29f67e72b214e977618e278e21b2f37ab7988c87b64437f5dbbbbaa4b625",
+    "CR_SDR_001_SDR00_AI_AND_DOCUMENT_GENERATION_FEASIBILITY.md": "8a832cc14dae641383fc08f05a7db4eb38e4406a8a1c285507bf37b6d8d7fe84",
+    "CR_SDR_001_SDR00_REVISED_MASTER_ROADMAP.md": "fbaec575e0880ae38c0b644dd338538d0985e7bbb4989b01ccccdec7a788eeee",
+    "CR_SDR_001_SDR00_OWNER_DECISION_REGISTER.md": "9ac891979f325a4e0c9e47a588d9fd14fe0fc5095036ab12e27db9cddd7bfc6e"
+  },
+  "newImplementationFilesSha256": {
+    "shared/sdrRegulatoryArchitecture.ts": "dc1df265f670b162622f85843b701513a93067747c754ac353cc705761be0068",
+    "server/services/sdr/sdrRegulatorySeed.ts": "789b5d2be01900ff87b17f8a57c334fb06e2d5d38d6b2c4311513e3e6a2b4b86",
+    "server/services/sdr/sdrRegulatoryRepository.ts": "6779c3d4f54a118feb1a630c9e5b6030f738c26c6115387e22fd0c7eae3d369e",
+    "server/services/sdr/sdrRegulatoryService.ts": "a7755aadc1530297872bd2b287eebcc199f9fdd945b46d81c246309dce188f8b",
+    "server/routes/sdrRegulatoryRoutes.ts": "fbd2255e0b139cd2d6bea2cb3a69d4bdd30063f10340d16dfb655980ff8cf375",
+    "sdr-regulatory-preview.html": "1d6f082485477a92369aff85d79252674df0ffd3fb243c5b9a5fb82d75ae8b56",
+    "src/pages/sdr/sdrRegulatoryPreviewMain.tsx": "027aa9b66ed77c39dff0dab4763404e605804076fa7a487398e5d8406e3a1dd4",
+    "src/pages/sdr/SdrRegulatoryPreview.tsx": "395b58cfda397d5460f44dd9e17d2082d1e744ca261b86a506270125a7d467e9",
+    "tests/crSdr001.sdr01.regulatoryArchitecture.test.ts": "06595c7f908cd6379af9fd81ad9d3692853db7ad487ea01a687f7ec0c3842594"
+  },
+  "sdr01ReportsSha256": {
+    "CR_SDR_001_SDR01_IMPLEMENTATION_REPORT.md": "c45dc037cd10ceeff8f9bc7decab90ddc38fa6f923dc445380247d16d842d66e",
+    "CR_SDR_001_SDR01_TEST_REPORT.md": "b38b09cf0575ffc2ab0de2bb1441d585037d66fa065f43bdb442707ed11878a6",
+    "CR_SDR_001_SDR01_OPEN_ISSUES_REGISTER.md": "1c5f43da479b1b00d6dc9df324cde12aaecbb2a7b511f66bdf08d14b8188a24b"
+  },
+  "verification": {
+    "baseline892": "892/892 PASS",
+    "newSdr01Tests": "10/10 PASS",
+    "combinedTests": "902/902 PASS",
+    "typeScriptCheck": "PASS (0 errors)",
+    "compileApplet": "PASS",
+    "productionBuild": {
+      "status": "PASS",
+      "duration": "1.93 s",
+      "eagerJsRawBytes": 376464,
+      "eagerJsGzipBytes": 116580,
+      "eagerCssRawBytes": 69355,
+      "eagerCssGzipBytes": 13115,
+      "eagerTotalRawBytes": 445819,
+      "eagerTotalGzipBytes": 129695,
+      "eagerTotalKb": 445.82,
+      "deltaFromInc08Bytes": 297,
+      "under500Kb": true
+    },
+    "dependencyAudit": {
+      "status": "3 moderate (preserved in DEP-AUDIT-01)",
+      "affectedDevPackages": [
+        "minimatch (GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g)",
+        "@isaacs/nonrecursive-glob-match (GHSA-69rp-mmxg-f33g)"
+      ]
+    },
+    "visualUat": "NOT TESTED (preserved in QA-VIS-01)"
+  },
+  "extensiblePassivePorts": [
+    "OFFICIAL_SOURCE_MANUAL_INTAKE_PORT",
+    "AUTOMATED_REGULATORY_FEED_PORT",
+    "GENERATIVE_AI_PROVIDER_PORT",
+    "DOCUMENT_STUDIO_RENDERER_PORT"
+  ],
+  "studioFormatPriority": [
+    "PPTX",
+    "DOCX",
+    "XLSX",
+    "PDF"
+  ],
+  "preservedOpenBlockers": {
+    "register": "CR_SDR_001_SDR01_OPEN_ISSUES_REGISTER.md",
+    "sdr01Items": [
+      "SDR-01-01",
+      "SDR-01-02",
+      "SDR-01-03",
+      "SDR-01-04"
+    ],
+    "priorItemsPreserved": [
+      "DEP-AUDIT-01",
+      "REG-SYNC-01",
+      "QA-VIS-01"
+    ]
+  }
+}

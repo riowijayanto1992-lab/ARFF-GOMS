@@ -1,0 +1,95 @@
+{
+  "manifestVersion": "1.0",
+  "recordId": "CR-AEP-001-INC10-DEVIATION",
+  "program": "ARFF CORE — CR-AEP-001",
+  "increment": "Increment 10 — Regulatory Compliance Mapping",
+  "date": "2026-12-29",
+  "mode": "NON-PRODUCTION SYNTHETIC ONLY",
+  "additionalBudgetUsd": 0,
+  "productionReadiness": "BLOCKED",
+  "increment11Status": "NOT AUTHORIZED",
+  "actualComplianceClaimed": false,
+  "aepSopCgkStatus": "PENDING_INTERNAL_CGK_SOURCE",
+  "frozenBaselineManifest": {
+    "path": "CR_002F_BASELINE_FREEZE_V1_MANIFEST.json",
+    "sha256": "9cadcbeb477bb093d04ed45798cfc8d140a92ff3af208e8a730e352d362f0818",
+    "status": "PRESERVED_UNMODIFIED",
+    "matched": 19,
+    "total": 20,
+    "diff": ["package.json"]
+  },
+  "priorIncrementManifest": {
+    "path": "CR_AEP_001_INC09_DEVIATION_MANIFEST.json",
+    "matched": 7,
+    "total": 7,
+    "diff": []
+  },
+  "rollbackSnapshot": {
+    "directory": "docs/archive/pre-cr-aep-001-inc10-snapshot",
+    "filesCount": 7,
+    "checksumIndex": "docs/archive/pre-cr-aep-001-inc10-snapshot/SNAPSHOT_SHA256.txt"
+  },
+  "newFilesSha256": {
+    "shared/aepCompliance.ts": "6077ffe2742db854af03da7a58d86ba9cbbbe2068991d6d47fa3da9231821816",
+    "server/services/aep/aepComplianceService.ts": "ede83b4fe99a6a2209667ab59441222583669c58c11bef51abcb63eff21c9829",
+    "server/routes/aepComplianceRoutes.ts": "03740aee01bc767e1e2ca780273f8cfc13f80e7e17f53e6a684b22132f570ecd",
+    "aep-compliance-preview.html": "107b1f1d744693993ee76bb42feea4bde5efcca6c56fd5b05beef61a73d888d0",
+    "src/pages/aep/compliancePreviewMain.tsx": "0fa72c11398be8b1ad84427bffdaf7246ed4361e17f48d12d729307cb582947b",
+    "src/pages/aep/AepCompliancePreview.tsx": "24cd990e7714431e1063ea154e3c4432e2f3c6dbde8cfaedf72768cd1b5ad629",
+    "tests/crAep001.inc10.compliance.test.ts": "8333e9ee4e998e77301f5d3da6612663e5add13780df2d35020cb3c991952945"
+  },
+  "controlledDeviation": {
+    "file": "package.json",
+    "line": 13,
+    "field": "scripts.test",
+    "change": "Appended tests/crAep001.inc10.compliance.test.ts only; zero dependency mutations.",
+    "previousSha256": "28026b7987442e9db870bb938aa34da7e860dae5de77ab8c8c18d73b6fc947c2",
+    "newSha256": "5c6e82921fe771613322d6580d653fb5203b3911bcc0f6881364ff71eccca24f"
+  },
+  "preservedUnchangedFiles": {
+    "bun.lock": "569707cb46ef15676a24ed38990ab8993e2e0fa9fa53830a07da726d923e0290",
+    "server/services/parserIsolationService.ts": "1bfe142f1bb4b8d16f021e29bd7882c06d7e49bab87dc85d3ceb349e7497f460",
+    "tests/cr002e.parserIsolation.test.ts": "6ebf816bf731409acaf82b3fc675a03dc3894d8086412165b20c7ced211906c3",
+    "server/app.ts": "81e891bf24fb7903d08926e3bfd3e64640e9b24cda16351264c803411b978718",
+    "server/routes/regulatoryRoutes.ts": "0bfd9ad8406bebc9f7b3fc159f979771372162ade4359ce7707eadc3a1093dfe"
+  },
+  "verification": {
+    "dependenciesCount": 19,
+    "devDependenciesCount": 9,
+    "inc10TargetedTests": { "pass": 22, "fail": 0, "total": 22 },
+    "fullSequentialRegression": { "pass": 752, "fail": 0, "cancelled": 0, "skipped": 0, "suites": 21, "durationMs": 120975.2 },
+    "typeScriptCheck": "PASS (tsc --noEmit exit 0)",
+    "viteBuild": "PASS",
+    "dependencyAudit": "PASS (bun audit --json -> {})"
+  },
+  "runtimeBoundary": {
+    "mountedOnFrozenServerApp": false,
+    "activeAiApiCalls": false,
+    "activeDatabaseMutations": false,
+    "cloudBillingDeploymentChanges": false,
+    "productionSandboxReady": false
+  },
+  "verifiedPrimarySources": [
+    { "id": "REG-ICAO-A14-91", "instrument": "ICAO Annex 14 Vol I (9th Ed., Amdt 17 & 18)", "status": "in_force" },
+    { "id": "REG-ICAO-A14-92", "instrument": "ICAO Annex 14 Vol I, Sec. 9.2 (RFF)", "status": "in_force" },
+    { "id": "REG-ICAO-9137-P7", "instrument": "ICAO Doc 9137-AN/898 Part 7 (2nd Ed., 1991)", "status": "in_force" },
+    { "id": "REG-ID-UU-1-2009", "instrument": "UU No. 1 Tahun 2009 (amended by UU 6/2023 & UU 21/2025)", "status": "in_force_amended" },
+    { "id": "REG-ID-PM-95-2021", "instrument": "PM 95 Tahun 2021 (CASR Part 139)", "status": "in_force" },
+    { "id": "REG-ID-PM-83-2017", "instrument": "PM 83 Tahun 2017 (superseded by PM 95/2021)", "status": "revoked" },
+    { "id": "REG-DJPU-KP-172-2017", "instrument": "KP 172 Tahun 2017 (note KP 321/2018)", "status": "in_force_amended" },
+    { "id": "REG-CGK-AEP-INTERNAL", "instrument": "AEP Resmi CGK / WIII", "status": "PENDING_INTERNAL_CGK_SOURCE" },
+    { "id": "REG-CGK-SOP-PKPPK", "instrument": "SOP Internal PKP-PK / ARFF CGK", "status": "PENDING_INTERNAL_CGK_SOURCE" }
+  ],
+  "openIssuesRetained": [
+    "SEC-BYPASS-01..05",
+    "ISS-EXT-003",
+    "Antivirus/scanner & OS sandbox enforcement PENDING IT/SOC",
+    "productionSandboxReady = false",
+    "Visual verification NOT TESTED",
+    "Document processing BLOCKED",
+    "PPTX DISABLED",
+    "UX-06..11 DEFERRED",
+    "AEP & SOP CGK internal sources PENDING_INTERNAL_CGK_SOURCE",
+    "Detailed clause-level text verification for UU 1/2009, PM 95/2021, and KP 172/2017 PENDING_VERIFICATION"
+  ]
+}

@@ -25,6 +25,10 @@ import { ApiClientError } from '../../api/client.ts';
 import { useToast } from '../../context/ToastContext.tsx';
 import { EmptyState } from '../../components/EmptyState.tsx';
 import { ErrorBanner } from '../../components/ErrorBanner.tsx';
+import {
+  formatCitationLocation,
+  isHistoricalSourceStatus,
+} from '../../utils/sourceLocator.ts';
 
 function tierMeta(tier: string): {
   container: string;
@@ -300,7 +304,7 @@ export function KnowledgeAssistantTab() {
               <button
                 type="submit"
                 disabled={submitting || question.trim().length < 3}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0B1F3A] px-4 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#164E78] disabled:opacity-50"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[var(--color-brand-primary-hover)] disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{submitting ? 'Memproses...' : 'Cari & Susun Jawaban'}</span>
@@ -458,33 +462,44 @@ export function KnowledgeAssistantTab() {
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    {activeMessage.answer.referensiSumber.map((cit) => (
-                      <button
-                        key={cit.citationId}
-                        type="button"
-                        onClick={() => void handleInspectCitation(cit.citationId)}
-                        className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-left text-xs transition-colors hover:border-[#008B8B]/60 hover:bg-[#E6F8F7]/40"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono font-semibold text-[#0B1F3A] tabular-nums">
-                            {cit.documentNumber} v{cit.versionNumber}
-                          </span>
-                          <span
-                            className={`text-[11px] font-medium ${
-                              cit.isHistorical ? 'text-[#B45309]' : 'text-[#047857]'
-                            }`}
-                          >
-                            {regulatoryStatusLabel(cit.docStatus)}
-                          </span>
-                        </div>
-                        <p className="mt-1 truncate font-medium text-[#475467]">
-                          {cit.documentTitle}
-                        </p>
-                        <p className="mt-1 font-mono text-[11px] text-[#667085] tabular-nums">
-                          Hal. {cit.page} · {cit.article}
-                        </p>
-                      </button>
-                    ))}
+                    {activeMessage.answer.referensiSumber.map((cit) => {
+                      const isHist = isHistoricalSourceStatus(cit.docStatus, cit.isHistorical);
+                      const loc = formatCitationLocation({
+                        sourceReference: cit.sourceReference,
+                        page: cit.page,
+                        chapter: cit.chapter,
+                        article: cit.article,
+                      });
+                      return (
+                        <button
+                          key={cit.citationId}
+                          type="button"
+                          onClick={() => void handleInspectCitation(cit.citationId)}
+                          className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-left text-xs transition-colors hover:border-[#008B8B]/60 hover:bg-[#E6F8F7]/40"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono font-semibold text-[#0B1F3A] tabular-nums">
+                              {cit.documentNumber} v{cit.versionNumber}
+                            </span>
+                            <span
+                              className={`text-[11px] font-semibold whitespace-nowrap ${
+                                isHist ? 'text-[#B45309]' : 'text-[#047857]'
+                              }`}
+                            >
+                              {isHist
+                                ? `HISTORIS · ${regulatoryStatusLabel(cit.docStatus)}`
+                                : regulatoryStatusLabel(cit.docStatus)}
+                            </span>
+                          </div>
+                          <p className="mt-1 truncate font-medium text-[#475467]">
+                            {cit.documentTitle}
+                          </p>
+                          <p className="mt-1 font-mono text-[11px] text-[#667085] tabular-nums">
+                            {loc.label} · {cit.article}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -505,9 +520,24 @@ export function KnowledgeAssistantTab() {
                       Tutup
                     </button>
                   </div>
+                  {isHistoricalSourceStatus(
+                    selectedCitation.docStatus,
+                    selectedCitation.isHistorical
+                  ) && (
+                    <p className="mt-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+                      SUMBER HISTORIS ({regulatoryStatusLabel(selectedCitation.docStatus)}): Dokumen
+                      ini bukan ketentuan aktif terkini dan hanya ditampilkan untuk konteks riwayat.
+                    </p>
+                  )}
                   <p className="mt-1.5 text-[#475467] tabular-nums">
-                    Bab: {selectedCitation.chapter} · Pasal: {selectedCitation.article} · Hal.{' '}
-                    {selectedCitation.page} · Referensi: {selectedCitation.sourceReference}
+                    Bab: {selectedCitation.chapter} · Pasal: {selectedCitation.article} ·{' '}
+                    {formatCitationLocation({
+                      sourceReference: selectedCitation.sourceReference,
+                      page: selectedCitation.page,
+                      chapter: selectedCitation.chapter,
+                      article: selectedCitation.article,
+                    }).label}{' '}
+                    · Referensi: {selectedCitation.sourceReference}
                   </p>
                   <p className="mt-2.5 rounded-lg border border-[#E2E8F0] bg-white p-3.5 leading-relaxed text-[#101828] whitespace-pre-wrap">
                     {selectedCitation.excerpt}
